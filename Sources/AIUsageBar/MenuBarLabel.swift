@@ -12,34 +12,49 @@ struct MenuBarLabel: View {
         Image(nsImage: Self.makeImage(items))
     }
 
-    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-    private static let dot: CGFloat = 7
-    private static let dotGap: CGFloat = 3
-    private static let itemGap: CGFloat = 8
+    private nonisolated static let dot: CGFloat = 7
+    private nonisolated static let dotGap: CGFloat = 3
+    private nonisolated static let itemGap: CGFloat = 8
 
-    private struct Segment { let provider: ProviderID?; let text: String; let color: NSColor? }
+    /// Sendable snapshot of one drawn segment (RGB components instead of NSColor).
+    private struct Segment: Sendable {
+        let dotColor: [CGFloat]?
+        let text: String
+        let textColor: [CGFloat]?
+    }
 
-    /// Drawn lazily: the handler runs at draw time, so `NSColor.labelColor` resolves against
-    /// the appearance of whatever is drawing it (the menu bar), not the app's appearance.
+    nonisolated private static func makeFont() -> NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+    }
+
+    /// Drawn lazily: the handler runs at draw time (possibly off the main thread), so it only
+    /// captures Sendable values, and `NSColor.labelColor` resolves against the drawing appearance.
     static func makeImage(_ items: [MenuBarItem]) -> NSImage {
         let segments: [Segment] = items.isEmpty
-            ? [Segment(provider: nil, text: "AI –", color: nil)]
-            : items.map { Segment(provider: $0.provider, text: $0.text, color: $0.severity.nsTint) }
-        func width(_ s: Segment) -> CGFloat {
-            let t = (s.text as NSString).size(withAttributes: [.font: font]).width
-            return ceil(t) + (s.provider == nil ? 0 : dot + dotGap)
+            ? [Segment(dotColor: nil, text: "AI –", textColor: nil)]
+            : items.map { Segment(dotColor: $0.provider.rgb, text: $0.text, textColor: $0.severity.rgb) }
+        return buildImage(segments)
+    }
+
+    nonisolated private static func buildImage(_ segments: [Segment]) -> NSImage {
+        let measureFont = makeFont()
+        let widths = segments.map { s -> CGFloat in
+            ceil((s.text as NSString).size(withAttributes: [.font: measureFont]).width)
+                + (s.dotColor == nil ? 0 : dot + dotGap)
         }
-        let total = segments.map(width).reduce(0, +) + itemGap * CGFloat(max(segments.count - 1, 0)) + 4
-        let image = NSImage(size: NSSize(width: total, height: 18), flipped: false) { rect in
+        let total = widths.reduce(0, +) + itemGap * CGFloat(max(segments.count - 1, 0)) + 4
+        let image = NSImage(size: NSSize(width: total, height: 18), flipped: false) { @Sendable rect in
+            let font = makeFont()
             var x: CGFloat = 2
             for s in segments {
-                if let provider = s.provider {
-                    provider.nsDotColor.setFill()
+                if let c = s.dotColor {
+                    NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: 1).setFill()
                     NSBezierPath(ovalIn: NSRect(x: x, y: rect.midY - dot / 2, width: dot, height: dot)).fill()
                     x += dot + dotGap
                 }
-                let str = NSAttributedString(string: s.text, attributes: [
-                    .font: font, .foregroundColor: s.color ?? NSColor.labelColor])
+                let color = s.textColor.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) }
+                    ?? NSColor.labelColor
+                let str = NSAttributedString(string: s.text, attributes: [.font: font, .foregroundColor: color])
                 let size = str.size()
                 str.draw(at: NSPoint(x: x, y: rect.midY - size.height / 2))
                 x += ceil(size.width) + itemGap
@@ -51,22 +66,26 @@ struct MenuBarLabel: View {
     }
 }
 
+private func rgb(_ hex: UInt32) -> [CGFloat] {
+    [CGFloat((hex >> 16) & 0xFF) / 255, CGFloat((hex >> 8) & 0xFF) / 255, CGFloat(hex & 0xFF) / 255]
+}
+
 extension ProviderID {
-    fileprivate var nsDotColor: NSColor {
+    fileprivate var rgb: [CGFloat] {
         switch self {
-        case .claude: NSColor(srgbRed: 0xD9 / 255, green: 0x77 / 255, blue: 0x57 / 255, alpha: 1)
-        case .codex: NSColor(srgbRed: 0x3F / 255, green: 0xB9 / 255, blue: 0x8A / 255, alpha: 1)
-        case .antigravity: NSColor(srgbRed: 0x7B / 255, green: 0x83 / 255, blue: 0xEB / 255, alpha: 1)
+        case .claude: AIUsageBar.rgb(0xD97757)
+        case .codex: AIUsageBar.rgb(0x3FB98A)
+        case .antigravity: AIUsageBar.rgb(0x7B83EB)
         }
     }
 }
 
 extension Severity {
-    fileprivate var nsTint: NSColor? {
+    fileprivate var rgb: [CGFloat]? {
         switch self {
         case .normal: nil
-        case .warning: NSColor(srgbRed: 0xE5 / 255, green: 0xA5 / 255, blue: 0x0A / 255, alpha: 1)
-        case .critical: NSColor(srgbRed: 0xE5 / 255, green: 0x48 / 255, blue: 0x4D / 255, alpha: 1)
+        case .warning: AIUsageBar.rgb(0xE5A50A)
+        case .critical: AIUsageBar.rgb(0xE5484D)
         }
     }
 }

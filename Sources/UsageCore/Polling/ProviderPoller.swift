@@ -41,7 +41,9 @@ public final class ProviderPoller {
                     let after = Date()
                     let nextReset = store.states[provider.id]?.snapshot?.limits
                         .compactMap(\.resetsAt).filter { $0 > after }.min()
-                    if let nextReset { seconds = min(seconds, max(1, nextReset.timeIntervalSince(after) + 1)) }
+                    var rateLimited = false
+                    if case .failure(.rateLimited) = result { rateLimited = true }  // honour Retry-After
+                    if !rateLimited, let nextReset { seconds = min(seconds, max(1, nextReset.timeIntervalSince(after) + 1)) }
                     do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
                 }
             })

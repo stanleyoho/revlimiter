@@ -124,6 +124,33 @@ private final class PollIntervalSpy: @unchecked Sendable {
         poller.stop()
         #expect(counter.callCount >= 2)
     }
+
+    @MainActor @Test func capSkippedWhenRateLimited() async throws {
+        let store = UsageStore()
+        let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
+                               resetsAt: Date().addingTimeInterval(0.5))
+        store.record(.claude, .success(ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit],
+                                                        fetchedAt: Date(), note: nil)), at: Date())
+        let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 600 })
+        poller.start()
+        try await Task.sleep(for: .milliseconds(2000))
+        poller.stop()
+        #expect(fake.callCount == 1)
+    }
+}
+
+private final class PollCountingProvider: UsageProvider, @unchecked Sendable {
+    let id: ProviderID = .claude
+    private let lock = NSLock()
+    private var calls = 0
+    private let error: ProviderError
+    init(_ error: ProviderError) { self.error = error }
+    var callCount: Int { lock.withLock { calls } }
+    func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
+        lock.withLock { calls += 1 }
+        throw error
+    }
 }
 
 private final class PollResetProvider: UsageProvider, @unchecked Sendable {
@@ -134,7 +161,7 @@ private final class PollResetProvider: UsageProvider, @unchecked Sendable {
     func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
         lock.withLock { calls += 1 }
         let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
-                               resetsAt: now.addingTimeInterval(0.1))
+                               resetsAt: now.addingTimeInterval(0.5))
         return ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit], fetchedAt: now, note: nil)
     }
 }
