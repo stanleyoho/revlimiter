@@ -35,7 +35,13 @@ public final class ProviderPoller {
                     case .failure(.notRunning), .failure(.authExpired): failures = 0
                     default: break
                     }
-                    let seconds = intervalProvider(failures, retryAfter)
+                    var seconds = intervalProvider(failures, retryAfter)
+                    // Wake just after the next reset so a passed reset is refetched promptly,
+                    // even while backing off.
+                    let after = Date()
+                    let nextReset = store.states[provider.id]?.snapshot?.limits
+                        .compactMap(\.resetsAt).filter { $0 > after }.min()
+                    if let nextReset { seconds = min(seconds, max(1, nextReset.timeIntervalSince(after) + 1)) }
                     do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
                 }
             })

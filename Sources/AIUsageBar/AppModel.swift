@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import UserNotifications
 import Observation
 import UsageCore
 
@@ -9,6 +11,10 @@ final class AppModel {
     @ObservationIgnored private let notifier = Notifier()
     @ObservationIgnored private var poller: ProviderPoller?
     @ObservationIgnored private var tracker: ThresholdTracker
+    /// Bumped when the app's effective appearance changes so the menu bar label re-renders.
+    private(set) var appearanceTick = 0
+    @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
+    @ObservationIgnored private let notificationDelegate = NotificationDelegate()
     private static let trackerKey = "thresholdTracker"
 
     init() {
@@ -34,7 +40,13 @@ final class AppModel {
         store.onSnapshot = { [weak self] snapshot in
             MainActor.assumeIsolated { self?.handle(snapshot) }
         }
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            UNUserNotificationCenter.current().delegate = notificationDelegate
+        }
         notifier.requestAuthorization()
+        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor in self?.appearanceTick += 1 }
+        }
         let poller = ProviderPoller(providers: providers, store: store)
         self.poller = poller
         poller.start()
@@ -49,5 +61,14 @@ final class AppModel {
             UserDefaults.standard.set(data, forKey: Self.trackerKey)
         }
         for alert in alerts { notifier.post(alert, now: now) }
+    }
+}
+
+/// Without this, notifications are swallowed while the app is frontmost (e.g. panel open),
+/// yet the tracker has already marked them as sent.
+final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .list])
     }
 }

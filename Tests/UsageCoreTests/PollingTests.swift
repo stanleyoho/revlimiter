@@ -115,4 +115,26 @@ private final class PollIntervalSpy: @unchecked Sendable {
         #expect(calls.allSatisfy { $0.0 == 0 && $0.1 == nil })
         #expect((store.states[.claude]?.consecutiveFailures ?? 0) >= 3)
     }
+
+    @MainActor @Test func sleepCappedAtUpcomingReset() async throws {
+        let counter = PollResetProvider()
+        let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _ in 600 })
+        poller.start()
+        try await Task.sleep(for: .milliseconds(2500))
+        poller.stop()
+        #expect(counter.callCount >= 2)
+    }
+}
+
+private final class PollResetProvider: UsageProvider, @unchecked Sendable {
+    let id: ProviderID = .claude
+    private let lock = NSLock()
+    private var calls = 0
+    var callCount: Int { lock.withLock { calls } }
+    func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
+        lock.withLock { calls += 1 }
+        let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
+                               resetsAt: now.addingTimeInterval(0.1))
+        return ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit], fetchedAt: now, note: nil)
+    }
 }
