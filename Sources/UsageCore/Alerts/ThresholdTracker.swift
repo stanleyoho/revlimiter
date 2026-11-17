@@ -37,8 +37,8 @@ public struct ThresholdTracker: Codable, Equatable {
         let sorted = Set(thresholds).sorted()
         var result: [ThresholdAlert] = []
         for limit in snapshot.limits {
-            // A window that ended over a day ago would be pruned and re-fire forever.
-            if let reset = limit.resetsAt, reset.timeIntervalSince1970 < cutoff { continue }
+            // A passed reset counts as 0% (same rule as the display); a stale snapshot must not fire.
+            if let reset = limit.resetsAt, reset <= now { continue }
             let epoch = limit.resetsAt.map { String(Int($0.timeIntervalSince1970)) } ?? "none"
             var highestNew: Double?
             for threshold in sorted where limit.percentUsed >= threshold {

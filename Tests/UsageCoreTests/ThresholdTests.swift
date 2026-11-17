@@ -44,10 +44,20 @@ import Foundation
 
     @Test func prunesOldKeys() {
         var t = ThresholdTracker()
-        _ = t.alerts(for: snap(92, resetsAt: now), thresholds: [80, 95], now: now)
+        _ = t.alerts(for: snap(92, resetsAt: now.addingTimeInterval(60)), thresholds: [80, 95], now: now)
         #expect(t.fired.count == 1)
         let later = now.addingTimeInterval(2 * 86400)
         _ = t.alerts(for: snap(10, resetsAt: later.addingTimeInterval(3600)), thresholds: [80, 95], now: later)
+        #expect(t.fired.isEmpty)
+    }
+
+    @Test func passedResetNeverFires() {
+        var t = ThresholdTracker()
+        for reset in [now.addingTimeInterval(-3 * 3600), now.addingTimeInterval(-2 * 86400), now] {
+            for _ in 0..<3 {
+                #expect(t.alerts(for: snap(92, resetsAt: reset), thresholds: [80, 95], now: now).isEmpty)
+            }
+        }
         #expect(t.fired.isEmpty)
     }
 
