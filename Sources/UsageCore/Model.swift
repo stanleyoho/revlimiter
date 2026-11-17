@@ -1,0 +1,106 @@
+import Foundation
+
+public enum ProviderID: String, CaseIterable, Sendable {
+    case claude, codex, antigravity
+
+    public var displayName: String {
+        switch self {
+        case .claude: "Claude Code"
+        case .codex: "Codex"
+        case .antigravity: "Antigravity"
+        }
+    }
+}
+
+public enum LimitGroup: String, Sendable { case session, weekly, other }
+
+public struct UsageLimit: Equatable, Sendable {
+    public var id: String
+    public var label: String
+    public var group: LimitGroup
+    public var percentUsed: Double
+    public var resetsAt: Date?
+
+    public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?) {
+        self.id = id
+        self.label = label
+        self.group = group
+        self.percentUsed = percentUsed
+        self.resetsAt = resetsAt
+    }
+}
+
+public struct ProviderSnapshot: Equatable, Sendable {
+    public var provider: ProviderID
+    public var planBadge: String?
+    public var limits: [UsageLimit]
+    public var fetchedAt: Date
+    public var note: String?
+
+    public init(provider: ProviderID, planBadge: String?, limits: [UsageLimit], fetchedAt: Date, note: String?) {
+        self.provider = provider
+        self.planBadge = planBadge
+        self.limits = limits
+        self.fetchedAt = fetchedAt
+        self.note = note
+    }
+}
+
+public enum ProviderError: Error, Equatable, Sendable {
+    case authExpired
+    case formatChanged(String)
+    case notRunning
+    case rateLimited(retryAfter: TimeInterval?)
+    case http(Int)
+    case network(String)
+}
+
+public enum Severity: Int, Comparable, Sendable {
+    case normal, warning, critical
+
+    public static func < (lhs: Severity, rhs: Severity) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    public static func of(_ percent: Double, warn: Double, critical: Double) -> Severity {
+        if percent >= critical { return .critical }
+        if percent >= warn { return .warning }
+        return .normal
+    }
+}
+
+public struct ProviderState: Equatable, Sendable {
+    public var snapshot: ProviderSnapshot?
+    public var lastSuccess: Date?
+    public var lastError: ProviderError?
+    public var consecutiveFailures: Int
+
+    public init(snapshot: ProviderSnapshot? = nil, lastSuccess: Date? = nil,
+                lastError: ProviderError? = nil, consecutiveFailures: Int = 0) {
+        self.snapshot = snapshot
+        self.lastSuccess = lastSuccess
+        self.lastError = lastError
+        self.consecutiveFailures = consecutiveFailures
+    }
+
+    public mutating func apply(_ result: Result<ProviderSnapshot, ProviderError>, at: Date) {
+        switch result {
+        case .success(let snap):
+            snapshot = snap
+            lastSuccess = at
+            lastError = nil
+            consecutiveFailures = 0
+        case .failure(let error):
+            lastError = error
+            consecutiveFailures += 1
+        }
+    }
+
+    public func isStale(now: Date) -> Bool {
+        guard let lastSuccess else { return true }
+        return now.timeIntervalSince(lastSuccess) > 120
+    }
+}
+
+public protocol UsageProvider: Sendable {
+    var id: ProviderID { get }
+    func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot
+}
