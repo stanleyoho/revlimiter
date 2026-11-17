@@ -1,0 +1,52 @@
+import Foundation
+
+public struct MenuBarItem: Equatable, Sendable {
+    public let provider: ProviderID
+    public let text: String
+    public let severity: Severity
+
+    public init(provider: ProviderID, text: String, severity: Severity) {
+        self.provider = provider
+        self.text = text
+        self.severity = severity
+    }
+}
+
+public enum DisplayModel {
+    /// Percent used, treating a limit whose reset time has passed as 0.
+    public static func effectivePercent(_ limit: UsageLimit, now: Date) -> Double {
+        if let resetsAt = limit.resetsAt, resetsAt <= now { return 0 }
+        return limit.percentUsed
+    }
+
+    public static func menuBarItems(_ states: [ProviderID: ProviderState], warn: Double,
+                                    critical: Double, now: Date) -> [MenuBarItem] {
+        ProviderID.allCases.compactMap { provider in
+            guard let snapshot = states[provider]?.snapshot else { return nil }
+            let session = maxPercent(snapshot.limits, group: .session, now: now)
+            let weekly = maxPercent(snapshot.limits, group: .weekly, now: now)
+            let shown = [session, weekly].compactMap { $0 }
+            guard let highest = shown.max() else { return nil }
+            let text = shown.map { String(Int($0.rounded())) }.joined(separator: "/")
+            return MenuBarItem(provider: provider, text: text,
+                               severity: Severity.of(highest, warn: warn, critical: critical))
+        }
+    }
+
+    /// Limit with the highest effective percent; ties go to the earliest reset (nil last).
+    public static func mostCritical(_ snapshot: ProviderSnapshot, now: Date) -> UsageLimit? {
+        snapshot.limits.min { a, b in
+            let pa = effectivePercent(a, now: now), pb = effectivePercent(b, now: now)
+            if pa != pb { return pa > pb }
+            switch (a.resetsAt, b.resetsAt) {
+            case let (x?, y?): return x < y
+            case (_?, nil): return true
+            default: return false
+            }
+        }
+    }
+
+    private static func maxPercent(_ limits: [UsageLimit], group: LimitGroup, now: Date) -> Double? {
+        limits.filter { $0.group == group }.map { effectivePercent($0, now: now) }.max()
+    }
+}

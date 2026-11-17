@@ -1,0 +1,81 @@
+import Testing
+import Foundation
+@testable import UsageCore
+
+@Suite struct DisplayTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func limit(_ id: String, _ group: LimitGroup, _ pct: Double, reset: Date? = nil) -> UsageLimit {
+        UsageLimit(id: id, label: id, group: group, percentUsed: pct, resetsAt: reset)
+    }
+
+    func state(_ provider: ProviderID, _ limits: [UsageLimit]) -> ProviderState {
+        ProviderState(
+            snapshot: ProviderSnapshot(provider: provider, planBadge: nil, limits: limits, fetchedAt: now, note: nil),
+            lastSuccess: now)
+    }
+
+    @Test func claudePair() {
+        let states = [ProviderID.claude: state(.claude, [
+            limit("s", .session, 8), limit("w1", .weekly, 10), limit("w2", .weekly, 92),
+        ])]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now)
+        #expect(items == [MenuBarItem(provider: .claude, text: "8/92", severity: .warning)])
+    }
+
+    @Test func singleWindow() {
+        let states = [ProviderID.codex: state(.codex, [limit("w", .weekly, 30)])]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now)
+        #expect(items == [MenuBarItem(provider: .codex, text: "30", severity: .normal)])
+    }
+
+    @Test func skipsProviderWithoutSnapshot() {
+        let states: [ProviderID: ProviderState] = [
+            .claude: state(.claude, [limit("s", .session, 5)]),
+            .antigravity: ProviderState(),
+        ]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now)
+        #expect(items.map(\.provider) == [.claude])
+    }
+
+    @Test func passedResetCountsAsZero() {
+        let states = [ProviderID.claude: state(.claude, [
+            limit("s", .session, 8),
+            limit("w", .weekly, 92, reset: now.addingTimeInterval(-60)),
+        ])]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now)
+        #expect(items == [MenuBarItem(provider: .claude, text: "8/0", severity: .normal)])
+    }
+
+    @Test func otherGroupAndEmptyAreSkipped() {
+        let states = [ProviderID.antigravity: state(.antigravity, [limit("m", .other, 99)])]
+        #expect(DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now).isEmpty)
+    }
+
+    @Test func mostCriticalPicksMax() {
+        let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [
+            limit("a", .session, 8), limit("b", .weekly, 92), limit("c", .weekly, 40),
+        ], fetchedAt: now, note: nil)
+        #expect(DisplayModel.mostCritical(snap, now: now)?.id == "b")
+    }
+
+    @Test func mostCriticalTieBreaksByEarliestReset() {
+        let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [
+            limit("none", .weekly, 50),
+            limit("late", .weekly, 50, reset: now.addingTimeInterval(7200)),
+            limit("soon", .weekly, 50, reset: now.addingTimeInterval(60)),
+        ], fetchedAt: now, note: nil)
+        #expect(DisplayModel.mostCritical(snap, now: now)?.id == "soon")
+    }
+
+    @Test func mostCriticalEmptyIsNil() {
+        let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [], fetchedAt: now, note: nil)
+        #expect(DisplayModel.mostCritical(snap, now: now) == nil)
+    }
+
+    @Test func roundsHalfAwayFromZero() {
+        let states = [ProviderID.codex: state(.codex, [limit("w", .weekly, 29.5)])]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now)
+        #expect(items.first?.text == "30")
+    }
+}
