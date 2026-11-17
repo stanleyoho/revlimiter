@@ -18,6 +18,31 @@ private final class PollFakeProvider: UsageProvider, @unchecked Sendable {
     }
 }
 
+private final class PollScriptedProvider: UsageProvider, @unchecked Sendable {
+    let id: ProviderID = .claude
+    private let lock = NSLock()
+    private var index = 0
+    private let script: [Result<ProviderSnapshot, ProviderError>]
+    init(_ script: [Result<ProviderSnapshot, ProviderError>]) { self.script = script }
+    func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
+        let next = lock.withLock { () -> Result<ProviderSnapshot, ProviderError> in
+            defer { index += 1 }
+            return script[min(index, script.count - 1)]
+        }
+        return try next.get()
+    }
+}
+
+private final class PollIntervalSpy: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [(Int, TimeInterval?)] = []
+    var calls: [(Int, TimeInterval?)] { lock.withLock { recorded } }
+    func record(_ failures: Int, _ retryAfter: TimeInterval?) -> TimeInterval {
+        lock.withLock { recorded.append((failures, retryAfter)) }
+        return 0.02
+    }
+}
+
 @Suite struct PollingTests {
     @Test func backoffSequence() {
         let got = (0...5).map { BackoffPolicy.interval(afterFailures: $0, retryAfter: nil) }
@@ -62,5 +87,32 @@ private final class PollFakeProvider: UsageProvider, @unchecked Sendable {
         let after = fake.callCount
         try await Task.sleep(for: .milliseconds(200))
         #expect(fake.callCount == after)
+    }
+
+    @MainActor @Test func backoffArgsPassedThrough() async throws {
+        let spy = PollIntervalSpy()
+        let fake = PollScriptedProvider([.success(snap()), .failure(.network("x")), .failure(.rateLimited(retryAfter: 90))])
+        let poller = ProviderPoller(providers: [fake], store: UsageStore(), intervalProvider: spy.record)
+        poller.start()
+        try await Task.sleep(for: .milliseconds(400))
+        poller.stop()
+        let calls = spy.calls
+        #expect(calls.count >= 3)
+        #expect(calls.prefix(3).map { $0.0 } == [0, 1, 2])
+        #expect(calls.prefix(3).map { $0.1 } == [nil, nil, 90])
+    }
+
+    @MainActor @Test func localErrorsDoNotBackOff() async throws {
+        let spy = PollIntervalSpy()
+        let fake = PollScriptedProvider([.failure(.notRunning), .failure(.notRunning), .failure(.authExpired)])
+        let store = UsageStore()
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: spy.record)
+        poller.start()
+        try await Task.sleep(for: .milliseconds(400))
+        poller.stop()
+        let calls = spy.calls
+        #expect(calls.count >= 3)
+        #expect(calls.allSatisfy { $0.0 == 0 && $0.1 == nil })
+        #expect((store.states[.claude]?.consecutiveFailures ?? 0) >= 3)
     }
 }

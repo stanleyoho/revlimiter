@@ -27,8 +27,14 @@ public final class ProviderPoller {
                     if Task.isCancelled { return }
                     store.record(provider.id, result, at: now)
                     var retryAfter: TimeInterval?
-                    if case .failure(.rateLimited(let r)) = result { retryAfter = r }
-                    let failures = store.states[provider.id]?.consecutiveFailures ?? 0
+                    var failures = store.states[provider.id]?.consecutiveFailures ?? 0
+                    switch result {
+                    case .failure(.rateLimited(let r)): retryAfter = r
+                    // Local-only probes (no network load): keep polling at the base interval
+                    // so the app recovers quickly once the user reopens the tool / refreshes login.
+                    case .failure(.notRunning), .failure(.authExpired): failures = 0
+                    default: break
+                    }
                     let seconds = intervalProvider(failures, retryAfter)
                     do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
                 }
