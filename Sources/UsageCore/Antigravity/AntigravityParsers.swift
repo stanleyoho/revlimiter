@@ -1,0 +1,91 @@
+import Foundation
+
+public enum AntigravityProcess {
+    /// Finds the language server line in `ps -axo pid=,args=` output and extracts its pid and CSRF token.
+    public static func parse(psOutput: String) -> (pid: Int32, csrfToken: String)? {
+        for line in psOutput.split(whereSeparator: \.isNewline) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard let space = trimmed.firstIndex(where: \.isWhitespace),
+                  let pid = Int32(trimmed[..<space]) else { continue }
+            let args = trimmed[space...].trimmingCharacters(in: .whitespaces)
+            // Executable path = everything before the first flag.
+            let executable = args.range(of: " --").map { String(args[..<$0.lowerBound]) } ?? args
+            let name = executable.split(separator: "/").last.map(String.init) ?? executable
+            guard name == "language_server" || name.hasPrefix("language_server_"),
+                  let token = csrfToken(in: args) else { continue }
+            return (pid, token)
+        }
+        return nil
+    }
+
+    private static func csrfToken(in args: String) -> String? {
+        let parts = args.split(whereSeparator: \.isWhitespace).map(String.init)
+        for (index, part) in parts.enumerated() {
+            if part == "--csrf_token", index + 1 < parts.count { return parts[index + 1] }
+            if part.hasPrefix("--csrf_token="), part.count > "--csrf_token=".count {
+                return String(part.dropFirst("--csrf_token=".count))
+            }
+        }
+        return nil
+    }
+
+    /// Extracts `127.0.0.1:<port> (LISTEN)` ports in order of appearance.
+    public static func ports(lsofOutput: String) -> [Int] {
+        var result: [Int] = []
+        for line in lsofOutput.split(whereSeparator: \.isNewline) where line.contains("(LISTEN)") {
+            guard let range = line.range(of: "127.0.0.1:") else { continue }
+            let digits = line[range.upperBound...].prefix(while: \.isNumber)
+            if let port = Int(digits), !result.contains(port) { result.append(port) }
+        }
+        return result
+    }
+}
+
+public enum AntigravityParser {
+    public static func parse(_ data: Data, now: Date) throws(ProviderError) -> (planBadge: String?, limits: [UsageLimit]) {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            throw .formatChanged("antigravity.json")
+        }
+        let status = root["userStatus"] as? [String: Any]
+        guard let configs = (status?["cascadeModelConfigData"] as? [String: Any])?["clientModelConfigs"] as? [[String: Any]] else {
+            throw .formatChanged("antigravity.models")
+        }
+
+        var groups: [String: (family: String, reset: String, date: Date, used: Double)] = [:]
+        for config in configs {
+            guard let label = config["label"] as? String,
+                  let quota = config["quotaInfo"] as? [String: Any],
+                  let resetString = quota["resetTime"] as? String,
+                  let resetDate = DateParsing.iso8601(resetString) else { continue }
+            // proto3 JSON omits zero values: no remainingFraction means fully used.
+            let remaining = (quota["remainingFraction"] as? NSNumber)?.doubleValue ?? 0
+            let used = min(100, max(0, (1 - remaining) * 100))
+            let family = familyName(label)
+            let key = "\(family)|\(resetString)"
+            groups[key] = (family, resetString, resetDate, max(used, groups[key]?.used ?? 0))
+        }
+
+        let limits = groups.map { key, group -> UsageLimit in
+            let isSession = group.date.timeIntervalSince(now) <= 86400
+            return UsageLimit(id: key,
+                              label: "\(group.family)・\(isSession ? "5 小時" : "每週")",
+                              group: isSession ? .session : .weekly,
+                              percentUsed: group.used,
+                              resetsAt: group.date)
+        }.sorted { $0.label < $1.label }
+
+        var badge: String?
+        if let tier = (status?["userTier"] as? [String: Any])?["name"] as? String {
+            let name = tier.hasPrefix("Google AI ") ? String(tier.dropFirst("Google AI ".count)) : tier
+            badge = name.isEmpty ? nil : name.uppercased()
+        }
+        return (badge, limits)
+    }
+
+    /// "Claude Opus 5.5 (High)" -> "Claude Opus 5.5"
+    private static func familyName(_ label: String) -> String {
+        let trimmed = label.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasSuffix(")"), let open = trimmed.range(of: " (", options: .backwards) else { return trimmed }
+        return String(trimmed[..<open.lowerBound])
+    }
+}

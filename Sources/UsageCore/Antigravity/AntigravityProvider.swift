@@ -1,0 +1,60 @@
+import Foundation
+
+/// Remembers the last port that answered. `Mutex` needs macOS 15; this target is macOS 14.
+private final class PortBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var port: Int?
+    var value: Int? {
+        get { lock.withLock { port } }
+        set { lock.withLock { port = newValue } }
+    }
+}
+
+public final class AntigravityProvider: UsageProvider {
+    public let id: ProviderID = .antigravity
+    private let runner: any CommandRunner
+    private let http: any HTTPClient
+    private let lastPort = PortBox()
+
+    public init(runner: any CommandRunner, http: any HTTPClient) {
+        self.runner = runner
+        self.http = http
+    }
+
+    public func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
+        // Re-discover every time: after Antigravity restarts both the CSRF token and the ports change.
+        guard let psData = try? runner.run("/bin/ps", ["-axo", "pid=,args="]),
+              let process = AntigravityProcess.parse(psOutput: String(decoding: psData, as: UTF8.self)),
+              let lsofData = try? runner.run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(process.pid), "-iTCP", "-sTCP:LISTEN"])
+        else { throw .notRunning }
+
+        var ports = AntigravityProcess.ports(lsofOutput: String(decoding: lsofData, as: UTF8.self))
+        if let last = lastPort.value, let index = ports.firstIndex(of: last) {
+            ports.remove(at: index)
+            ports.insert(last, at: 0)
+        }
+
+        for port in ports {
+            guard let body = await query(port: port, csrf: process.csrfToken) else { continue }
+            let parsed = try AntigravityParser.parse(body, now: now)
+            lastPort.value = port
+            return ProviderSnapshot(provider: .antigravity, planBadge: parsed.planBadge,
+                                    limits: parsed.limits, fetchedAt: now, note: nil)
+        }
+        throw .notRunning
+    }
+
+    /// Returns the body only for a 2xx response that is valid JSON; otherwise nil so the caller tries the next port.
+    private func query(port: Int, csrf: String) async -> Data? {
+        var request = URLRequest(url: URL(string: "https://127.0.0.1:\(port)/exa.language_server_pb.LanguageServerService/GetUserStatus")!)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("1", forHTTPHeaderField: "Connect-Protocol-Version")
+        request.setValue(csrf, forHTTPHeaderField: "X-Codeium-Csrf-Token")
+        request.httpBody = Data(#"{"metadata":{"ideName":"antigravity","extensionName":"antigravity","locale":"en"}}"#.utf8)
+        guard let (data, response) = try? await http.send(request),
+              (200..<300).contains(response.statusCode),
+              (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return nil }
+        return data
+    }
+}
