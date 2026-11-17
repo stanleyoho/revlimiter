@@ -42,6 +42,23 @@ import Foundation
         #expect(again.count == 1)
     }
 
+    @Test func sameWindowJitterDoesNotRefire() {
+        var t = ThresholdTracker()
+        let boundary = now.addingTimeInterval(3600)  // exact minute boundary
+        let a = boundary.addingTimeInterval(-0.02)
+        let b = boundary.addingTimeInterval(0.98)
+        #expect(t.alerts(for: snap(92, resetsAt: a), thresholds: [80, 95], now: now).count == 1)
+        #expect(t.alerts(for: snap(92, resetsAt: b), thresholds: [80, 95], now: now).isEmpty)
+    }
+
+    @Test func nonFiniteResetIsSkipped() {
+        var t = ThresholdTracker()
+        for bad in [Date(timeIntervalSince1970: .infinity), Date(timeIntervalSince1970: 1e30)] {
+            #expect(t.alerts(for: snap(92, resetsAt: bad), thresholds: [80, 95], now: now).isEmpty)
+        }
+        #expect(t.fired.isEmpty)
+    }
+
     @Test func prunesOldKeys() {
         var t = ThresholdTracker()
         _ = t.alerts(for: snap(92, resetsAt: now.addingTimeInterval(60)), thresholds: [80, 95], now: now)

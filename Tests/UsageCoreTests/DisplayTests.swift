@@ -38,6 +38,18 @@ import Foundation
         #expect(items.map(\.provider) == [.claude])
     }
 
+    @Test func staleProviderMarked() {
+        func item(age: TimeInterval) -> MenuBarItem? {
+            let st = ProviderState(
+                snapshot: ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit("s", .session, 5)],
+                                           fetchedAt: now, note: nil),
+                lastSuccess: now.addingTimeInterval(-age))
+            return DisplayModel.menuBarItems([.claude: st], warn: 80, critical: 95, now: now).first
+        }
+        #expect(item(age: 121)?.isStale == true)
+        #expect(item(age: 120)?.isStale == false)
+    }
+
     @Test func passedResetCountsAsZero() {
         let states = [ProviderID.claude: state(.claude, [
             limit("s", .session, 8),

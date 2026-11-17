@@ -39,7 +39,14 @@ public struct ThresholdTracker: Codable, Equatable {
         for limit in snapshot.limits {
             // A passed reset counts as 0% (same rule as the display); a stale snapshot must not fire.
             if let reset = limit.resetsAt, reset <= now { continue }
-            let epoch = limit.resetsAt.map { String(Int($0.timeIntervalSince1970)) } ?? "none"
+            // Round to the nearest minute so sub-second jitter in the same window's reset time
+            // cannot produce a new key (and a duplicate alert).
+            var epoch = "none"
+            if let reset = limit.resetsAt {
+                let rounded = (reset.timeIntervalSince1970 / 60).rounded() * 60
+                guard rounded.isFinite, let seconds = Int(exactly: rounded) else { continue }
+                epoch = String(seconds)
+            }
             var highestNew: Double?
             for threshold in sorted where limit.percentUsed >= threshold {
                 let key = "\(snapshot.provider.rawValue)|\(limit.id)|\(epoch)|\(Self.format(threshold))"

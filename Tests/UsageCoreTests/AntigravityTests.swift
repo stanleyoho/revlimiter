@@ -106,6 +106,19 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(limits.map(\.label) == ["Other・5 小時"])
     }
 
+    @Test func allResetTimesUnparseableIsFormatChanged() {
+        let data = body(models: [model("A (High)", fraction: 0.5, reset: "not-a-date")])
+        #expect(throws: ProviderError.formatChanged("antigravity.resetTime")) {
+            try AntigravityParser.parse(data, now: now)
+        }
+    }
+
+    @Test func allEmptyQuotaIsNotError() throws {
+        let data = body(models: [model("A (High)", fraction: nil, reset: nil)])
+        #expect(try AntigravityParser.parse(data, now: now).limits.isEmpty)
+        #expect(try AntigravityParser.parse(body(models: []), now: now).limits.isEmpty)
+    }
+
     @Test func parsesFractionalAndZTimestamps() throws {
         let data = body(models: [model("A (High)", fraction: 0.5, reset: "2027-01-15T08:00:00.123Z")])
         #expect(try AntigravityParser.parse(data, now: now).limits.count == 1)

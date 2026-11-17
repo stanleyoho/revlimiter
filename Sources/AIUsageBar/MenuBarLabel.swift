@@ -22,6 +22,7 @@ struct MenuBarLabel: View {
         let dotColor: [CGFloat]?
         let text: String
         let textColor: [CGFloat]?
+        var stale = false
     }
 
     nonisolated private static func makeFont() -> NSFont {
@@ -33,7 +34,7 @@ struct MenuBarLabel: View {
     static func makeImage(_ items: [MenuBarItem]) -> NSImage {
         let segments: [Segment] = items.isEmpty
             ? [Segment(dotColor: nil, text: "AI –", textColor: nil)]
-            : items.map { Segment(dotColor: $0.provider.rgb, text: $0.text, textColor: $0.severity.rgb) }
+            : items.map { Segment(dotColor: $0.provider.rgb, text: $0.text, textColor: $0.isStale ? nil : $0.severity.rgb, stale: $0.isStale) }
         return buildImage(segments)
     }
 
@@ -49,12 +50,12 @@ struct MenuBarLabel: View {
             var x: CGFloat = 2
             for s in segments {
                 if let c = s.dotColor {
-                    NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: 1).setFill()
+                    NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: s.stale ? 0.4 : 1).setFill()
                     NSBezierPath(ovalIn: NSRect(x: x, y: rect.midY - dot / 2, width: dot, height: dot)).fill()
                     x += dot + dotGap
                 }
                 let color = s.textColor.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) }
-                    ?? NSColor.labelColor
+                    ?? (s.stale ? NSColor.secondaryLabelColor : NSColor.labelColor)
                 let str = NSAttributedString(string: s.text, attributes: [.font: font, .foregroundColor: color])
                 let size = str.size()
                 str.draw(at: NSPoint(x: x, y: rect.midY - size.height / 2))

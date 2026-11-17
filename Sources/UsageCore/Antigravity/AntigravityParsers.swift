@@ -54,11 +54,13 @@ public enum AntigravityParser {
         }
 
         var groups: [String: (family: String, reset: String, date: Date, used: Double)] = [:]
+        var sawResetTime = false
         for config in configs {
             guard let label = config["label"] as? String,
                   let quota = config["quotaInfo"] as? [String: Any],
-                  let resetString = quota["resetTime"] as? String,
-                  let resetDate = DateParsing.iso8601(resetString) else { continue }
+                  let resetString = quota["resetTime"] as? String else { continue }
+            sawResetTime = true
+            guard let resetDate = DateParsing.iso8601(resetString) else { continue }
             // proto3 JSON omits zero values: no remainingFraction means fully used.
             let remaining = (quota["remainingFraction"] as? NSNumber)?.doubleValue ?? 0
             let used = min(100, max(0, (1 - remaining) * 100))
@@ -66,6 +68,9 @@ public enum AntigravityParser {
             let key = "\(family)|\(resetString)"
             groups[key] = (family, resetString, resetDate, max(used, groups[key]?.used ?? 0))
         }
+
+        // Models carried a resetTime but none parsed: the format changed, not "no quota".
+        if sawResetTime && groups.isEmpty { throw .formatChanged("antigravity.resetTime") }
 
         let limits = groups.map { key, group -> UsageLimit in
             let isSession = (knownWindows[key] ?? (group.date.timeIntervalSince(now) <= 21600 ? .session : .weekly)) == .session

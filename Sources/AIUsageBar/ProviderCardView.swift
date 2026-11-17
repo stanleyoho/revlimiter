@@ -17,7 +17,7 @@ struct ProviderCardView: View {
                     RingView(percent: top.percentUsed,
                              tint: Severity.of(top.percentUsed, warn: warn, critical: critical).tint ?? provider.dotColor)
                 } else {
-                    RingView(percent: 0, tint: .secondary)
+                    RingView(percent: nil, tint: .secondary)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {

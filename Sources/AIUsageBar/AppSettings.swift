@@ -5,7 +5,7 @@ import ServiceManagement
 @MainActor @Observable
 final class AppSettings {
     static let step = 5.0
-    static let range = 50.0...100.0
+    static let range = 5.0...100.0
 
     @ObservationIgnored private let defaults: UserDefaults
 

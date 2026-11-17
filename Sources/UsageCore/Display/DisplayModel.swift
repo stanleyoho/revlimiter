@@ -4,8 +4,11 @@ public struct MenuBarItem: Equatable, Sendable {
     public let provider: ProviderID
     public let text: String
     public let severity: Severity
+    /// No successful update for more than 120 s: drawn dimmed.
+    public let isStale: Bool
 
-    public init(provider: ProviderID, text: String, severity: Severity) {
+    public init(provider: ProviderID, text: String, severity: Severity, isStale: Bool = false) {
+        self.isStale = isStale
         self.provider = provider
         self.text = text
         self.severity = severity
@@ -29,7 +32,8 @@ public enum DisplayModel {
             guard let highest = shown.max() else { return nil }
             let text = shown.map { String(Int($0.rounded())) }.joined(separator: "/")
             return MenuBarItem(provider: provider, text: text,
-                               severity: Severity.of(highest, warn: warn, critical: critical))
+                               severity: Severity.of(highest, warn: warn, critical: critical),
+                               isStale: states[provider]?.isStale(now: now) ?? true)
         }
     }
 

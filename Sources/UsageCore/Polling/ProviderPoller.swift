@@ -5,10 +5,13 @@ public final class ProviderPoller {
     private let providers: [any UsageProvider]
     private let store: UsageStore
     private let intervalProvider: @Sendable (Int, TimeInterval?) -> TimeInterval
+    private let staleAfter: TimeInterval
     private var tasks: [Task<Void, Never>] = []
 
     public init(providers: [any UsageProvider], store: UsageStore,
-                intervalProvider: @escaping @Sendable (Int, TimeInterval?) -> TimeInterval = { BackoffPolicy.interval(afterFailures: $0, retryAfter: $1) }) {
+                intervalProvider: @escaping @Sendable (Int, TimeInterval?) -> TimeInterval = { BackoffPolicy.interval(afterFailures: $0, retryAfter: $1) },
+                staleAfter: TimeInterval = 120) {
+        self.staleAfter = staleAfter
         self.providers = providers
         self.store = store
         self.intervalProvider = intervalProvider
@@ -17,7 +20,11 @@ public final class ProviderPoller {
     public func start() {
         guard tasks.isEmpty else { return }
         for provider in providers {
-            tasks.append(Task { [store, intervalProvider] in
+            tasks.append(Task { [store, intervalProvider, staleAfter] in
+                // Consecutive failures that count toward backoff: local-only ones (notRunning, and
+                // authExpired which also covers HTTP 401/403) never grow it, so the first later
+                // network error does not jump straight to a long backoff.
+                var backoffFailures = 0
                 while !Task.isCancelled {
                     let now = Date()
                     let result = await Task.detached { () -> Result<ProviderSnapshot, ProviderError> in
@@ -28,30 +35,41 @@ public final class ProviderPoller {
                     store.record(provider.id, result, at: now)
                     var retryAfter: TimeInterval?
                     var rateLimited = false
-                    var failures = store.states[provider.id]?.consecutiveFailures ?? 0
                     switch result {
-                    case .failure(.rateLimited(let r)): retryAfter = r; rateLimited = true
+                    case .success: backoffFailures = 0
                     // Local-only probes (no network load): keep polling at the base interval
                     // so the app recovers quickly once the user reopens the tool / refreshes login.
-                    case .failure(.notRunning), .failure(.authExpired): failures = 0
-                    default: break
+                    case .failure(.notRunning), .failure(.authExpired): backoffFailures = 0
+                    case .failure(.rateLimited(let r)): retryAfter = r; rateLimited = true; backoffFailures += 1
+                    case .failure: backoffFailures += 1
                     }
-                    let seconds = intervalProvider(failures, retryAfter)
+                    let seconds = intervalProvider(backoffFailures, retryAfter)
                     let after = Date()
-                    let nextReset = store.states[provider.id]?.snapshot?.limits
+                    let state = store.states[provider.id]
+                    let nextReset = state?.snapshot?.limits
                         .compactMap(\.resetsAt).filter { $0 > after }.min()
-                    let untilReset = nextReset.map { max(1, $0.timeIntervalSince(after) + 1) }
+                    let untilReset = nextReset.map { max(1, $0.timeIntervalSince(after) + 1) }.flatMap { $0 < seconds ? $0 : nil }
+                    // Redraw (no fetch) when the last good data turns stale, so the menu bar can dim it.
+                    let untilStale = state?.lastSuccess
+                        .map { $0.timeIntervalSince(after) + staleAfter + 1 }
+                        .flatMap { $0 > 0 && $0 < seconds ? $0 : nil }
                     do {
-                        if let untilReset, untilReset < seconds {
-                            try await Task.sleep(for: .seconds(untilReset))
-                            if rateLimited {
-                                // Retry-After still governs the next fetch; only redraw so a
-                                // passed reset shows as 0 instead of the stale number.
-                                store.bumpDisplay()
-                                try await Task.sleep(for: .seconds(seconds - untilReset))
+                        var slept: TimeInterval = 0
+                        var pendingReset = untilReset
+                        var pendingStale = untilStale
+                        while true {
+                            let wake = min(pendingReset ?? .infinity, pendingStale ?? .infinity)
+                            if wake >= seconds {
+                                try await Task.sleep(for: .seconds(seconds - slept))
+                                break
                             }
-                        } else {
-                            try await Task.sleep(for: .seconds(seconds))
+                            try await Task.sleep(for: .seconds(wake - slept))
+                            slept = wake
+                            store.bumpDisplay()
+                            // A passed reset triggers a fetch, except while Retry-After still governs.
+                            if pendingReset == wake && !rateLimited { break }
+                            if pendingReset == wake { pendingReset = nil }
+                            if pendingStale == wake { pendingStale = nil }
                         }
                     } catch { return }
                 }

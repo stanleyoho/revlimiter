@@ -116,6 +116,36 @@ private final class PollIntervalSpy: @unchecked Sendable {
         #expect((store.states[.claude]?.consecutiveFailures ?? 0) >= 3)
     }
 
+    @MainActor @Test func localErrorsDoNotInflateLaterBackoff() async throws {
+        let spy = PollIntervalSpy()
+        let fake = PollScriptedProvider([.failure(.notRunning), .failure(.notRunning), .failure(.notRunning),
+                                         .failure(.network("x"))])
+        let poller = ProviderPoller(providers: [fake], store: UsageStore(), intervalProvider: spy.record)
+        poller.start()
+        try await Task.sleep(for: .milliseconds(400))
+        poller.stop()
+        let calls = spy.calls
+        #expect(calls.count >= 5)
+        // Failure count passed after each result: 0,0,0 for local errors, then 1 for the first network error.
+        #expect(calls.prefix(4).map { $0.0 } == [0, 0, 0, 1])
+    }
+
+    @MainActor @Test func staleBumpsDisplay() async throws {
+        let store = UsageStore()
+        let t0 = Date()
+        // lastSuccess so that lastSuccess + staleAfter + 1 lands ~0.5 s ahead.
+        let last = t0.addingTimeInterval(-1.5)
+        let fake = PollCountingProvider(.network("down"))
+        store.record(.claude, .success(ProviderSnapshot(provider: .claude, planBadge: nil, limits: [],
+                                                        fetchedAt: last, note: nil)), at: last)
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 600 }, staleAfter: 1)
+        poller.start()
+        try await Task.sleep(for: .milliseconds(2500))
+        poller.stop()
+        #expect(fake.callCount == 1)
+        #expect(store.displayTick >= 1)
+    }
+
     @MainActor @Test func sleepCappedAtUpcomingReset() async throws {
         let counter = PollResetProvider()
         let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _ in 600 })
