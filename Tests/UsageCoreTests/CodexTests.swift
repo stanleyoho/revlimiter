@@ -1,0 +1,175 @@
+import Testing
+import Foundation
+@testable import UsageCore
+
+final class CodexFakeHTTP: HTTPClient, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _requests: [URLRequest] = []
+    var status = 200
+    var body = Data()
+    var error: URLError?
+    var requests: [URLRequest] { lock.withLock { _requests } }
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        lock.withLock { _requests.append(request) }
+        if let error { throw error }
+        return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+private let weeklyOnly = Data("""
+{"plan_type":"prolite","rate_limit":{"allowed":true,"limit_reached":false,
+"primary_window":{"used_percent":30,"limit_window_seconds":604800,"reset_after_seconds":100,"reset_at":1794985208},
+"secondary_window":null}}
+""".utf8)
+
+private let fiveHourSecondaryJSON = Data("""
+{"plan_type":"plus","rate_limit":{
+"primary_window":{"used_percent":30,"limit_window_seconds":604800,"reset_at":1794985208},
+"secondary_window":{"used_percent":12.5,"limit_window_seconds":18000,"reset_at":1794900000}}}
+""".utf8)
+
+private let authJSON = Data(#"{"tokens":{"access_token":"test-token","account_id":"acct-test"}}"#.utf8)
+private let now = Date(timeIntervalSince1970: 1_800_000_000)
+private let utc = TimeZone(secondsFromGMT: 0)!
+
+private func tempDir() throws -> URL {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("codex-test-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir
+}
+
+private func logLine(percent: Double, timestamp: String?) -> String {
+    let ts = timestamp.map { "\"timestamp\":\"\($0)\"," } ?? ""
+    return "{\(ts)\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\":{\"limit_id\":\"codex\",\"limit_name\":null,\"primary\":{\"used_percent\":\(percent),\"window_minutes\":10080,\"resets_at\":1794985208},\"secondary\":null,\"credits\":{\"has_credits\":false},\"plan_type\":\"prolite\"}}}"
+}
+
+private func write(_ text: String, to url: URL, modified: Date) throws {
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(text.utf8).write(to: url)
+    try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: url.path)
+}
+
+private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = nil)
+    throws -> (CodexProvider, CodexFakeHTTP) {
+    let dir = try tempDir()
+    let auth = dir.appendingPathComponent("auth.json")
+    try authJSON.write(to: auth)
+    let http = CodexFakeHTTP()
+    http.status = status
+    http.body = weeklyOnly
+    http.error = error
+    return (CodexProvider(http: http, authFile: auth, sessionsDir: sessions, timeZone: utc), http)
+}
+
+@Suite struct CodexTests {
+    @Test func parsesWeeklyPrimary() throws {
+        let r = try CodexUsageParser.parse(weeklyOnly)
+        #expect(r.planBadge == "PRO LITE")
+        #expect(r.limits == [UsageLimit(id: "primary", label: "每週", group: .weekly, percentUsed: 30,
+                                        resetsAt: Date(timeIntervalSince1970: 1794985208))])
+    }
+
+    @Test func fiveHourSecondary() throws {
+        let r = try CodexUsageParser.parse(fiveHourSecondaryJSON)
+        #expect(r.planBadge == "PLUS")
+        #expect(r.limits.map(\.id) == ["primary", "secondary"])
+        #expect(r.limits[1].label == "5 小時")
+        #expect(r.limits[1].group == .session)
+        #expect(r.limits[1].percentUsed == 12.5)
+    }
+
+    @Test func unknownWindowAndPlanFallbacks() throws {
+        let data = Data(#"{"plan_type":"team_plus","rate_limit":{"primary_window":{"used_percent":1,"limit_window_seconds":86400,"reset_at":1}}}"#.utf8)
+        let r = try CodexUsageParser.parse(data)
+        #expect(r.planBadge == "TEAM PLUS")
+        #expect(r.limits[0].label == "24h 視窗")
+        #expect(r.limits[0].group == .other)
+    }
+
+    @Test func missingRateLimitIsFormatChange() {
+        #expect(throws: ProviderError.formatChanged("codex.rate_limit")) {
+            try CodexUsageParser.parse(Data(#"{"plan_type":"pro"}"#.utf8))
+        }
+    }
+
+    @Test func logLatestLine() throws {
+        let dir = try tempDir()
+        try write(logLine(percent: 10, timestamp: nil) + "\n", to: dir.appendingPathComponent("2026/11/16/old.jsonl"),
+                  modified: Date(timeIntervalSince1970: 1_000))
+        try write(logLine(percent: 20, timestamp: "2026-11-17T01:00:00Z") + "\n"
+                  + logLine(percent: 42, timestamp: "2026-11-17T02:30:00.500Z") + "\n{\"other\":1}\n",
+                  to: dir.appendingPathComponent("2026/11/17/new.jsonl"), modified: Date(timeIntervalSince1970: 2_000))
+        let found = try #require(CodexLogParser.latest(sessionsDir: dir))
+        #expect(found.limits.count == 1)
+        #expect(found.limits[0].percentUsed == 42)
+        #expect(found.limits[0].label == "每週")
+        #expect(found.limits[0].resetsAt == Date(timeIntervalSince1970: 1794985208))
+        #expect(found.loggedAt == DateParsing.iso8601("2026-11-17T02:30:00.500Z"))
+    }
+
+    @Test func logSkipsNewestFileWithoutRateLimits() throws {
+        let dir = try tempDir()
+        try write(logLine(percent: 7, timestamp: nil) + "\n", to: dir.appendingPathComponent("a.jsonl"),
+                  modified: Date(timeIntervalSince1970: 1_000))
+        try write("{\"x\":1}\n", to: dir.appendingPathComponent("b.jsonl"), modified: Date(timeIntervalSince1970: 2_000))
+        let found = try #require(CodexLogParser.latest(sessionsDir: dir))
+        #expect(found.limits[0].percentUsed == 7)
+        #expect(found.loggedAt == Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func fallsBackToLog() async throws {
+        let sessions = try tempDir()
+        try write(logLine(percent: 42, timestamp: "2026-11-17T02:30:00Z") + "\n",
+                  to: sessions.appendingPathComponent("s.jsonl"), modified: now)
+        let (provider, _) = try makeProvider(status: 500, sessions: sessions)
+        let snap = try await provider.fetch(now: now)
+        #expect(snap.note == "來自 codex log（02:30）")
+        #expect(snap.planBadge == nil)
+        #expect(snap.limits[0].percentUsed == 42)
+    }
+
+    @Test func authExpiredFallbackSaysSo() async throws {
+        let sessions = try tempDir()
+        try write(logLine(percent: 42, timestamp: "2026-11-17T02:30:00Z") + "\n",
+                  to: sessions.appendingPathComponent("s.jsonl"), modified: now)
+        let (provider, _) = try makeProvider(status: 401, sessions: sessions)
+        let snap = try await provider.fetch(now: now)
+        #expect(snap.note?.hasPrefix("登入過期") == true)
+        #expect(snap.note?.contains("02:30") == true)
+    }
+
+    @Test func noNetworkNoLogRethrows() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let (provider, _) = try makeProvider(status: 500, sessions: missing)
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now) }
+        let (offline, _) = try makeProvider(sessions: missing, error: URLError(.notConnectedToInternet))
+        await #expect { try await offline.fetch(now: now) } throws: { error in
+            if case ProviderError.network = error { return true } else { return false }
+        }
+    }
+
+    @Test func missingAuthFileIsAuthExpired() async throws {
+        let http = CodexFakeHTTP()
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let provider = CodexProvider(http: http, authFile: missing, sessionsDir: missing, timeZone: utc)
+        await #expect(throws: ProviderError.authExpired) { try await provider.fetch(now: now) }
+        #expect(http.requests.isEmpty)
+    }
+
+    @Test func rateLimitedMapsTo429() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let (provider, _) = try makeProvider(status: 429, sessions: missing)
+        await #expect(throws: ProviderError.rateLimited(retryAfter: nil)) { try await provider.fetch(now: now) }
+    }
+
+    @Test func sendsAccountHeader() async throws {
+        let (provider, http) = try makeProvider(sessions: try tempDir())
+        let snap = try await provider.fetch(now: now)
+        let req = try #require(http.requests.first)
+        #expect(req.value(forHTTPHeaderField: "ChatGPT-Account-Id") == "acct-test")
+        #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+        #expect(req.url?.absoluteString == "https://chatgpt.com/backend-api/wham/usage")
+        #expect(snap.note == nil)
+        #expect(snap.planBadge == "PRO LITE")
+    }
+}
