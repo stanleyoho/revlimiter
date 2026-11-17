@@ -1,11 +1,37 @@
 import Foundation
 
-public struct CodexProvider: UsageProvider {
+private final class BackoffBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var failures = 0
+    private var next = Date.distantPast
+    private var lastError: ProviderError?
+
+    func blocked(now: Date) -> ProviderError? {
+        lock.withLock { now < next ? lastError : nil }
+    }
+
+    func failed(_ error: ProviderError, now: Date) {
+        lock.withLock {
+            failures += 1
+            var retryAfter: TimeInterval?
+            if case .rateLimited(let value) = error { retryAfter = value }
+            next = now.addingTimeInterval(BackoffPolicy.interval(afterFailures: failures, retryAfter: retryAfter))
+            lastError = error
+        }
+    }
+
+    func succeeded() {
+        lock.withLock { failures = 0; next = .distantPast; lastError = nil }
+    }
+}
+
+public final class CodexProvider: UsageProvider, @unchecked Sendable {
     public let id: ProviderID = .codex
     private let http: any HTTPClient
     private let authFile: URL
     private let sessionsDir: URL
     private let timeZone: TimeZone
+    private let backoff = BackoffBox()
 
     public init(http: any HTTPClient, authFile: URL, sessionsDir: URL, timeZone: TimeZone = .current) {
         self.http = http
@@ -15,17 +41,26 @@ public struct CodexProvider: UsageProvider {
     }
 
     public func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
-        do {
-            return try await fetchFromNetwork(now: now)
-        } catch {
-            guard let logged = CodexLogParser.latest(sessionsDir: sessionsDir) else { throw error }
-            let time = timeText(logged.loggedAt)
-            let note = error == .authExpired
-                ? "登入過期：開一下 codex 就會恢復。目前是 codex log（\(time)）的資料"
-                : "來自 codex log（\(time)）"
-            return ProviderSnapshot(provider: .codex, planBadge: nil, limits: logged.limits,
-                                    fetchedAt: now, note: note)
+        let failure: ProviderError
+        if let waiting = backoff.blocked(now: now) {
+            failure = waiting
+        } else {
+            do {
+                let snapshot = try await fetchFromNetwork(now: now)
+                backoff.succeeded()
+                return snapshot
+            } catch {
+                backoff.failed(error, now: now)
+                failure = error
+            }
         }
+        guard let logged = CodexLogParser.latest(sessionsDir: sessionsDir) else { throw failure }
+        let time = timeText(logged.loggedAt)
+        let note = failure == .authExpired
+            ? "登入過期：開一下 codex 就會恢復。目前是 codex log（\(time)）的資料"
+            : "來自 codex log（\(time)）"
+        return ProviderSnapshot(provider: .codex, planBadge: nil, limits: logged.limits,
+                                fetchedAt: now, note: note)
     }
 
     private func fetchFromNetwork(now: Date) async throws(ProviderError) -> ProviderSnapshot {

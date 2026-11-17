@@ -6,13 +6,14 @@ final class CodexFakeHTTP: HTTPClient, @unchecked Sendable {
     private let lock = NSLock()
     private var _requests: [URLRequest] = []
     var status = 200
+    var headers: [String: String] = [:]
     var body = Data()
     var error: URLError?
     var requests: [URLRequest] { lock.withLock { _requests } }
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         lock.withLock { _requests.append(request) }
         if let error { throw error }
-        return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!)
     }
 }
 
@@ -171,5 +172,77 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         #expect(req.url?.absoluteString == "https://chatgpt.com/backend-api/wham/usage")
         #expect(snap.note == nil)
         #expect(snap.planBadge == "PRO LITE")
+    }
+
+    @Test func malformedWindowIsFormatChanged() {
+        let data = Data(#"{"rate_limit":{"primary_window":{"used_percent":"x","limit_window_seconds":604800}}}"#.utf8)
+        #expect(throws: ProviderError.formatChanged("codex.rate_limit.primary_window")) {
+            try CodexUsageParser.parse(data)
+        }
+    }
+
+    @Test func noUsableWindowsIsFormatChanged() {
+        let data = Data(#"{"rate_limit":{"primary_window":null,"secondary_window":null}}"#.utf8)
+        #expect(throws: ProviderError.formatChanged("codex.rate_limit")) {
+            try CodexUsageParser.parse(data)
+        }
+    }
+
+    @Test func largeFileTailIsRead() throws {
+        let dir = try tempDir()
+        let filler = String(repeating: "x", count: 99)
+        let text = (0..<12_000).map { _ in "{\"f\":\"\(filler)\"}" }.joined(separator: "\n")
+            + "\n" + logLine(percent: 55, timestamp: "2026-11-17T03:00:00Z") + "\n"
+        #expect(text.utf8.count > 1_000_000)
+        try write(text, to: dir.appendingPathComponent("big.jsonl"), modified: now)
+        let found = try #require(CodexLogParser.latest(sessionsDir: dir))
+        #expect(found.limits[0].percentUsed == 55)
+    }
+
+    @Test func partialLineAcrossChunkBoundary() throws {
+        let dir = try tempDir()
+        // The target line is ~400 bytes, far longer than the 64-byte chunk.
+        try write("{\"a\":1}\n" + logLine(percent: 61, timestamp: "2026-11-17T03:00:00Z") + "\n{\"b\":2}\n",
+                  to: dir.appendingPathComponent("s.jsonl"), modified: now)
+        let found = try #require(CodexLogParser.latest(sessionsDir: dir, chunkSize: 64))
+        #expect(found.limits[0].percentUsed == 61)
+    }
+
+    @Test func rateLimitSkipsNetworkUntilRetryAfter() async throws {
+        let sessions = try tempDir()
+        try write(logLine(percent: 42, timestamp: "2026-11-17T02:30:00Z") + "\n",
+                  to: sessions.appendingPathComponent("s.jsonl"), modified: now)
+        let (provider, http) = try makeProvider(status: 429, sessions: sessions)
+        http.headers = ["Retry-After": "300"]
+        _ = try await provider.fetch(now: now)
+        #expect(http.requests.count == 1)
+        let snap = try await provider.fetch(now: now.addingTimeInterval(60))
+        #expect(http.requests.count == 1)
+        #expect(snap.note?.hasPrefix("來自 codex log") == true)
+        _ = try await provider.fetch(now: now.addingTimeInterval(301))
+        #expect(http.requests.count == 2)
+    }
+
+    @Test func backoffWithoutLogRethrowsLastError() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let (provider, http) = try makeProvider(status: 500, sessions: missing)
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now) }
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now.addingTimeInterval(5)) }
+        #expect(http.requests.count == 1)
+    }
+
+    @Test func successResetsBackoff() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let (provider, http) = try makeProvider(status: 500, sessions: missing)
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now) }
+        http.status = 200
+        // 1 failure -> 60 s wait, no log -> rethrows without a request
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now.addingTimeInterval(31)) }
+        #expect(http.requests.count == 1)
+        _ = try await provider.fetch(now: now.addingTimeInterval(61))
+        #expect(http.requests.count == 2)
+        // after success the wait is cleared: an immediate next fetch hits the network again
+        _ = try await provider.fetch(now: now.addingTimeInterval(62))
+        #expect(http.requests.count == 3)
     }
 }

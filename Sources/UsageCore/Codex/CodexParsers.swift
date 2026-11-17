@@ -50,25 +50,27 @@ public enum CodexUsageParser {
 
         var limits: [UsageLimit] = []
         for (key, id) in [("primary_window", "primary"), ("secondary_window", "secondary")] {
-            guard let window = rateLimit[key] as? [String: Any],
+            guard let raw = rateLimit[key], !(raw is NSNull) else { continue }
+            guard let window = raw as? [String: Any],
                   let used = (window["used_percent"] as? NSNumber)?.doubleValue,
                   let seconds = (window["limit_window_seconds"] as? NSNumber)?.intValue
-            else { continue }
+            else { throw .formatChanged("codex.rate_limit.\(key)") }
             let resetsAt = (window["reset_at"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) }
             limits.append(CodexWindow.limit(id: id, usedPercent: used, seconds: seconds, resetsAt: resetsAt))
         }
+        guard !limits.isEmpty else { throw .formatChanged("codex.rate_limit") }
         return (CodexPlanBadge.from(planType: root["plan_type"] as? String), limits)
     }
 }
 
 public enum CodexLogParser {
-    private static let maxFileBytes = 20 * 1024 * 1024
     private static let maxFiles = 5
+    private static let maxScanBytes = 8 * 1024 * 1024
 
-    public static func latest(sessionsDir: URL) -> (limits: [UsageLimit], loggedAt: Date)? {
+    public static func latest(sessionsDir: URL, chunkSize: Int = 256 * 1024) -> (limits: [UsageLimit], loggedAt: Date)? {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(at: sessionsDir,
-                                             includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey],
+                                             includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
                                              options: [.skipsHiddenFiles])
         else { return nil }
 
@@ -82,34 +84,51 @@ public enum CodexLogParser {
         files.sort { $0.modified > $1.modified }
 
         for file in files.prefix(maxFiles) {
-            if let found = scan(file: file.url, modified: file.modified) { return found }
+            if let found = scan(file: file.url, modified: file.modified, chunkSize: max(chunkSize, 1)) { return found }
         }
         return nil
     }
 
-    private static func scan(file: URL, modified: Date) -> (limits: [UsageLimit], loggedAt: Date)? {
-        guard let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size <= maxFileBytes,
-              let data = try? Data(contentsOf: file)
+    /// Reads the file backward in chunks, carrying the partial line across chunk boundaries.
+    private static func scan(file: URL, modified: Date, chunkSize: Int) -> (limits: [UsageLimit], loggedAt: Date)? {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd() else { return nil }
+
+        var offset = size
+        var scanned = 0
+        var carry = Data()   // bytes of the line that continues into the chunk before it
+        while offset > 0, scanned < maxScanBytes {
+            let length = min(UInt64(chunkSize), offset)
+            offset -= length
+            guard (try? handle.seek(toOffset: offset)) != nil,
+                  let chunk = try? handle.read(upToCount: Int(length)), !chunk.isEmpty
+            else { return nil }
+            scanned += chunk.count
+
+            var buffer = chunk
+            buffer.append(carry)
+            var end = buffer.endIndex
+            // The first segment may be incomplete (starts before this chunk) unless we are at file start.
+            while let newline = buffer[buffer.startIndex..<end].lastIndex(of: UInt8(ascii: "\n")) {
+                if let found = parse(line: buffer[(newline + 1)..<end], modified: modified) { return found }
+                end = newline
+            }
+            carry = Data(buffer[buffer.startIndex..<end])
+        }
+        if offset == 0, !carry.isEmpty, let found = parse(line: carry[...], modified: modified) { return found }
+        return nil
+    }
+
+    private static func parse(line: Data.SubSequence, modified: Date) -> (limits: [UsageLimit], loggedAt: Date)? {
+        guard line.range(of: Data("rate_limits".utf8)) != nil,
+              let object = try? JSONSerialization.jsonObject(with: Data(line)),
+              let rateLimits = findRateLimits(in: object),
+              case let limits = limits(from: rateLimits), !limits.isEmpty
         else { return nil }
-
-        let needle = Data("rate_limits".utf8)
-        let newline = UInt8(ascii: "\n")
-        var end = data.endIndex
-        while end > data.startIndex {
-            let start = data[data.startIndex..<end].lastIndex(of: newline).map { $0 + 1 } ?? data.startIndex
-            let line = data[start..<end]
-            end = start > data.startIndex ? start - 1 : data.startIndex
-            guard line.range(of: needle) != nil,
-                  let object = try? JSONSerialization.jsonObject(with: Data(line)),
-                  let rateLimits = findRateLimits(in: object),
-                  case let limits = limits(from: rateLimits), !limits.isEmpty
-            else { continue }
-            let stamp = ((object as? [String: Any])?["timestamp"] as? String).flatMap(DateParsing.iso8601)
-            return (limits, stamp ?? modified)
-        }
-        return nil
+        let stamp = ((object as? [String: Any])?["timestamp"] as? String).flatMap(DateParsing.iso8601)
+        return (limits, stamp ?? modified)
     }
-
     private static func findRateLimits(in value: Any) -> [String: Any]? {
         if let dict = value as? [String: Any] {
             if let found = dict["rate_limits"] as? [String: Any] { return found }
