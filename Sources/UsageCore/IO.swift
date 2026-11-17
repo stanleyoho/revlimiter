@@ -6,6 +6,7 @@ public protocol HTTPClient: Sendable {
 
 public enum CommandError: Error, Equatable, Sendable {
     case exit(Int32)
+    case timedOut
 }
 
 /// Runs an executable and returns stdout. Throws `CommandError.exit` on non-zero exit code.
@@ -43,7 +44,8 @@ final class LocalhostTrustDelegate: NSObject, URLSessionDelegate, Sendable {
     }
 }
 
-public struct LocalhostTrustingHTTPClient: HTTPClient {
+/// Create once and share; the session is invalidated on deinit.
+public final class LocalhostTrustingHTTPClient: HTTPClient {
     private let session: URLSession
 
     public init() {
@@ -52,6 +54,8 @@ public struct LocalhostTrustingHTTPClient: HTTPClient {
         session = URLSession(configuration: config, delegate: LocalhostTrustDelegate(), delegateQueue: nil)
     }
 
+    deinit { session.finishTasksAndInvalidate() }
+
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -59,8 +63,15 @@ public struct LocalhostTrustingHTTPClient: HTTPClient {
     }
 }
 
+private final class DataBox: @unchecked Sendable {
+    var data = Data()
+}
+
+/// Blocking; never call on the MainActor.
 public struct ProcessCommandRunner: CommandRunner {
-    public init() {}
+    private let timeout: TimeInterval
+
+    public init(timeout: TimeInterval = 10) { self.timeout = timeout }
 
     public func run(_ executable: String, _ arguments: [String]) throws -> Data {
         let process = Process()
@@ -69,10 +80,28 @@ public struct ProcessCommandRunner: CommandRunner {
         let out = Pipe()
         process.standardOutput = out
         process.standardError = FileHandle.nullDevice
+
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
         try process.run()
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
+
+        // Drain stdout concurrently so large output cannot fill the pipe and deadlock the child.
+        let box = DataBox()
+        let group = DispatchGroup()
+        let reader = out.fileHandleForReading
+        group.enter()
+        DispatchQueue.global().async {
+            box.data = (try? reader.readToEnd()) ?? Data()
+            group.leave()
+        }
+
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()
+            _ = group.wait(timeout: .now() + 1)
+            throw CommandError.timedOut
+        }
+        group.wait()
         guard process.terminationStatus == 0 else { throw CommandError.exit(process.terminationStatus) }
-        return data
+        return box.data
     }
 }

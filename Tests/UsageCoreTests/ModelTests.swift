@@ -43,7 +43,14 @@ import Foundation
         #expect(state.lastError == .authExpired)
         #expect(state.lastSuccess == t0)
 
-        state.apply(.success(snap), at: t0.addingTimeInterval(60))
+        state.apply(.failure(.notRunning), at: t0.addingTimeInterval(45))
+        #expect(state.consecutiveFailures == 2)
+        #expect(state.lastError == .notRunning)
+
+        let snap2 = snapshot(at: t0.addingTimeInterval(60))
+        state.apply(.success(snap2), at: t0.addingTimeInterval(60))
+        #expect(state.snapshot == snap2)
+        #expect(state.lastSuccess == t0.addingTimeInterval(60))
         #expect(state.consecutiveFailures == 0)
         #expect(state.lastError == nil)
     }
