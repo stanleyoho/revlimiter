@@ -3,9 +3,14 @@ import UsageCore
 
 @main
 struct AIUsageBarApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
-        MenuBarExtra("AI", systemImage: "gauge") {
-            Text("AI Usage")
+        MenuBarExtra {
+            PanelView(model: model)
+        } label: {
+            MenuBarLabel(model: model)
         }
+        .menuBarExtraStyle(.window)
     }
 }
