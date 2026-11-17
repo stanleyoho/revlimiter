@@ -1,0 +1,70 @@
+import Testing
+import Foundation
+@testable import UsageCore
+
+@Suite struct ThresholdTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func snap(_ percent: Double, resetsAt: Date?, id: String = "five_hour") -> ProviderSnapshot {
+        ProviderSnapshot(provider: .claude, planBadge: nil,
+                         limits: [UsageLimit(id: id, label: "5 小時", group: .session,
+                                             percentUsed: percent, resetsAt: resetsAt)],
+                         fetchedAt: now, note: nil)
+    }
+
+    @Test func firesOnce() {
+        var t = ThresholdTracker()
+        let reset = now.addingTimeInterval(3600)
+        let first = t.alerts(for: snap(92, resetsAt: reset), thresholds: [80, 95], now: now)
+        #expect(first.count == 1)
+        #expect(first.first?.threshold == 80)
+        #expect(first.first?.percent == 92)
+        #expect(first.first?.limitLabel == "5 小時")
+        #expect(first.first?.provider == .claude)
+        #expect(first.first?.resetsAt == reset)
+        #expect(t.alerts(for: snap(92, resetsAt: reset), thresholds: [80, 95], now: now).isEmpty)
+    }
+
+    @Test func jumpPastBoth() {
+        var t = ThresholdTracker()
+        let reset = now.addingTimeInterval(3600)
+        let first = t.alerts(for: snap(96, resetsAt: reset), thresholds: [95, 80], now: now)
+        #expect(first.map(\.threshold) == [95])
+        #expect(t.alerts(for: snap(96, resetsAt: reset), thresholds: [80, 95], now: now).isEmpty)
+        #expect(t.alerts(for: snap(97, resetsAt: reset), thresholds: [80, 95], now: now).isEmpty)
+    }
+
+    @Test func newWindowFiresAgain() {
+        var t = ThresholdTracker()
+        _ = t.alerts(for: snap(92, resetsAt: now.addingTimeInterval(3600)), thresholds: [80, 95], now: now)
+        let again = t.alerts(for: snap(92, resetsAt: now.addingTimeInterval(3600 + 18000)),
+                             thresholds: [80, 95], now: now)
+        #expect(again.count == 1)
+    }
+
+    @Test func prunesOldKeys() {
+        var t = ThresholdTracker()
+        _ = t.alerts(for: snap(92, resetsAt: now), thresholds: [80, 95], now: now)
+        #expect(t.fired.count == 1)
+        let later = now.addingTimeInterval(2 * 86400)
+        _ = t.alerts(for: snap(10, resetsAt: later.addingTimeInterval(3600)), thresholds: [80, 95], now: later)
+        #expect(t.fired.isEmpty)
+    }
+
+    @Test func belowThresholdAndNilResetKeys() {
+        var t = ThresholdTracker()
+        #expect(t.alerts(for: snap(79.9, resetsAt: nil), thresholds: [80, 95], now: now).isEmpty)
+        #expect(t.alerts(for: snap(85, resetsAt: nil), thresholds: [80, 95], now: now).count == 1)
+        #expect(t.fired == ["claude|five_hour|none|80"])
+        let later = now.addingTimeInterval(10 * 86400)
+        _ = t.alerts(for: snap(10, resetsAt: nil), thresholds: [80, 95], now: later)
+        #expect(t.fired == ["claude|five_hour|none|80"])
+    }
+
+    @Test func roundTripsThroughJSON() throws {
+        var t = ThresholdTracker()
+        _ = t.alerts(for: snap(92, resetsAt: now.addingTimeInterval(60)), thresholds: [80], now: now)
+        let back = try JSONDecoder().decode(ThresholdTracker.self, from: JSONEncoder().encode(t))
+        #expect(back == t)
+    }
+}
