@@ -177,4 +177,42 @@ private func lsofLines(_ ports: [Int]) -> String {
         await #expect(throws: ProviderError.formatChanged("antigravity.models")) { try await provider.fetch(now: now) }
         #expect(http.ports == [100])
     }
+
+    @Test func sixHourBoundary() throws {
+        func limit(_ offset: TimeInterval) throws -> UsageLimit {
+            try AntigravityParser.parse(body(models: [model("A (High)", fraction: 0.5, reset: iso(offset))]), now: now).limits[0]
+        }
+        #expect(try limit(21600).group == .session)
+        #expect(try limit(21600).label == "A・5 小時")
+        #expect(try limit(21601).group == .weekly)
+        #expect(try limit(20 * 3600).label == "A・每週")
+    }
+
+    @Test func rememberedWeeklyStaysWeekly() async throws {
+        let reset = iso(7 * 86400)
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: reset)]))
+        let runner = AntigravityFakeRunner(ps: .success(psLine), lsof: .success(lsofLines([100])))
+        let provider = AntigravityProvider(runner: runner, http: http)
+
+        #expect(try await provider.fetch(now: now).limits[0].group == .weekly)
+        let later = try await provider.fetch(now: now.addingTimeInterval(7 * 86400 - 7200))
+        #expect(later.limits[0].group == .weekly)
+        #expect(later.limits[0].label == "A・每週")
+    }
+
+    @Test func forgetsAbsentIds() async throws {
+        let reset = iso(7 * 86400)
+        let http = AntigravityFakeHTTP()
+        let runner = AntigravityFakeRunner(ps: .success(psLine), lsof: .success(lsofLines([100])))
+        let provider = AntigravityProvider(runner: runner, http: http)
+
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: reset)]))
+        _ = try await provider.fetch(now: now)
+        http.responses[100] = (200, body(models: [model("B (High)", fraction: 0.5, reset: iso(100))]))
+        _ = try await provider.fetch(now: now)
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: reset)]))
+        let again = try await provider.fetch(now: now.addingTimeInterval(7 * 86400 - 7200))
+        #expect(again.limits[0].group == .session)
+    }
 }

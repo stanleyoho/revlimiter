@@ -42,7 +42,9 @@ public enum AntigravityProcess {
 }
 
 public enum AntigravityParser {
-    public static func parse(_ data: Data, now: Date) throws(ProviderError) -> (planBadge: String?, limits: [UsageLimit]) {
+    /// `knownWindows` maps limit id to the classification made when the window was first seen, so a weekly
+    /// limit stays weekly as its reset gets close. New ids are session only if they reset within 6 hours.
+    public static func parse(_ data: Data, now: Date, knownWindows: [String: LimitGroup] = [:]) throws(ProviderError) -> (planBadge: String?, limits: [UsageLimit]) {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             throw .formatChanged("antigravity.json")
         }
@@ -66,7 +68,7 @@ public enum AntigravityParser {
         }
 
         let limits = groups.map { key, group -> UsageLimit in
-            let isSession = group.date.timeIntervalSince(now) <= 86400
+            let isSession = (knownWindows[key] ?? (group.date.timeIntervalSince(now) <= 21600 ? .session : .weekly)) == .session
             return UsageLimit(id: key,
                               label: "\(group.family)・\(isSession ? "5 小時" : "每週")",
                               group: isSession ? .session : .weekly,

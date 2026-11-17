@@ -4,9 +4,14 @@ import Foundation
 private final class PortBox: @unchecked Sendable {
     private let lock = NSLock()
     private var port: Int?
+    private var windows: [String: LimitGroup] = [:]
     var value: Int? {
         get { lock.withLock { port } }
         set { lock.withLock { port = newValue } }
+    }
+    var knownWindows: [String: LimitGroup] {
+        get { lock.withLock { windows } }
+        set { lock.withLock { windows = newValue } }
     }
 }
 
@@ -36,8 +41,10 @@ public final class AntigravityProvider: UsageProvider {
 
         for port in ports {
             guard let body = await query(port: port, csrf: process.csrfToken) else { continue }
-            let parsed = try AntigravityParser.parse(body, now: now)
+            let parsed = try AntigravityParser.parse(body, now: now, knownWindows: lastPort.knownWindows)
             lastPort.value = port
+            // Keep only ids present in this response so absent windows are classified fresh next time.
+            lastPort.knownWindows = Dictionary(parsed.limits.map { ($0.id, $0.group) }, uniquingKeysWith: { a, _ in a })
             return ProviderSnapshot(provider: .antigravity, planBadge: parsed.planBadge,
                                     limits: parsed.limits, fetchedAt: now, note: nil)
         }
