@@ -63,6 +63,8 @@ public enum ClaudeUsageParser {
             }
             result.append(UsageLimit(id: id, label: label, group: group, percentUsed: percent, resetsAt: resetsAt))
         }
+        // Every entry unparseable (or none) means the format likely changed, not that usage is empty.
+        if result.isEmpty { throw .formatChanged("claude.limits") }
         return result
     }
 }

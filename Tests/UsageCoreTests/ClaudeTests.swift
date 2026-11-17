@@ -91,6 +91,18 @@ private func makeProvider(expiresIn: TimeInterval = 3600, status: Int = 200,
         }
     }
 
+    @Test func allEntriesUnparseableIsFormatChanged() {
+        #expect(throws: ProviderError.formatChanged("claude.limits")) {
+            try ClaudeUsageParser.parse(Data(#"{"limits":[{"kind":"session","utilization":8}]}"#.utf8))
+        }
+    }
+
+    @Test func emptyLimitsIsFormatChanged() {
+        #expect(throws: ProviderError.formatChanged("claude.limits")) {
+            try ClaudeUsageParser.parse(Data(#"{"limits":[]}"#.utf8))
+        }
+    }
+
     @Test func parsesBothTimestampForms() throws {
         let limits = try ClaudeUsageParser.parse(usageJSON)
         #expect(limits[0].resetsAt != nil)
