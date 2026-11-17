@@ -68,6 +68,22 @@ import Foundation
         #expect(DisplayModel.mostCritical(snap, now: now)?.id == "soon")
     }
 
+    @Test func mostCriticalIgnoresPassedReset() {
+        let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [
+            limit("weekly", .weekly, 92, reset: now.addingTimeInterval(-60)),
+            limit("session", .session, 40, reset: now.addingTimeInterval(3600)),
+        ], fetchedAt: now, note: nil)
+        #expect(DisplayModel.mostCritical(snap, now: now)?.id == "session")
+    }
+
+    @Test func mostCriticalReturnsEffectivePercent() {
+        let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [
+            limit("session", .session, 0),
+            limit("weekly", .weekly, 92, reset: now.addingTimeInterval(-60)),
+        ], fetchedAt: now, note: nil)
+        #expect(DisplayModel.mostCritical(snap, now: now)?.percentUsed == 0)
+    }
+
     @Test func mostCriticalEmptyIsNil() {
         let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [], fetchedAt: now, note: nil)
         #expect(DisplayModel.mostCritical(snap, now: now) == nil)

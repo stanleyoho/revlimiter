@@ -34,8 +34,10 @@ public enum DisplayModel {
     }
 
     /// Limit with the highest effective percent; ties go to the earliest reset (nil last).
+    /// The returned limit's `percentUsed` is replaced by its effective percent (0 once reset
+    /// has passed), so callers can display `.percentUsed` directly.
     public static func mostCritical(_ snapshot: ProviderSnapshot, now: Date) -> UsageLimit? {
-        snapshot.limits.min { a, b in
+        let best = snapshot.limits.min { a, b in
             let pa = effectivePercent(a, now: now), pb = effectivePercent(b, now: now)
             if pa != pb { return pa > pb }
             switch (a.resetsAt, b.resetsAt) {
@@ -44,6 +46,9 @@ public enum DisplayModel {
             default: return false
             }
         }
+        guard var limit = best else { return nil }
+        limit.percentUsed = effectivePercent(limit, now: now)
+        return limit
     }
 
     private static func maxPercent(_ limits: [UsageLimit], group: LimitGroup, now: Date) -> Double? {
