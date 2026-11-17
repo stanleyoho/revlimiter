@@ -138,6 +138,21 @@ private final class PollIntervalSpy: @unchecked Sendable {
         poller.stop()
         #expect(fake.callCount == 1)
     }
+
+    @MainActor @Test func rateLimitedResetBumpsDisplayWithoutFetch() async throws {
+        let store = UsageStore()
+        let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
+                               resetsAt: Date().addingTimeInterval(0.5))
+        store.record(.claude, .success(ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit],
+                                                        fetchedAt: Date(), note: nil)), at: Date())
+        let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 600 })
+        poller.start()
+        try await Task.sleep(for: .milliseconds(2000))
+        poller.stop()
+        #expect(fake.callCount == 1)
+        #expect(store.displayTick >= 1)
+    }
 }
 
 private final class PollCountingProvider: UsageProvider, @unchecked Sendable {

@@ -6,6 +6,7 @@ struct MenuBarLabel: View {
     let model: AppModel
 
     var body: some View {
+        let _ = model.store.displayTick  // redraw when a reset passes without new data
         let _ = model.appearanceTick  // re-render when the system appearance changes
         let items = DisplayModel.menuBarItems(model.store.states, warn: model.settings.warnThreshold,
                                               critical: model.settings.criticalThreshold, now: Date())
