@@ -50,9 +50,9 @@ private func write(_ text: String, to url: URL, modified: Date) throws {
     try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: url.path)
 }
 
-private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = nil)
+private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = nil, authDir: URL? = nil)
     throws -> (CodexProvider, CodexFakeHTTP) {
-    let dir = try tempDir()
+    let dir = try authDir ?? tempDir()
     let auth = dir.appendingPathComponent("auth.json")
     try authJSON.write(to: auth)
     let http = CodexFakeHTTP()
@@ -235,14 +235,47 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
         let (provider, http) = try makeProvider(status: 500, sessions: missing)
         await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now) }
-        http.status = 200
         // 1 failure -> 60 s wait, no log -> rethrows without a request
         await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now.addingTimeInterval(31)) }
         #expect(http.requests.count == 1)
+        http.status = 200
         _ = try await provider.fetch(now: now.addingTimeInterval(61))
         #expect(http.requests.count == 2)
-        // after success the wait is cleared: an immediate next fetch hits the network again
-        _ = try await provider.fetch(now: now.addingTimeInterval(62))
+        http.status = 500
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now.addingTimeInterval(62)) }
         #expect(http.requests.count == 3)
+        // With reset: failures == 1, wait until +122. Without reset: failures == 2, wait until +182.
+        await #expect(throws: ProviderError.http(500)) { try await provider.fetch(now: now.addingTimeInterval(123)) }
+        #expect(http.requests.count == 4)
+    }
+
+    @Test func authFileChangeBypassesBackoff() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let dir = try tempDir()
+        let (provider, http) = try makeProvider(status: 401, sessions: missing, authDir: dir)
+        let authURL = dir.appendingPathComponent("auth.json")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000)], ofItemAtPath: authURL.path)
+        await #expect(throws: ProviderError.authExpired) { try await provider.fetch(now: now) }
+        await #expect(throws: ProviderError.authExpired) { try await provider.fetch(now: now.addingTimeInterval(5)) }
+        #expect(http.requests.count == 1)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 2_000)], ofItemAtPath: authURL.path)
+        http.status = 200
+        let snap = try await provider.fetch(now: now.addingTimeInterval(31))
+        #expect(http.requests.count == 2)
+        #expect(snap.note == nil)
+    }
+
+    @Test func unreadableAuthDoesNotBackOff() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
+        let dir = try tempDir()
+        let http = CodexFakeHTTP()
+        http.body = weeklyOnly
+        let authURL = dir.appendingPathComponent("auth.json")
+        let provider = CodexProvider(http: http, authFile: authURL, sessionsDir: missing, timeZone: utc)
+        await #expect(throws: ProviderError.authExpired) { try await provider.fetch(now: now) }
+        #expect(http.requests.isEmpty)
+        try authJSON.write(to: authURL)
+        _ = try await provider.fetch(now: now.addingTimeInterval(31))
+        #expect(http.requests.count == 1)
     }
 }

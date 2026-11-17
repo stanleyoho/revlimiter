@@ -5,23 +5,30 @@ private final class BackoffBox: @unchecked Sendable {
     private var failures = 0
     private var next = Date.distantPast
     private var lastError: ProviderError?
+    private var authStamp: Date?   // auth.json mtime when an HTTP 401/403 happened
 
-    func blocked(now: Date) -> ProviderError? {
-        lock.withLock { now < next ? lastError : nil }
+    /// Returns the error to replay while backing off. A changed auth.json lets the attempt through.
+    func blocked(now: Date, currentAuthStamp: Date?) -> ProviderError? {
+        lock.withLock {
+            guard now < next else { return nil }
+            if let authStamp, authStamp != currentAuthStamp { return nil }
+            return lastError
+        }
     }
 
-    func failed(_ error: ProviderError, now: Date) {
+    func failed(_ error: ProviderError, now: Date, authStamp: Date?) {
         lock.withLock {
             failures += 1
             var retryAfter: TimeInterval?
             if case .rateLimited(let value) = error { retryAfter = value }
             next = now.addingTimeInterval(BackoffPolicy.interval(afterFailures: failures, retryAfter: retryAfter))
             lastError = error
+            self.authStamp = error == .authExpired ? authStamp : nil
         }
     }
 
     func succeeded() {
-        lock.withLock { failures = 0; next = .distantPast; lastError = nil }
+        lock.withLock { failures = 0; next = .distantPast; lastError = nil; authStamp = nil }
     }
 }
 
@@ -42,17 +49,22 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
 
     public func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
         let failure: ProviderError
-        if let waiting = backoff.blocked(now: now) {
+        // attributesOfItem, not URL.resourceValues: the latter caches per URL value.
+        let stamp = (try? FileManager.default.attributesOfItem(atPath: authFile.path))?[.modificationDate] as? Date
+        if let waiting = backoff.blocked(now: now, currentAuthStamp: stamp) {
             failure = waiting
-        } else {
+        } else if let auth = readAuth() {
             do {
-                let snapshot = try await fetchFromNetwork(now: now)
+                let snapshot = try await fetchFromNetwork(auth: auth, now: now)
                 backoff.succeeded()
                 return snapshot
             } catch {
-                backoff.failed(error, now: now)
+                backoff.failed(error, now: now, authStamp: stamp)
                 failure = error
             }
+        } else {
+            // Nothing was sent, so this is not a network failure: no backoff.
+            failure = .authExpired
         }
         guard let logged = CodexLogParser.latest(sessionsDir: sessionsDir) else { throw failure }
         let time = timeText(logged.loggedAt)
@@ -63,11 +75,13 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
                                 fetchedAt: now, note: note)
     }
 
-    private func fetchFromNetwork(now: Date) async throws(ProviderError) -> ProviderSnapshot {
-        // Re-read every time: codex may have refreshed the token since the last poll.
-        guard let raw = try? Data(contentsOf: authFile) else { throw .authExpired }
-        let auth = try CodexAuth.parse(raw)
+    /// Re-read every time: codex may have refreshed the token since the last poll.
+    private func readAuth() -> CodexAuth? {
+        guard let raw = try? Data(contentsOf: authFile) else { return nil }
+        return try? CodexAuth.parse(raw)
+    }
 
+    private func fetchFromNetwork(auth: CodexAuth, now: Date) async throws(ProviderError) -> ProviderSnapshot {
         var request = URLRequest(url: URL(string: "https://chatgpt.com/backend-api/wham/usage")!)
         request.httpMethod = "GET"
         request.setValue("Bearer \(auth.accessToken)", forHTTPHeaderField: "Authorization")
