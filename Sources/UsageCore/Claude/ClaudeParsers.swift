@@ -54,7 +54,7 @@ public enum ClaudeUsageParser {
                 (id, label, group) = ("weekly_all", "每週・全部 model", .weekly)
             case "weekly_scoped":
                 let name = ((item["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String
-                if let name {
+                if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
                     (id, label, group) = ("weekly_scoped:\(name)", "每週・\(name)", .weekly)
                     model = name
                 } else {

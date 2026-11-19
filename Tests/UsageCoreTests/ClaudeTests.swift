@@ -77,6 +77,14 @@ private func makeProvider(expiresIn: TimeInterval = 3600, status: Int = 200,
         #expect(limits.map(\.label) == ["每週・其他 model"])
     }
 
+    @Test func scopedBlankNameIsOtherModel() throws {
+        let data = Data(#"{"limits":[{"kind":"weekly_scoped","group":"weekly","percent":5,"resets_at":"2026-11-18T08:00:00Z","scope":{"model":{"display_name":"  "}}}]}"#.utf8)
+        let limits = try ClaudeUsageParser.parse(data)
+        #expect(limits.map(\.model) == ["其他 model"])
+        #expect(limits.map(\.label) == ["每週・其他 model"])
+        #expect(limits.map(\.id) == ["weekly_scoped"])
+    }
+
     @Test func unknownKindKept() throws {
         let data = Data(#"{"limits":[{"kind":"monthly_x","group":"weekly","percent":40,"resets_at":"2026-11-18T08:00:00Z"}]}"#.utf8)
         let limits = try ClaudeUsageParser.parse(data)

@@ -20,7 +20,7 @@ public struct UsageLimit: Equatable, Sendable {
     public var group: LimitGroup
     public var percentUsed: Double
     public var resetsAt: Date?
-    /// Set only for model-scoped limits (e.g. "Fable"); nil for general limits.
+    /// Model name of a model-specific sub-limit (e.g. "Fable"; 「其他 model」 when the response names none), shown in the 「model 專屬」 section. nil = not a sub-limit; Antigravity's per-model rows stay nil on purpose.
     public var model: String?
 
     public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?,

@@ -84,6 +84,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(limit.group == .session)
         #expect(abs(limit.percentUsed - 30) < 0.0001)
         #expect(limit.id == "Claude Opus 5.5|\(reset)")
+        #expect(result.limits.allSatisfy { $0.model == nil })
         #expect(limit.resetsAt == Date(timeIntervalSince1970: 1_800_003_600))
     }
 
