@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import UsageCore
 
-/// Re-opening the app (Finder, Spotlight, `open`) brings a hidden pill back, so turning it off
-/// can never lock out the panel (e.g. when the notch hides the menu bar icon).
+/// Re-opening the app while it is already running (Finder, Spotlight, `open`) brings a hidden
+/// pill back. A cold launch does not: the hidden state is kept.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set by AppModel (the single instance), so the delegate never creates a second model.
