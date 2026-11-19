@@ -35,6 +35,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
     private let hostingView: PillHostingView
     private var popover: NSPopover?
     private var clickMonitor: Any?
+    private var isTracking = false
 
     init(model: AppModel) {
         self.model = model
@@ -100,30 +101,47 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         let topRight = PillPlacement.resolvedTopRight(saved: model.settings.pillTopRight,
                                                       mainVisibleFrame: main.visibleFrame,
                                                       screenFrames: screens.map(\.frame))
-        panel.setFrame(PillPlacement.frame(topRight: topRight, size: hostingView.fittingSize), display: true)
+        if !isTracking {
+            panel.setFrame(PillPlacement.frame(topRight: topRight, size: hostingView.fittingSize), display: true)
+            // The popover is a child window of the pill; re-anchor so it follows without leaving the screen.
+            if let popover, popover.isShown { popover.positioningRect = hostingView.bounds }
+        }
         panel.orderFrontRegardless()
     }
 
     private var topRight: CGPoint { CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) }
 
     private func handleMouseDown(_ event: NSEvent) {
-        let before = topRight
-        // performDrag(with:) returns immediately, so follow the mouse in-app until release.
+        let startTopRight = topRight
+        let size = panel.frame.size
         let startMouse = NSEvent.mouseLocation
-        let startOrigin = panel.frame.origin
+        // performDrag(with:) returns immediately, so follow the mouse in-app until release.
+        // isTracking stops update() from moving the panel underneath the gesture.
+        isTracking = true
+        var dropped = startTopRight
         while let next = panel.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
             let mouse = NSEvent.mouseLocation
-            panel.setFrameOrigin(CGPoint(x: startOrigin.x + mouse.x - startMouse.x,
-                                         y: startOrigin.y + mouse.y - startMouse.y))
-            if next.type == .leftMouseUp { break }
+            dropped = clamped(CGPoint(x: startTopRight.x + mouse.x - startMouse.x,
+                                      y: startTopRight.y + mouse.y - startMouse.y),
+                              size: size, mouse: mouse)
+            panel.setFrame(PillPlacement.frame(topRight: dropped, size: size), display: true)
+            if next.type == .leftMouseUp || NSEvent.pressedMouseButtons & 1 == 0 { break }
         }
-        let after = topRight
-        if PillPlacement.isClick(from: before, to: after) {
-            panel.setFrame(PillPlacement.frame(topRight: before, size: panel.frame.size), display: true)
+        isTracking = false
+        if PillPlacement.isClick(from: startMouse, to: NSEvent.mouseLocation) {
+            panel.setFrame(PillPlacement.frame(topRight: startTopRight, size: size), display: true)
             togglePopover()
         } else {
-            model.settings.pillTopRight = after
+            model.settings.pillTopRight = dropped
         }
+        update()
+    }
+
+    /// Clamps to the full frame of the screen under the cursor (fallback: the panel's, then main).
+    private func clamped(_ p: CGPoint, size: CGSize, mouse: CGPoint) -> CGPoint {
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? panel.screen ?? NSScreen.screens.first
+        guard let frame = screen?.frame else { return p }
+        return PillPlacement.clampedTopRight(p, size: size, screen: frame)
     }
 
     private func togglePopover() {
@@ -132,7 +150,9 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
             return
         }
         let popover = NSPopover()
-        popover.contentViewController = NSHostingController(rootView: PanelView(model: model))
+        let controller = NSHostingController(rootView: PanelView(model: model))
+        controller.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = controller
         popover.behavior = .transient
         popover.delegate = self
         self.popover = popover

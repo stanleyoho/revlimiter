@@ -22,6 +22,12 @@ public enum PillPlacement {
         return defaultTopRight(mainVisibleFrame: mainVisibleFrame)
     }
 
+    /// Keeps the whole pill inside `screen` (use the full frame so the menu bar strip stays valid).
+    public static func clampedTopRight(_ p: CGPoint, size: CGSize, screen: CGRect) -> CGPoint {
+        CGPoint(x: min(max(p.x, screen.minX + size.width), screen.maxX),
+                y: min(max(p.y, screen.minY + size.height), screen.maxY))
+    }
+
     public static func frame(topRight: CGPoint, size: CGSize) -> CGRect {
         CGRect(x: topRight.x - size.width, y: topRight.y - size.height, width: size.width, height: size.height)
     }

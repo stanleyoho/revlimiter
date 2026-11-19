@@ -67,4 +67,22 @@ import CoreGraphics
         #expect(!PillPlacement.isClick(from: .zero, to: CGPoint(x: 3, y: 0)))
         #expect(!PillPlacement.isClick(from: .zero, to: CGPoint(x: 40, y: -12)))
     }
+
+    private static let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+    private static let pillSize = CGSize(width: 90, height: 26)
+
+    @Test func clampKeepsInsidePoint() {
+        #expect(PillPlacement.clampedTopRight(CGPoint(x: 700, y: 400), size: Self.pillSize, screen: Self.screen)
+                == CGPoint(x: 700, y: 400))
+    }
+
+    @Test func clampPullsBackPastTopRight() {
+        #expect(PillPlacement.clampedTopRight(CGPoint(x: 1600, y: 1000), size: Self.pillSize, screen: Self.screen)
+                == CGPoint(x: 1512, y: 982))
+    }
+
+    @Test func clampPushesInPastBottomLeft() {
+        #expect(PillPlacement.clampedTopRight(CGPoint(x: 10, y: 5), size: Self.pillSize, screen: Self.screen)
+                == CGPoint(x: 90, y: 26))
+    }
 }
