@@ -36,8 +36,18 @@ struct ProviderCardView: View {
                 }
             }
             if let snapshot {
-                ForEach(snapshot.limits, id: \.id) { limit in
+                let split = DisplayModel.splitByModel(snapshot.limits)
+                ForEach(split.general, id: \.id) { limit in
                     LimitRowView(limit: limit, now: now, warn: warn, critical: critical)
+                }
+                if !split.modelScoped.isEmpty {
+                    HStack {
+                        Text("model 專屬").font(.caption2).foregroundStyle(.secondary)
+                        VStack { Divider() }
+                    }
+                    ForEach(split.modelScoped, id: \.id) { limit in
+                        LimitRowView(limit: limit, now: now, warn: warn, critical: critical, title: limit.model)
+                    }
                 }
             }
             ForEach(statusLines, id: \.self) { line in
