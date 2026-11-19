@@ -43,6 +43,17 @@ import CoreGraphics
                                                screenFrames: [main]) == CGPoint(x: 1504, y: 941))
     }
 
+    @Test func savedFlushTopRightEdgeKept() {
+        for p in [CGPoint(x: 1512, y: 982), CGPoint(x: 1512, y: 500)] {
+            #expect(PillPlacement.resolvedTopRight(saved: p, mainVisibleFrame: mainVisible, screenFrames: [main]) == p)
+        }
+    }
+
+    @Test func nonFiniteSavedFallsBack() {
+        #expect(PillPlacement.resolvedTopRight(saved: CGPoint(x: CGFloat.nan, y: CGFloat.nan), mainVisibleFrame: mainVisible,
+                                               screenFrames: [main]) == CGPoint(x: 1504, y: 941))
+    }
+
     @Test func frameKeepsTopRightWhenWidthGrows() {
         let tr = CGPoint(x: 1504, y: 941)
         let narrow = PillPlacement.frame(topRight: tr, size: CGSize(width: 90, height: 26))

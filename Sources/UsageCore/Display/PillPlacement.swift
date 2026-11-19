@@ -11,9 +11,12 @@ public enum PillPlacement {
         CGPoint(x: mainVisibleFrame.maxX - margin, y: mainVisibleFrame.maxY - margin)
     }
 
-    /// A saved point is valid when it lies inside any full screen frame (menu bar area included).
+    /// A saved point is valid when it lies inside or on the edge of any full screen frame (menu bar area included).
+    /// Max edges are inclusive because the point is the pill's top-right; comparisons are positive so NaN fails.
     public static func resolvedTopRight(saved: CGPoint?, mainVisibleFrame: CGRect, screenFrames: [CGRect]) -> CGPoint {
-        if let saved, screenFrames.contains(where: { $0.contains(saved) }) {
+        if let saved, screenFrames.contains(where: {
+            $0.minX <= saved.x && saved.x <= $0.maxX && $0.minY <= saved.y && saved.y <= $0.maxY
+        }) {
             return saved
         }
         return defaultTopRight(mainVisibleFrame: mainVisibleFrame)
