@@ -19,6 +19,8 @@ struct SettingsView: View {
             }
             Toggle("開機時啟動", isOn: Binding(get: { settings.launchAtLogin },
                                                set: { settings.setLaunchAtLogin($0) }))
+            Toggle("顯示懸浮數字條", isOn: $settings.showFloatingPill)
+            Button("回到右上角") { settings.resetPillPosition() }
             if let error = settings.launchError {
                 Text(error).font(.caption).foregroundStyle(Color(hex: 0xE5484D))
             }

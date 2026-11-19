@@ -12,6 +12,7 @@ final class AppModel {
     @ObservationIgnored private var poller: ProviderPoller?
     @ObservationIgnored private var tracker: ThresholdTracker
     /// Bumped when the app's effective appearance changes so the menu bar label re-renders.
+    @ObservationIgnored private var pill: FloatingPillController?
     private(set) var appearanceTick = 0
     @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
     @ObservationIgnored private let notificationDelegate = NotificationDelegate()
@@ -50,6 +51,7 @@ final class AppModel {
         let poller = ProviderPoller(providers: providers, store: store)
         self.poller = poller
         poller.start()
+        pill = FloatingPillController(model: self)
     }
 
     private func handle(_ snapshot: ProviderSnapshot) {
