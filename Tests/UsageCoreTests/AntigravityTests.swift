@@ -30,11 +30,12 @@ private func iso(_ offset: TimeInterval) -> String {
     Date(timeIntervalSince1970: 1_800_000_000 + offset).formatted(Date.ISO8601FormatStyle())
 }
 
-private func model(_ label: String, fraction: Double?, reset: String?) -> String {
+private func model(_ label: String, fraction: Double?, reset: String?, modelId: String? = "gemini-test") -> String {
     var quota: [String] = []
     if let reset { quota.append("\"resetTime\":\"\(reset)\"") }
     if let fraction { quota.append("\"remainingFraction\":\(fraction)") }
-    return "{\"label\":\"\(label)\",\"quotaInfo\":{\(quota.joined(separator: ","))}}"
+    let idJSON = modelId.map { ",\"modelId\":\"\($0)\"" } ?? ""
+    return "{\"label\":\"\(label)\"\(idJSON),\"quotaInfo\":{\(quota.joined(separator: ","))}}"
 }
 
 private func body(models: [String], tier: String? = "Google AI Pro") -> Data {
@@ -51,6 +52,36 @@ private func lsofLines(_ ports: [Int]) -> String {
 }
 
 @Suite struct AntigravityTests {
+    @Test func filtersByModelIdNotLabel() throws {
+        let reset = iso(3600)
+        let data = body(models: [
+            model("Gemini 4 Neon (High)", fraction: 0.5, reset: reset, modelId: "gemini-4-neon-high"),
+            model("Claude Opus 5.5 (High)", fraction: 0.2, reset: reset, modelId: "claude-opus-5-5-high"),
+            model("GPT-OSS 120B (Medium)", fraction: 0.1, reset: reset, modelId: "gpt-oss-120b-medium"),
+            model("Gemini Lookalike (High)", fraction: 0.3, reset: reset, modelId: "other-model"),
+            model("Renamed (High)", fraction: 0.4, reset: reset, modelId: "gemini-renamed-high"),
+            model("No Id (High)", fraction: 0.4, reset: reset, modelId: nil),
+        ])
+        let labels = try AntigravityParser.parse(data, now: now).limits.map(\.label)
+        #expect(labels == ["Gemini 4 Neon・5 小時", "Renamed・5 小時"])
+    }
+
+    @Test func onlyNonGeminiIsEmptyNotError() throws {
+        let data = body(models: [model("Claude Opus 5.5 (High)", fraction: 0.2, reset: iso(3600), modelId: "claude-opus-5-5-high")])
+        #expect(try AntigravityParser.parse(data, now: now).limits.isEmpty)
+    }
+
+    @Test func noModelIdAnywhereIsFormatChanged() {
+        let data = body(models: [model("Gemini 4 Neon (High)", fraction: 0.5, reset: iso(3600), modelId: nil)])
+        #expect(throws: ProviderError.formatChanged("antigravity.modelId")) {
+            try AntigravityParser.parse(data, now: now)
+        }
+    }
+
+    @Test func antigravityCardTitle() {
+        #expect(ProviderID.antigravity.displayName == "Gemini（Antigravity）")
+    }
+
     @Test func psParsesBothFlagForms() {
         #expect(AntigravityProcess.parse(psOutput: psLine)?.csrfToken == "abc")
         #expect(AntigravityProcess.parse(psOutput: psLine)?.pid == 85713)

@@ -53,9 +53,16 @@ public enum AntigravityParser {
             throw .formatChanged("antigravity.models")
         }
 
+        // Gemini is decided by the structured modelId, never the display label. No config carrying a modelId at
+        // all means the response shape changed.
+        if !configs.isEmpty && !configs.contains(where: { $0["modelId"] is String }) {
+            throw .formatChanged("antigravity.modelId")
+        }
+        let geminiConfigs = configs.filter { ($0["modelId"] as? String)?.hasPrefix("gemini-") == true }
+
         var groups: [String: (family: String, reset: String, date: Date, used: Double)] = [:]
         var sawResetTime = false
-        for config in configs {
+        for config in geminiConfigs {
             guard let label = config["label"] as? String,
                   let quota = config["quotaInfo"] as? [String: Any],
                   let resetString = quota["resetTime"] as? String else { continue }

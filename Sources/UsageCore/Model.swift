@@ -7,7 +7,7 @@ public enum ProviderID: String, CaseIterable, Sendable {
         switch self {
         case .claude: "Claude Code"
         case .codex: "Codex"
-        case .antigravity: "Antigravity"
+        case .antigravity: "Gemini（Antigravity）"
         }
     }
 }
