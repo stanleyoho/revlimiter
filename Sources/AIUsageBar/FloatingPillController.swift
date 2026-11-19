@@ -93,6 +93,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
     private func update() {
         let screens = NSScreen.screens
         guard model.settings.showFloatingPill, let main = screens.first else {
+            popover?.performClose(nil)
             panel.orderOut(nil)
             return
         }
@@ -107,7 +108,15 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
 
     private func handleMouseDown(_ event: NSEvent) {
         let before = topRight
-        panel.performDrag(with: event)
+        // performDrag(with:) returns immediately, so follow the mouse in-app until release.
+        let startMouse = NSEvent.mouseLocation
+        let startOrigin = panel.frame.origin
+        while let next = panel.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            let mouse = NSEvent.mouseLocation
+            panel.setFrameOrigin(CGPoint(x: startOrigin.x + mouse.x - startMouse.x,
+                                         y: startOrigin.y + mouse.y - startMouse.y))
+            if next.type == .leftMouseUp { break }
+        }
         let after = topRight
         if PillPlacement.isClick(from: before, to: after) {
             panel.setFrame(PillPlacement.frame(topRight: before, size: panel.frame.size), display: true)
@@ -127,7 +136,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         popover.behavior = .transient
         popover.delegate = self
         self.popover = popover
-        popover.show(relativeTo: hostingView.bounds, of: hostingView, preferredEdge: .minY)
+        popover.show(relativeTo: hostingView.bounds, of: hostingView, preferredEdge: .maxY)
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.popover?.performClose(nil) }
         }
