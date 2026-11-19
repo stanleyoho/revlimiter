@@ -46,6 +46,7 @@ public enum ClaudeUsageParser {
             let groupRaw = item["group"] as? String
 
             let id: String, label: String, group: LimitGroup
+            var model: String?
             switch kind {
             case "session":
                 (id, label, group) = ("session", "5 小時", .session)
@@ -55,13 +56,16 @@ public enum ClaudeUsageParser {
                 let name = ((item["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String
                 if let name {
                     (id, label, group) = ("weekly_scoped:\(name)", "每週・\(name)", .weekly)
+                    model = name
                 } else {
                     (id, label, group) = ("weekly_scoped", "每週・其他 model", .weekly)
+                    model = "其他 model"
                 }
             default:
                 (id, label, group) = (kind, kind, groupRaw.flatMap(LimitGroup.init(rawValue:)) ?? .other)
             }
-            result.append(UsageLimit(id: id, label: label, group: group, percentUsed: percent, resetsAt: resetsAt))
+            result.append(UsageLimit(id: id, label: label, group: group, percentUsed: percent, resetsAt: resetsAt,
+                                     model: model))
         }
         // Every entry unparseable (or none) means the format likely changed, not that usage is empty.
         if result.isEmpty { throw .formatChanged("claude.limits") }

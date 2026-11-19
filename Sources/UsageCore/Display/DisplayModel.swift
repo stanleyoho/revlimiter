@@ -16,6 +16,11 @@ public struct MenuBarItem: Equatable, Sendable {
 }
 
 public enum DisplayModel {
+    /// Splits limits into general and model-scoped, keeping the original order in both.
+    public static func splitByModel(_ limits: [UsageLimit]) -> (general: [UsageLimit], modelScoped: [UsageLimit]) {
+        (limits.filter { $0.model == nil }, limits.filter { $0.model != nil })
+    }
+
     /// Percent used, treating a limit whose reset time has passed as 0.
     public static func effectivePercent(_ limit: UsageLimit, now: Date) -> Double {
         if let resetsAt = limit.resetsAt, resetsAt <= now { return 0 }

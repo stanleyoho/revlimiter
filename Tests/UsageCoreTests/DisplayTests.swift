@@ -106,4 +106,15 @@ import Foundation
         let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now)
         #expect(items.first?.text == "30")
     }
+
+    @Test func splitByModelKeepsOrder() {
+        let s = limit("session", .session, 8)
+        let w = limit("weekly_all", .weekly, 10)
+        var f = limit("weekly_scoped:Fable", .weekly, 12); f.model = "Fable"
+        var o = limit("weekly_scoped", .weekly, 3); o.model = "其他 model"
+        let split = DisplayModel.splitByModel([s, f, w, o])
+        #expect(split.general.map(\.id) == ["session", "weekly_all"])
+        #expect(split.modelScoped.map(\.id) == ["weekly_scoped:Fable", "weekly_scoped"])
+        #expect(DisplayModel.splitByModel([s, w]).modelScoped.isEmpty)
+    }
 }

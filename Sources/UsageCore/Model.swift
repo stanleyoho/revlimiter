@@ -20,13 +20,17 @@ public struct UsageLimit: Equatable, Sendable {
     public var group: LimitGroup
     public var percentUsed: Double
     public var resetsAt: Date?
+    /// Set only for model-scoped limits (e.g. "Fable"); nil for general limits.
+    public var model: String?
 
-    public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?) {
+    public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?,
+                model: String? = nil) {
         self.id = id
         self.label = label
         self.group = group
         self.percentUsed = percentUsed
         self.resetsAt = resetsAt
+        self.model = model
     }
 }
 
