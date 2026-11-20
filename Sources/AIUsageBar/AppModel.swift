@@ -8,6 +8,7 @@ import UsageCore
 final class AppModel {
     let store = UsageStore()
     let settings = AppSettings()
+    @ObservationIgnored private let snapshotFile = SnapshotFile(url: SnapshotFile.defaultURL)
     @ObservationIgnored private let notifier = Notifier()
     @ObservationIgnored private var poller: ProviderPoller?
     @ObservationIgnored private var tracker: ThresholdTracker
@@ -50,12 +51,14 @@ final class AppModel {
         }
         let poller = ProviderPoller(providers: providers, store: store)
         self.poller = poller
+        store.restore(snapshotFile.load())
         poller.start()
         pill = FloatingPillController(model: self)
         AppDelegate.onReopen = { [weak self] in self?.settings.showFloatingPill = true }
     }
 
     private func handle(_ snapshot: ProviderSnapshot) {
+        try? snapshotFile.save(store.states.compactMapValues(\.snapshot))
         let now = Date()
         let alerts = tracker.alerts(for: snapshot,
                                     thresholds: [settings.warnThreshold, settings.criticalThreshold],

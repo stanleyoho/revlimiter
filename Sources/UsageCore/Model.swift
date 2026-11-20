@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ProviderID: String, CaseIterable, Sendable {
+public enum ProviderID: String, CaseIterable, Sendable, Codable {
     case claude, codex, antigravity
 
     public var displayName: String {
@@ -12,9 +12,9 @@ public enum ProviderID: String, CaseIterable, Sendable {
     }
 }
 
-public enum LimitGroup: String, Sendable { case session, weekly, other }
+public enum LimitGroup: String, Sendable, Codable { case session, weekly, other }
 
-public struct UsageLimit: Equatable, Sendable {
+public struct UsageLimit: Equatable, Sendable, Codable {
     public var id: String
     public var label: String
     public var group: LimitGroup
@@ -34,7 +34,7 @@ public struct UsageLimit: Equatable, Sendable {
     }
 }
 
-public struct ProviderSnapshot: Equatable, Sendable {
+public struct ProviderSnapshot: Equatable, Sendable, Codable {
     public var provider: ProviderID
     public var planBadge: String?
     public var limits: [UsageLimit]
@@ -76,13 +76,16 @@ public struct ProviderState: Equatable, Sendable {
     public var lastSuccess: Date?
     public var lastError: ProviderError?
     public var consecutiveFailures: Int
+    /// True while the snapshot came from disk and no fetch has succeeded yet; always treated as stale.
+    public var isRestored: Bool
 
     public init(snapshot: ProviderSnapshot? = nil, lastSuccess: Date? = nil,
-                lastError: ProviderError? = nil, consecutiveFailures: Int = 0) {
+                lastError: ProviderError? = nil, consecutiveFailures: Int = 0, isRestored: Bool = false) {
         self.snapshot = snapshot
         self.lastSuccess = lastSuccess
         self.lastError = lastError
         self.consecutiveFailures = consecutiveFailures
+        self.isRestored = isRestored
     }
 
     public mutating func apply(_ result: Result<ProviderSnapshot, ProviderError>, at: Date) {
@@ -92,6 +95,7 @@ public struct ProviderState: Equatable, Sendable {
             lastSuccess = at
             lastError = nil
             consecutiveFailures = 0
+            isRestored = false
         case .failure(let error):
             lastError = error
             consecutiveFailures += 1
@@ -99,6 +103,7 @@ public struct ProviderState: Equatable, Sendable {
     }
 
     public func isStale(now: Date) -> Bool {
+        if isRestored { return true }
         guard let lastSuccess else { return true }
         return now.timeIntervalSince(lastSuccess) > 120
     }

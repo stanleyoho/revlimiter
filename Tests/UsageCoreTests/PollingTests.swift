@@ -54,6 +54,31 @@ private final class PollIntervalSpy: @unchecked Sendable {
         #expect(BackoffPolicy.interval(afterFailures: 1, retryAfter: 5000) == 600)
     }
 
+    @MainActor @Test func restoredStateIsStaleUntilSuccess() {
+        let store = UsageStore()
+        store.restore([.claude: snap(Date())])
+        #expect(store.states[.claude]!.isStale(now: Date()))
+        store.record(.claude, .success(snap(Date())), at: Date())
+        #expect(!store.states[.claude]!.isStale(now: Date()))
+    }
+
+    @MainActor @Test func restoreDoesNotCallOnSnapshot() {
+        let store = UsageStore()
+        var count = 0
+        store.onSnapshot = { _ in count += 1 }
+        store.restore([.claude: snap()])
+        #expect(count == 0)
+    }
+
+    @MainActor @Test func restoreSkipsProvidersWithState() {
+        let store = UsageStore()
+        let fresh = snap(Date(timeIntervalSince1970: 2000))
+        store.record(.claude, .success(fresh), at: Date(timeIntervalSince1970: 2000))
+        store.restore([.claude: snap(Date(timeIntervalSince1970: 1000))])
+        #expect(store.states[.claude]?.snapshot == fresh)
+        #expect(store.states[.claude]?.isRestored == false)
+    }
+
     @MainActor @Test func storeKeepsLastGoodOnFailure() {
         let store = UsageStore()
         let good = snap()

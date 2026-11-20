@@ -18,4 +18,11 @@ public final class UsageStore {
         states[id] = state
         if case .success(let snapshot) = result { onSnapshot?(snapshot) }
     }
+
+    /// Seeds providers that have no state yet from saved snapshots. Marked restored (stale) until a fetch succeeds; does not call `onSnapshot`.
+    public func restore(_ snapshots: [ProviderID: ProviderSnapshot]) {
+        for (id, snapshot) in snapshots where states[id] == nil {
+            states[id] = ProviderState(snapshot: snapshot, lastSuccess: snapshot.fetchedAt, isRestored: true)
+        }
+    }
 }
