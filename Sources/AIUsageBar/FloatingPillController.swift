@@ -86,7 +86,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         _ = settings.showFloatingPill
         _ = settings.pillTopRight
         let items = DisplayModel.pillItems(store.states, warn: settings.warnThreshold,
-                                              critical: settings.criticalThreshold, now: Date())
+                                           critical: settings.criticalThreshold, now: Date())
         hostingView.rootView = PillContent(image: MenuBarLabel.makePillImage(items))
         update()
     }
