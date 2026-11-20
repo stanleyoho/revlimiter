@@ -25,6 +25,15 @@ public final class ProviderPoller {
         return min(interval, max(0, interval - now.timeIntervalSince(lastSuccess)))
     }
 
+    /// Delay before a provider's first fetch: the later of the restored-interval rule and any saved next
+    /// attempt, clamped to [0, 600] s so a clock moved back never stalls polling.
+    public nonisolated static func firstFetchDelay(state: ProviderState?, interval: TimeInterval, now: Date) -> TimeInterval {
+        guard let state else { return 0 }
+        let restored = state.isRestored ? initialDelay(lastSuccess: state.lastSuccess, interval: interval, now: now) : 0
+        let saved = state.nextAttemptAt.map { $0.timeIntervalSince(now) } ?? 0
+        return min(600, max(0, restored, saved))
+    }
+
     public func start() {
         guard tasks.isEmpty else { return }
         for provider in providers {
@@ -33,14 +42,16 @@ public final class ProviderPoller {
                 // authExpired which also covers HTTP 401/403) never grow it, so the first later
                 // network error does not jump straight to a long backoff.
                 var backoffFailures = 0
-                // Only restored (from disk) data defers the first fetch; otherwise fetch immediately.
-                if let state = store.states[provider.id], state.isRestored {
-                    let delay = Self.initialDelay(lastSuccess: state.lastSuccess,
-                                                  interval: intervalProvider(provider.id, 0, nil), now: Date())
-                    if delay > 0 {
-                        store.scheduleNext(provider.id, at: Date().addingTimeInterval(delay))
-                        do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-                    }
+                // Restored data and a saved next attempt defer the first fetch; otherwise fetch immediately.
+                let startNow = Date()
+                let initial = store.states[provider.id]
+                // Only ask for the interval when a restored snapshot needs it (keeps interval calls unchanged otherwise).
+                let delay = Self.firstFetchDelay(state: initial,
+                                                 interval: initial?.isRestored == true ? intervalProvider(provider.id, 0, nil) : 0,
+                                                 now: startNow)
+                if delay > 0 {
+                    store.scheduleNext(provider.id, at: startNow.addingTimeInterval(delay))
+                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
                 }
                 while !Task.isCancelled {
                     let now = Date()

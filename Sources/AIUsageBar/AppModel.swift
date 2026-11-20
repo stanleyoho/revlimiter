@@ -52,13 +52,22 @@ final class AppModel {
         let poller = ProviderPoller(providers: providers, store: store)
         self.poller = poller
         store.restore(snapshotFile.load())
+        store.restoreNextAttempts(snapshotFile.loadNextAttempts())
+        store.onScheduleNext = { [weak self] _ in
+            MainActor.assumeIsolated { self?.persist() }
+        }
         poller.start()
         pill = FloatingPillController(model: self)
         AppDelegate.onReopen = { [weak self] in self?.settings.showFloatingPill = true }
     }
 
+    /// Saves snapshots plus next-attempt times so a restart honours backoff. Non-fatal.
+    private func persist() {
+        try? snapshotFile.save(store.states.compactMapValues(\.snapshot),
+                               nextAttempts: store.states.compactMapValues(\.nextAttemptAt))
+    }
+
     private func handle(_ snapshot: ProviderSnapshot) {
-        try? snapshotFile.save(store.states.compactMapValues(\.snapshot))
         let now = Date()
         let alerts = tracker.alerts(for: snapshot,
                                     thresholds: [settings.warnThreshold, settings.criticalThreshold],

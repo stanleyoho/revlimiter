@@ -110,6 +110,55 @@ private final class PollIntervalSpy: @unchecked Sendable {
         #expect(store.states[.claude]?.isRestored == true)
     }
 
+    @MainActor @Test func restartRespectsSavedNextAttempt() async throws {
+        let store = UsageStore()
+        store.restore([.claude: snap(Date(timeIntervalSinceNow: -3600))])
+        store.restoreNextAttempts([.claude: Date(timeIntervalSinceNow: 0.5)])
+        let fake = PollCountingProvider(.network("down"))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.3 })
+        poller.start()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(fake.callCount == 0)
+        try await Task.sleep(for: .milliseconds(1000))
+        poller.stop()
+        #expect(fake.callCount >= 1)
+    }
+
+    @MainActor @Test func savedNextAttemptWithoutSnapshotDelays() async throws {
+        let store = UsageStore()
+        store.restoreNextAttempts([.claude: Date(timeIntervalSinceNow: 0.5)])
+        let fake = PollCountingProvider(.network("down"))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.3 })
+        poller.start()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(fake.callCount == 0)
+        try await Task.sleep(for: .milliseconds(1000))
+        poller.stop()
+        #expect(fake.callCount >= 1)
+    }
+
+    @Test func farFutureNextAttemptClamped() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let far = ProviderState(nextAttemptAt: now.addingTimeInterval(86_400))
+        #expect(ProviderPoller.firstFetchDelay(state: far, interval: 60, now: now) == 600)
+        let past = ProviderState(nextAttemptAt: now.addingTimeInterval(-50))
+        #expect(ProviderPoller.firstFetchDelay(state: past, interval: 60, now: now) == 0)
+        #expect(ProviderPoller.firstFetchDelay(state: nil, interval: 60, now: now) == 0)
+        let restored = ProviderState(snapshot: snap(now), lastSuccess: now, isRestored: true,
+                                     nextAttemptAt: now.addingTimeInterval(10))
+        #expect(ProviderPoller.firstFetchDelay(state: restored, interval: 60, now: now) == 60)
+    }
+
+    @MainActor @Test func onScheduleNextFiresAfterFailure() async throws {
+        let store = UsageStore()
+        var fired: [ProviderID] = []
+        store.onScheduleNext = { fired.append($0) }
+        store.record(.claude, .failure(.network("down")), at: Date())
+        store.scheduleNext(.claude, at: Date().addingTimeInterval(5))
+        #expect(fired == [.claude])
+        #expect(store.states[.claude]?.nextAttemptAt != nil)
+    }
+
     @MainActor @Test func nextAttemptRecorded() async throws {
         let store = UsageStore()
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))

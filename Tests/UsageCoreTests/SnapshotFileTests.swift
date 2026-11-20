@@ -28,6 +28,27 @@ private func sample() -> [ProviderID: ProviderSnapshot] {
         #expect(obj?["version"] as? Int == 1)
     }
 
+    @Test func nextAttemptsRoundTrip() throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let file = SnapshotFile(url: dir.appendingPathComponent("s.json"))
+        let t = Date(timeIntervalSince1970: 1_700_000_500)
+        try file.save(sample(), nextAttempts: [.claude: t, .antigravity: t.addingTimeInterval(60)])
+        #expect(file.load() == sample())
+        #expect(file.loadNextAttempts() == [.claude: t, .antigravity: t.addingTimeInterval(60)])
+    }
+
+    @Test func loadsVersion1FileWithoutNextAttempts() throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("s.json")
+        let json = #"{"version":1,"snapshots":[{"provider":"claude","planBadge":null,"limits":[],"fetchedAt":"2023-11-14T22:13:20Z","note":null}]}"#
+        try Data(json.utf8).write(to: url)
+        let file = SnapshotFile(url: url)
+        #expect(file.load().count == 1)
+        #expect(file.load()[.claude]?.fetchedAt == Date(timeIntervalSince1970: 1_700_000_000))
+        #expect(file.loadNextAttempts().isEmpty)
+    }
+
     @Test func loadIgnoresGarbageAndWrongVersion() throws {
         let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

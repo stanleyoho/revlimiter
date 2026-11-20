@@ -5,6 +5,8 @@ public struct SnapshotFile: Sendable {
     private struct Payload: Codable {
         var version: Int
         var snapshots: [ProviderSnapshot]
+        /// Optional: files written before this field existed still load. Keyed by ProviderID raw value.
+        var nextAttempts: [String: Date]?
     }
 
     private static let currentVersion = 1
@@ -18,22 +20,37 @@ public struct SnapshotFile: Sendable {
             .appendingPathComponent("snapshots.json")
     }
 
-    /// Returns [:] when the file is missing, unreadable or has another version.
-    public func load() -> [ProviderID: ProviderSnapshot] {
-        guard let data = try? Data(contentsOf: url) else { return [:] }
+    private func loadPayload() -> Payload? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let payload = try? decoder.decode(Payload.self, from: data),
-              payload.version == Self.currentVersion else { return [:] }
+              payload.version == Self.currentVersion else { return nil }
+        return payload
+    }
+
+    /// Returns [:] when the file is missing, unreadable or has another version.
+    public func load() -> [ProviderID: ProviderSnapshot] {
+        guard let payload = loadPayload() else { return [:] }
         return Dictionary(payload.snapshots.map { ($0.provider, $0) }, uniquingKeysWith: { _, last in last })
     }
 
-    public func save(_ snapshots: [ProviderID: ProviderSnapshot]) throws {
+    /// Saved next-attempt times; [:] when absent, unreadable, wrong version, or with unknown provider keys.
+    public func loadNextAttempts() -> [ProviderID: Date] {
+        guard let raw = loadPayload()?.nextAttempts else { return [:] }
+        var result: [ProviderID: Date] = [:]
+        for (key, date) in raw { if let id = ProviderID(rawValue: key) { result[id] = date } }
+        return result
+    }
+
+    public func save(_ snapshots: [ProviderID: ProviderSnapshot], nextAttempts: [ProviderID: Date] = [:]) throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
         let ordered = snapshots.values.sorted { $0.provider.rawValue < $1.provider.rawValue }
-        let data = try encoder.encode(Payload(version: Self.currentVersion, snapshots: ordered))
+        let data = try encoder.encode(Payload(
+            version: Self.currentVersion, snapshots: ordered,
+            nextAttempts: nextAttempts.isEmpty ? nil : Dictionary(uniqueKeysWithValues: nextAttempts.map { ($0.key.rawValue, $0.value) })))
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)

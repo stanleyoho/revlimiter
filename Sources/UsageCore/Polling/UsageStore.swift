@@ -7,6 +7,8 @@ public final class UsageStore {
     /// Bumped to make observers redraw time-derived values (e.g. a reset passing) without new data.
     public private(set) var displayTick: Int = 0
     @ObservationIgnored public var onSnapshot: ((ProviderSnapshot) -> Void)?
+    /// Called after every scheduled attempt (success or failure) so callers can persist `nextAttemptAt`.
+    @ObservationIgnored public var onScheduleNext: ((ProviderID) -> Void)?
 
     public init() {}
 
@@ -23,6 +25,16 @@ public final class UsageStore {
         var state = states[id] ?? ProviderState()
         state.nextAttemptAt = at
         states[id] = state
+        onScheduleNext?(id)
+    }
+
+    /// Seeds saved next-attempt times (also for providers with no snapshot); does not call `onScheduleNext`.
+    public func restoreNextAttempts(_ attempts: [ProviderID: Date]) {
+        for (id, date) in attempts {
+            var state = states[id] ?? ProviderState()
+            if state.nextAttemptAt == nil { state.nextAttemptAt = date }
+            states[id] = state
+        }
     }
 
     /// Seeds providers that have no state yet from saved snapshots. Marked restored (stale) until a fetch succeeds; does not call `onSnapshot`.
