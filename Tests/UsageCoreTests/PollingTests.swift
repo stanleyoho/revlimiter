@@ -91,6 +91,25 @@ private final class PollIntervalSpy: @unchecked Sendable {
         #expect(fake2.callCount >= 1)
     }
 
+    @MainActor @Test func restoredProviderFetchesAfterDelay() async throws {
+        let store = UsageStore()
+        store.restore([.claude: snap(Date())])
+        let fake = PollCountingProvider(.network("down"))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.3 })
+        let startedAt = Date()
+        poller.start()
+        try await Task.sleep(for: .milliseconds(30))
+        let next = try #require(store.states[.claude]?.nextAttemptAt)
+        #expect(abs(next.timeIntervalSince(startedAt) - 0.3) < 0.1)
+        try await Task.sleep(for: .milliseconds(70))
+        #expect(fake.callCount == 0)
+        try await Task.sleep(for: .milliseconds(600))
+        poller.stop()
+        #expect(fake.callCount >= 1)
+        // A failed first fetch must not clear the restored (stale) marker.
+        #expect(store.states[.claude]?.isRestored == true)
+    }
+
     @MainActor @Test func nextAttemptRecorded() async throws {
         let store = UsageStore()
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
