@@ -39,7 +39,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
 
     init(model: AppModel) {
         self.model = model
-        hostingView = PillHostingView(rootView: PillContent(image: MenuBarLabel.makeImage([])))
+        hostingView = PillHostingView(rootView: PillContent(image: MenuBarLabel.makePillImage([])))
         panel = PillPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                           backing: .buffered, defer: false)
         super.init()
@@ -85,9 +85,9 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         _ = model.appearanceTick
         _ = settings.showFloatingPill
         _ = settings.pillTopRight
-        let items = DisplayModel.menuBarItems(store.states, warn: settings.warnThreshold,
+        let items = DisplayModel.pillItems(store.states, warn: settings.warnThreshold,
                                               critical: settings.criticalThreshold, now: Date())
-        hostingView.rootView = PillContent(image: MenuBarLabel.makeImage(items))
+        hostingView.rootView = PillContent(image: MenuBarLabel.makePillImage(items))
         update()
     }
 

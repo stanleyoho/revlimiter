@@ -9,6 +9,8 @@ APP=build/AIUsageBar.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$BIN" "$APP/Contents/MacOS/AIUsageBar"
+mkdir -p "$APP/Contents/Resources"
+cp Resources/ProviderIcons/*.png "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
 echo "Built $APP"

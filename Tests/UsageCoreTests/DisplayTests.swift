@@ -72,6 +72,45 @@ import Foundation
         #expect(DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now).isEmpty)
     }
 
+    @Test func pillShowsHighestWithPercent() {
+        let states = [ProviderID.claude: state(.claude, [
+            limit("s", .session, 8), limit("w1", .weekly, 10), limit("w2", .weekly, 92),
+        ])]
+        let items = DisplayModel.pillItems(states, warn: 80, critical: 90, now: now)
+        #expect(items == [PillItem(provider: .claude, text: "92%", severity: .critical, isStale: false)])
+    }
+
+    @Test func pillMatchesMenuBarProvidersAndSeverity() {
+        let stale = ProviderState(
+            snapshot: ProviderSnapshot(provider: .codex, planBadge: nil, limits: [limit("w", .weekly, 85)],
+                                       fetchedAt: now, note: nil),
+            lastSuccess: now.addingTimeInterval(-500))
+        let states: [ProviderID: ProviderState] = [
+            .claude: state(.claude, [limit("s", .session, 8), limit("w", .weekly, 50)]),
+            .codex: stale,
+            .antigravity: ProviderState(),
+        ]
+        let bar = DisplayModel.menuBarItems(states, warn: 80, critical: 90, now: now)
+        let pill = DisplayModel.pillItems(states, warn: 80, critical: 90, now: now)
+        #expect(pill.map(\.provider) == bar.map(\.provider))
+        #expect(pill.map(\.severity) == bar.map(\.severity))
+        #expect(pill.map(\.isStale) == bar.map(\.isStale))
+        #expect(pill.count == 2)
+    }
+
+    @Test func pillUsesEffectivePercent() {
+        let states = [ProviderID.claude: state(.claude, [
+            limit("s", .session, 12),
+            limit("w", .weekly, 70, reset: now.addingTimeInterval(-60)),
+        ])]
+        #expect(DisplayModel.pillItems(states, warn: 80, critical: 90, now: now).first?.text == "12%")
+    }
+
+    @Test func pillRoundsLikeMenuBar() {
+        let states = [ProviderID.claude: state(.claude, [limit("s", .session, 12.5)])]
+        #expect(DisplayModel.pillItems(states, warn: 80, critical: 90, now: now).first?.text == "13%")
+    }
+
     @Test func mostCriticalPicksMax() {
         let snap = ProviderSnapshot(provider: .claude, planBadge: nil, limits: [
             limit("a", .session, 8), limit("b", .weekly, 92), limit("c", .weekly, 40),

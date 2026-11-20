@@ -15,6 +15,20 @@ public struct MenuBarItem: Equatable, Sendable {
     }
 }
 
+public struct PillItem: Equatable, Sendable {
+    public let provider: ProviderID
+    public let text: String
+    public let severity: Severity
+    public let isStale: Bool
+
+    public init(provider: ProviderID, text: String, severity: Severity, isStale: Bool = false) {
+        self.provider = provider
+        self.text = text
+        self.severity = severity
+        self.isStale = isStale
+    }
+}
+
 public enum DisplayModel {
     /// Rate-limit status line; minutes are rounded up, minimum 1.
     public static func rateLimitMessage(nextAttemptAt: Date?, now: Date) -> String {
@@ -37,16 +51,32 @@ public enum DisplayModel {
     public static func menuBarItems(_ states: [ProviderID: ProviderState], warn: Double,
                                     critical: Double, now: Date) -> [MenuBarItem] {
         ProviderID.allCases.compactMap { provider in
-            guard let snapshot = states[provider]?.snapshot else { return nil }
-            let session = maxPercent(snapshot.limits, group: .session, now: now)
-            let weekly = maxPercent(snapshot.limits, group: .weekly, now: now)
-            let shown = [session, weekly].compactMap { $0 }
-            guard let highest = shown.max() else { return nil }
-            let text = shown.map { String(Int($0.rounded())) }.joined(separator: "/")
-            return MenuBarItem(provider: provider, text: text,
-                               severity: Severity.of(highest, warn: warn, critical: critical),
-                               isStale: states[provider]?.isStale(now: now) ?? true)
+            guard let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
+            let text = s.shown.map { String(Int($0.rounded())) }.joined(separator: "/")
+            return MenuBarItem(provider: provider, text: text, severity: s.severity, isStale: s.isStale)
         }
+    }
+
+    /// Same providers, severity and staleness as `menuBarItems`, but the text is the highest percent only.
+    public static func pillItems(_ states: [ProviderID: ProviderState], warn: Double,
+                                 critical: Double, now: Date) -> [PillItem] {
+        ProviderID.allCases.compactMap { provider in
+            guard let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
+            return PillItem(provider: provider, text: "\(Int(s.highest.rounded()))%",
+                            severity: s.severity, isStale: s.isStale)
+        }
+    }
+
+    private static func summary(_ provider: ProviderID, _ states: [ProviderID: ProviderState], warn: Double,
+                                critical: Double, now: Date)
+        -> (shown: [Double], highest: Double, severity: Severity, isStale: Bool)? {
+        guard let snapshot = states[provider]?.snapshot else { return nil }
+        let session = maxPercent(snapshot.limits, group: .session, now: now)
+        let weekly = maxPercent(snapshot.limits, group: .weekly, now: now)
+        let shown = [session, weekly].compactMap { $0 }
+        guard let highest = shown.max() else { return nil }
+        return (shown, highest, Severity.of(highest, warn: warn, critical: critical),
+                states[provider]?.isStale(now: now) ?? true)
     }
 
     /// Limit with the highest effective percent; ties go to the earliest reset (nil last).

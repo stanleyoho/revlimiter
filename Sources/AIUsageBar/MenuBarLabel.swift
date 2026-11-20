@@ -38,6 +38,76 @@ struct MenuBarLabel: View {
         return buildImage(segments)
     }
 
+    // MARK: - Floating pill (brand icons)
+
+    private nonisolated static let iconSize: CGFloat = 14
+    private nonisolated static let iconGap: CGFloat = 4
+    private nonisolated static let pillItemGap: CGFloat = 10
+
+    /// Brand icons loaded once from the app bundle, keyed by ProviderID rawValue.
+    private nonisolated static let icons: [String: CGImage] = {
+        var result: [String: CGImage] = [:]
+        for (id, file) in [(ProviderID.claude, "claude"), (.codex, "codex"), (.antigravity, "gemini")] {
+            guard let url = Bundle.main.url(forResource: file, withExtension: "png"),
+                  let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { continue }
+            result[id.rawValue] = img
+        }
+        return result
+    }()
+
+    private struct PillSegment: Sendable {
+        let provider: String
+        let dotColor: [CGFloat]?
+        let text: String
+        let textColor: [CGFloat]?
+        let stale: Bool
+        let hasIcon: Bool
+    }
+
+    /// Like `makeImage`, but draws a brand icon plus the highest percentage per provider.
+    static func makePillImage(_ items: [PillItem]) -> NSImage {
+        guard !items.isEmpty else { return makeImage([]) }
+        let segments = items.map { item -> PillSegment in
+            PillSegment(provider: item.provider.rawValue, dotColor: item.provider.rgb, text: item.text,
+                               textColor: item.isStale ? nil : item.severity.rgb, stale: item.isStale,
+                               hasIcon: icons[item.provider.rawValue] != nil)
+        }
+        let measureFont = makeFont()
+        let widths = segments.map { s -> CGFloat in
+            ceil((s.text as NSString).size(withAttributes: [.font: measureFont]).width)
+                + (s.hasIcon ? iconSize : dot) + iconGap
+        }
+        let total = widths.reduce(0, +) + pillItemGap * CGFloat(segments.count - 1) + 4
+        let image = NSImage(size: NSSize(width: total, height: 18), flipped: false) { @Sendable rect in
+            let font = makeFont()
+            var x: CGFloat = 2
+            for s in segments {
+                if let cg = icons[s.provider] {
+                    let r = NSRect(x: x, y: rect.midY - iconSize / 2, width: iconSize, height: iconSize)
+                    NSGraphicsContext.current?.cgContext.saveGState()
+                    NSGraphicsContext.current?.cgContext.setAlpha(s.stale ? 0.4 : 1)
+                    NSGraphicsContext.current?.cgContext.draw(cg, in: r)
+                    NSGraphicsContext.current?.cgContext.restoreGState()
+                    x += iconSize + iconGap
+                } else if let c = s.dotColor {
+                    NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: s.stale ? 0.4 : 1).setFill()
+                    NSBezierPath(ovalIn: NSRect(x: x, y: rect.midY - dot / 2, width: dot, height: dot)).fill()
+                    x += dot + iconGap
+                }
+                let color = s.textColor.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) }
+                    ?? (s.stale ? NSColor.secondaryLabelColor : NSColor.labelColor)
+                let str = NSAttributedString(string: s.text, attributes: [.font: font, .foregroundColor: color])
+                let size = str.size()
+                str.draw(at: NSPoint(x: x, y: rect.midY - size.height / 2))
+                x += ceil(size.width) + pillItemGap
+            }
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
     nonisolated private static func buildImage(_ segments: [Segment]) -> NSImage {
         let measureFont = makeFont()
         let widths = segments.map { s -> CGFloat in
