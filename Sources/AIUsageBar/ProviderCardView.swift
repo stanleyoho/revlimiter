@@ -70,7 +70,8 @@ struct ProviderCardView: View {
             lines.append(provider == .codex ? "登入過期：開一下 codex 就會恢復" : "登入過期：開一下 claude 就會恢復")
         case .notRunning: lines.append("開啟 Antigravity 才能讀取")
         case .formatChanged: lines.append("資料格式變了，需要更新工具")
-        case .rateLimited, .http, .network: lines.append("暫時讀不到，稍後重試")
+        case .rateLimited: lines.append(DisplayModel.rateLimitMessage(nextAttemptAt: state?.nextAttemptAt, now: now))
+        case .http, .network: lines.append("暫時讀不到，稍後重試")
         case nil: break
         }
         if let state, state.isStale(now: now), let last = state.lastSuccess {

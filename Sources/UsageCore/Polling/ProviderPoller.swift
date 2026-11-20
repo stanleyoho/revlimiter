@@ -4,17 +4,25 @@ import Foundation
 public final class ProviderPoller {
     private let providers: [any UsageProvider]
     private let store: UsageStore
-    private let intervalProvider: @Sendable (Int, TimeInterval?) -> TimeInterval
+    private let intervalProvider: @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval
     private let staleAfter: TimeInterval
     private var tasks: [Task<Void, Never>] = []
 
     public init(providers: [any UsageProvider], store: UsageStore,
-                intervalProvider: @escaping @Sendable (Int, TimeInterval?) -> TimeInterval = { BackoffPolicy.interval(afterFailures: $0, retryAfter: $1) },
+                intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval = {
+                    BackoffPolicy.interval(afterFailures: $1, retryAfter: $2, base: BackoffPolicy.baseInterval(for: $0))
+                },
                 staleAfter: TimeInterval = 120) {
         self.staleAfter = staleAfter
         self.providers = providers
         self.store = store
         self.intervalProvider = intervalProvider
+    }
+
+    /// Wait before the first fetch so a restart does not fetch earlier than one interval after the last success.
+    public nonisolated static func initialDelay(lastSuccess: Date?, interval: TimeInterval, now: Date) -> TimeInterval {
+        guard let lastSuccess else { return 0 }
+        return min(interval, max(0, interval - now.timeIntervalSince(lastSuccess)))
     }
 
     public func start() {
@@ -25,6 +33,15 @@ public final class ProviderPoller {
                 // authExpired which also covers HTTP 401/403) never grow it, so the first later
                 // network error does not jump straight to a long backoff.
                 var backoffFailures = 0
+                // Only restored (from disk) data defers the first fetch; otherwise fetch immediately.
+                if let state = store.states[provider.id], state.isRestored {
+                    let delay = Self.initialDelay(lastSuccess: state.lastSuccess,
+                                                  interval: intervalProvider(provider.id, 0, nil), now: Date())
+                    if delay > 0 {
+                        store.scheduleNext(provider.id, at: Date().addingTimeInterval(delay))
+                        do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                    }
+                }
                 while !Task.isCancelled {
                     let now = Date()
                     let result = await Task.detached { () -> Result<ProviderSnapshot, ProviderError> in
@@ -43,8 +60,9 @@ public final class ProviderPoller {
                     case .failure(.rateLimited(let r)): retryAfter = r; rateLimited = true; backoffFailures += 1
                     case .failure: backoffFailures += 1
                     }
-                    let seconds = intervalProvider(backoffFailures, retryAfter)
+                    let seconds = intervalProvider(provider.id, backoffFailures, retryAfter)
                     let after = Date()
+                    store.scheduleNext(provider.id, at: after.addingTimeInterval(seconds))
                     let state = store.states[provider.id]
                     let nextReset = state?.snapshot?.limits
                         .compactMap(\.resetsAt).filter { $0 > after }.min()

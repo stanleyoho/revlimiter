@@ -37,7 +37,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
     private let lock = NSLock()
     private var recorded: [(Int, TimeInterval?)] = []
     var calls: [(Int, TimeInterval?)] { lock.withLock { recorded } }
-    func record(_ failures: Int, _ retryAfter: TimeInterval?) -> TimeInterval {
+    func record(_ id: ProviderID, _ failures: Int, _ retryAfter: TimeInterval?) -> TimeInterval {
         lock.withLock { recorded.append((failures, retryAfter)) }
         return 0.02
     }
@@ -47,6 +47,64 @@ private final class PollIntervalSpy: @unchecked Sendable {
     @Test func backoffSequence() {
         let got = (0...5).map { BackoffPolicy.interval(afterFailures: $0, retryAfter: nil) }
         #expect(got == [30, 60, 120, 240, 480, 600])
+    }
+
+    @Test func backoffFromClaudeBase() {
+        let got = (0...4).map { BackoffPolicy.interval(afterFailures: $0, retryAfter: nil, base: 60) }
+        #expect(got == [60, 120, 240, 480, 600])
+    }
+
+    @Test func baseIntervals() {
+        #expect(BackoffPolicy.baseInterval(for: .claude) == 60)
+        #expect(BackoffPolicy.baseInterval(for: .codex) == 30)
+        #expect(BackoffPolicy.baseInterval(for: .antigravity) == 30)
+    }
+
+    @Test func initialDelayCases() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(ProviderPoller.initialDelay(lastSuccess: nil, interval: 60, now: now) == 0)
+        #expect(ProviderPoller.initialDelay(lastSuccess: now.addingTimeInterval(-20), interval: 60, now: now) == 40)
+        #expect(ProviderPoller.initialDelay(lastSuccess: now.addingTimeInterval(-60), interval: 60, now: now) == 0)
+        #expect(ProviderPoller.initialDelay(lastSuccess: now.addingTimeInterval(-500), interval: 60, now: now) == 0)
+    }
+
+    @Test func initialDelayClampsFutureTimestamp() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(ProviderPoller.initialDelay(lastSuccess: now.addingTimeInterval(3600), interval: 60, now: now) == 60)
+    }
+
+    @MainActor @Test func restartWithFreshSnapshotDoesNotFetch() async throws {
+        let store = UsageStore()
+        store.restore([.claude: snap(Date())])
+        let fake = PollCountingProvider(.network("down"))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 1.0 })
+        poller.start()
+        try await Task.sleep(for: .milliseconds(500))
+        poller.stop()
+        #expect(fake.callCount == 0)
+
+        let fake2 = PollCountingProvider(.network("down"))
+        let poller2 = ProviderPoller(providers: [fake2], store: UsageStore(), intervalProvider: { _, _, _ in 1.0 })
+        poller2.start()
+        try await Task.sleep(for: .milliseconds(300))
+        poller2.stop()
+        #expect(fake2.callCount >= 1)
+    }
+
+    @MainActor @Test func nextAttemptRecorded() async throws {
+        let store = UsageStore()
+        let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, r in r ?? 0.02 })
+        poller.start()
+        var resultTime: Date?
+        for _ in 0..<100 {
+            try await Task.sleep(for: .milliseconds(20))
+            if store.states[.claude]?.lastError != nil { resultTime = Date(); break }
+        }
+        poller.stop()
+        let t = try #require(resultTime)
+        let next = try #require(store.states[.claude]?.nextAttemptAt)
+        #expect(abs(next.timeIntervalSince(t) - 300) < 2)
     }
 
     @Test func retryAfterRespected() {
@@ -100,7 +158,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
     @MainActor @Test func pollerRecordsResults() async throws {
         let store = UsageStore()
         let fake = PollFakeProvider()
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 0.02 })
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.02 })
         poller.start()
         poller.start()
         try await Task.sleep(for: .milliseconds(400))
@@ -163,7 +221,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let fake = PollCountingProvider(.network("down"))
         store.record(.claude, .success(ProviderSnapshot(provider: .claude, planBadge: nil, limits: [],
                                                         fetchedAt: last, note: nil)), at: last)
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 600 }, staleAfter: 1)
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 }, staleAfter: 1)
         poller.start()
         try await Task.sleep(for: .milliseconds(2500))
         poller.stop()
@@ -173,7 +231,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
 
     @MainActor @Test func sleepCappedAtUpcomingReset() async throws {
         let counter = PollResetProvider()
-        let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _ in 600 })
+        let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _, _ in 600 })
         poller.start()
         try await Task.sleep(for: .milliseconds(2500))
         poller.stop()
@@ -187,7 +245,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
         store.record(.claude, .success(ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit],
                                                         fetchedAt: Date(), note: nil)), at: Date())
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 600 })
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 })
         poller.start()
         try await Task.sleep(for: .milliseconds(2000))
         poller.stop()
@@ -201,7 +259,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
         store.record(.claude, .success(ProviderSnapshot(provider: .claude, planBadge: nil, limits: [limit],
                                                         fetchedAt: Date(), note: nil)), at: Date())
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _ in 600 })
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 })
         poller.start()
         try await Task.sleep(for: .milliseconds(2000))
         poller.stop()

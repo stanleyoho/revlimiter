@@ -15,6 +15,14 @@ import Foundation
             lastSuccess: now)
     }
 
+    @Test func rateLimitMessage() {
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(61), now: now) == "限流中，約 2 分鐘後重試")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(60), now: now) == "限流中，約 1 分鐘後重試")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(5), now: now) == "限流中，約 1 分鐘後重試")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(-10), now: now) == "限流中，約 1 分鐘後重試")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: nil, now: now) == "暫時讀不到，稍後重試")
+    }
+
     @Test func claudePair() {
         let states = [ProviderID.claude: state(.claude, [
             limit("s", .session, 8), limit("w1", .weekly, 10), limit("w2", .weekly, 92),

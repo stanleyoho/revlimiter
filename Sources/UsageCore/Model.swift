@@ -78,14 +78,18 @@ public struct ProviderState: Equatable, Sendable {
     public var consecutiveFailures: Int
     /// True while the snapshot came from disk and no fetch has succeeded yet; always treated as stale.
     public var isRestored: Bool
+    /// When the poller will next fetch; nil until scheduled.
+    public var nextAttemptAt: Date?
 
     public init(snapshot: ProviderSnapshot? = nil, lastSuccess: Date? = nil,
-                lastError: ProviderError? = nil, consecutiveFailures: Int = 0, isRestored: Bool = false) {
+                lastError: ProviderError? = nil, consecutiveFailures: Int = 0, isRestored: Bool = false,
+                nextAttemptAt: Date? = nil) {
         self.snapshot = snapshot
         self.lastSuccess = lastSuccess
         self.lastError = lastError
         self.consecutiveFailures = consecutiveFailures
         self.isRestored = isRestored
+        self.nextAttemptAt = nextAttemptAt
     }
 
     public mutating func apply(_ result: Result<ProviderSnapshot, ProviderError>, at: Date) {
