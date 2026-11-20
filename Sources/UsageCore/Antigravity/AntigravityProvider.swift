@@ -21,14 +21,17 @@ public final class AntigravityProvider: UsageProvider {
     private let http: any HTTPClient
     private let lastPort = PortBox()
 
-    public init(runner: any CommandRunner, http: any HTTPClient) {
+    private let uid: uid_t
+
+    public init(runner: any CommandRunner, http: any HTTPClient, uid: uid_t = getuid()) {
         self.runner = runner
         self.http = http
+        self.uid = uid
     }
 
     public func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
         // Re-discover every time: after Antigravity restarts both the CSRF token and the ports change.
-        guard let psData = try? runner.run("/bin/ps", ["-axo", "pid=,args="]),
+        guard let psData = try? runner.run("/bin/ps", ["-x", "-U", String(uid), "-o", "pid=,args="]),
               let process = AntigravityProcess.parse(psOutput: String(decoding: psData, as: UTF8.self)),
               let lsofData = try? runner.run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(process.pid), "-iTCP", "-sTCP:LISTEN"])
         else { throw .notRunning }

@@ -24,6 +24,16 @@ private struct AntigravityFakeRunner: CommandRunner {
     }
 }
 
+private final class AntigravityRecordingRunner: CommandRunner, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _calls: [(String, [String])] = []
+    var calls: [(String, [String])] { lock.withLock { _calls } }
+    func run(_ executable: String, _ arguments: [String]) throws -> Data {
+        lock.withLock { _calls.append((executable, arguments)) }
+        return Data((executable.hasSuffix("ps") ? psLine : lsofLines([100])).utf8)
+    }
+}
+
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
 private func iso(_ offset: TimeInterval) -> String {
@@ -167,6 +177,16 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(throws: ProviderError.formatChanged("antigravity.models")) {
             try AntigravityParser.parse(data, now: now)
         }
+    }
+
+    @Test func psLimitedToCurrentUser() async throws {
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let runner = AntigravityRecordingRunner()
+        _ = try await AntigravityProvider(runner: runner, http: http, uid: 501).fetch(now: now)
+        let first = try #require(runner.calls.first)
+        #expect(first.0 == "/bin/ps")
+        #expect(first.1 == ["-x", "-U", "501", "-o", "pid=,args="])
     }
 
     @Test func notRunningWhenNoProcess() async {
