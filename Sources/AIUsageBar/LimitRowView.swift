@@ -20,7 +20,15 @@ struct LimitRowView: View {
                     .font(.caption.monospacedDigit())
                     .frame(width: 38, alignment: .trailing)
             }
-            ProgressView(value: min(max(percent, 0), 100), total: 100).tint(tint)
+            // Not ProgressView: the system bar repaints in a different control/window state across the
+            // popover's open animation, which shows as a light -> dark -> light flicker. Fixed colours do not.
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.15))
+                    Capsule().fill(tint).frame(width: geo.size.width * min(max(percent, 0), 100) / 100)
+                }
+            }
+            .frame(height: 5)
         }
     }
 
