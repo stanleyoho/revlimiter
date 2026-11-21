@@ -115,6 +115,9 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         let startTopRight = topRight
         let size = panel.frame.size
         let startMouse = NSEvent.mouseLocation
+        // Sampled before the event loop: a transient popover closes itself on this very click and
+        // popoverDidClose then clears `popover`, which would make the click look like "not open".
+        let wasShown = popover?.isShown ?? false
         // performDrag(with:) returns immediately, so follow the mouse in-app until release.
         // isTracking stops update() from moving the panel underneath the gesture.
         isTracking = true
@@ -130,7 +133,12 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         isTracking = false
         if PillPlacement.isClick(from: startMouse, to: NSEvent.mouseLocation) {
             panel.setFrame(PillPlacement.frame(topRight: startTopRight, size: size), display: true)
-            togglePopover()
+            if wasShown {
+                // Already closing by itself; only force it if the transient behaviour did not fire.
+                if let popover, popover.isShown { popover.performClose(nil) }
+            } else {
+                openPopover()
+            }
         } else {
             model.settings.pillTopRight = dropped
         }
@@ -144,15 +152,16 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         return PillPlacement.clampedTopRight(p, size: size, screen: frame)
     }
 
-    private func togglePopover() {
-        if let popover, popover.isShown {
-            popover.performClose(nil)
-            return
-        }
+    private func openPopover() {
         let popover = NSPopover()
         let controller = NSHostingController(rootView: PanelView(model: model))
         controller.sizingOptions = [.preferredContentSize]
+        // NSPopover shows at a default 320x320 until the hosting controller reports its preferred size,
+        // which flashes a resize; size it from the laid-out content before showing.
         popover.contentViewController = controller
+        controller.view.layoutSubtreeIfNeeded()
+        let fitting = controller.view.fittingSize
+        if fitting.width > 0, fitting.height > 0 { popover.contentSize = fitting }
         popover.behavior = .transient
         popover.delegate = self
         self.popover = popover
