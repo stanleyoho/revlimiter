@@ -34,10 +34,11 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
     private let panel: PillPanel
     private let hostingView: PillHostingView
     private var popover: NSPopover?
+    /// Closes the panel on a click in another app.
     private var clickMonitor: Any?
+    /// Closes the panel on a click elsewhere in this app (status item, MenuBarExtra window).
+    private var localClickMonitor: Any?
     private var isTracking = false
-    /// Set only around our own `performClose`, which also asks `popoverShouldClose`.
-    private var isClosingProgrammatically = false
 
     init(model: AppModel) {
         self.model = model
@@ -117,8 +118,8 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         let startTopRight = topRight
         let size = panel.frame.size
         let startMouse = NSEvent.mouseLocation
-        // Sampled before the event loop. popoverShouldClose refuses the transient close for pill clicks,
-        // so this click is the only thing that opens or closes the panel (no close-then-reopen).
+        // Sampled before the event loop. The popover is .applicationDefined, so it never closes itself
+        // and this click alone decides whether the panel opens or closes.
         let wasShown = popover?.isShown ?? false
         // performDrag(with:) returns immediately, so follow the mouse in-app until release.
         // isTracking stops update() from moving the panel underneath the gesture.
@@ -154,15 +155,19 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
     }
 
     private func closePopover() {
-        isClosingProgrammatically = true
-        defer { isClosingProgrammatically = false }
         popover?.performClose(nil)
+    }
+
+    private func removeMonitors() {
+        if let monitor = clickMonitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = localClickMonitor { NSEvent.removeMonitor(monitor) }
+        clickMonitor = nil
+        localClickMonitor = nil
     }
 
     private func openPopover() {
         // A stale monitor from a previous popover must not outlive it or stack with the new one.
-        if let monitor = clickMonitor { NSEvent.removeMonitor(monitor) }
-        clickMonitor = nil
+        removeMonitors()
         let popover = NSPopover()
         let controller = NSHostingController(rootView: PanelView(model: model))
         controller.sizingOptions = [.preferredContentSize]
@@ -172,21 +177,26 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         controller.view.layoutSubtreeIfNeeded()
         let fitting = controller.view.fittingSize
         if fitting.width > 0, fitting.height > 0 { popover.contentSize = fitting }
-        popover.behavior = .transient
+        // Not .transient: NSPopover's transient handling consumes or re-delivers outside clicks
+        // unpredictably, which left the pill unable to toggle the panel. With .applicationDefined every
+        // pill click reaches handleMouseDown, and the monitors below close the panel for other clicks.
+        popover.behavior = .applicationDefined
         popover.delegate = self
         self.popover = popover
         popover.show(relativeTo: hostingView.bounds, of: hostingView, preferredEdge: .maxY)
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.closePopover() }
         }
-    }
-
-    /// A transient popover closes itself on the mouse-down of a pill click, and that can happen before
-    /// or after handleMouseDown runs. Refuse it here so handleMouseDown alone decides open vs close.
-    nonisolated func popoverShouldClose(_ popover: NSPopover) -> Bool {
-        MainActor.assumeIsolated {
-            if isClosingProgrammatically { return true }
-            return NSApp.currentEvent?.window !== panel
+        // Global monitors miss this app's own windows. Close for those too, except the pill (it toggles
+        // itself) and the popover. The event is returned untouched so it is never swallowed.
+        localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            MainActor.assumeIsolated {
+                if let self, event.window !== self.panel,
+                   event.window !== self.popover?.contentViewController?.view.window {
+                    self.closePopover()
+                }
+            }
+            return event
         }
     }
 
@@ -195,8 +205,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         MainActor.assumeIsolated {
             // A late close of an old popover must not clear the current one's state.
             guard let current = self.popover, closed == ObjectIdentifier(current) else { return }
-            if let monitor = clickMonitor { NSEvent.removeMonitor(monitor) }
-            clickMonitor = nil
+            removeMonitors()
             popover = nil
         }
     }
