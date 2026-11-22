@@ -164,4 +164,29 @@ import Foundation
         #expect(split.modelScoped.map(\.id) == ["weekly_scoped:Fable", "weekly_scoped"])
         #expect(DisplayModel.splitByModel([s, w]).modelScoped.isEmpty)
     }
+
+    @Test func hiddenProviderSkippedInMenuBar() {
+        let states = [
+            ProviderID.claude: state(.claude, [limit("s", .session, 5)]),
+            .antigravity: state(.antigravity, [limit("s", .session, 7)]),
+        ]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now, hidden: [.antigravity])
+        #expect(items.map(\.provider) == [.claude])
+    }
+
+    @Test func hiddenProviderSkippedInPill() {
+        let states = [
+            ProviderID.claude: state(.claude, [limit("s", .session, 5)]),
+            .antigravity: state(.antigravity, [limit("s", .session, 7)]),
+        ]
+        let items = DisplayModel.pillItems(states, warn: 80, critical: 95, now: now, hidden: [.antigravity])
+        #expect(items.map(\.provider) == [.claude])
+    }
+
+    @Test func glyphRule() {
+        #expect(DisplayModel.showsGlyph(showUsage: false, hidden: []))
+        #expect(!DisplayModel.showsGlyph(showUsage: true, hidden: []))
+        #expect(!DisplayModel.showsGlyph(showUsage: true, hidden: [.claude, .codex]))
+        #expect(DisplayModel.showsGlyph(showUsage: true, hidden: Set(ProviderID.allCases)))
+    }
 }

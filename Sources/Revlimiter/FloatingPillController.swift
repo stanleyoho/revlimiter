@@ -88,9 +88,14 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         _ = model.appearanceTick
         _ = settings.showFloatingPill
         _ = settings.pillTopRight
-        let items = DisplayModel.pillItems(store.states, warn: settings.warnThreshold,
-                                           critical: settings.criticalThreshold, now: Date())
-        hostingView.rootView = PillContent(image: MenuBarLabel.makePillImage(items))
+        let hidden = settings.hiddenProviders
+        if Set(ProviderID.allCases).isSubset(of: hidden) {
+            hostingView.rootView = PillContent(image: MenuBarGlyph.image(template: false))
+        } else {
+            let items = DisplayModel.pillItems(store.states, warn: settings.warnThreshold,
+                                               critical: settings.criticalThreshold, now: Date(), hidden: hidden)
+            hostingView.rootView = PillContent(image: MenuBarLabel.makePillImage(items))
+        }
         update()
     }
 

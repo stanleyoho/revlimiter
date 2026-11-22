@@ -1,4 +1,5 @@
 import SwiftUI
+import UsageCore
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings
@@ -25,6 +26,16 @@ struct SettingsView: View {
             Toggle("Show floating pill", isOn: $settings.showFloatingPill)
             Text("If you turn it off, it comes back the next time you open the app").font(.caption).foregroundStyle(.secondary)
             Button("Move to top right") { settings.resetPillPosition() }
+            Divider()
+            Text("Menu bar").font(.subheadline.bold())
+            Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
+            ForEach(ProviderID.allCases, id: \.self) { provider in
+                Toggle(isOn: Binding(get: { !settings.hiddenProviders.contains(provider) },
+                                     set: { settings.setVisible(provider, $0) })) {
+                    Text(verbatim: provider.displayName)
+                }
+            }
+            Text("Turned-off services are also hidden from the floating pill").font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
         .onAppear { settings.refreshLaunchStatus() }

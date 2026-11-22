@@ -49,9 +49,11 @@ public enum DisplayModel {
     }
 
     public static func menuBarItems(_ states: [ProviderID: ProviderState], warn: Double,
-                                    critical: Double, now: Date) -> [MenuBarItem] {
+                                    critical: Double, now: Date,
+                                    hidden: Set<ProviderID> = []) -> [MenuBarItem] {
         ProviderID.allCases.compactMap { provider in
-            guard let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
+            guard !hidden.contains(provider),
+                  let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
             let text = s.shown.map { String(Int($0.rounded())) }.joined(separator: "/")
             return MenuBarItem(provider: provider, text: text, severity: s.severity, isStale: s.isStale)
         }
@@ -59,12 +61,19 @@ public enum DisplayModel {
 
     /// Same providers, severity and staleness as `menuBarItems`, but the text is the highest percent only.
     public static func pillItems(_ states: [ProviderID: ProviderState], warn: Double,
-                                 critical: Double, now: Date) -> [PillItem] {
+                                 critical: Double, now: Date,
+                                 hidden: Set<ProviderID> = []) -> [PillItem] {
         ProviderID.allCases.compactMap { provider in
-            guard let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
+            guard !hidden.contains(provider),
+                  let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
             return PillItem(provider: provider, text: "\(Int(s.highest.rounded()))%",
                             severity: s.severity, isStale: s.isStale)
         }
+    }
+
+    /// The menu bar shows the RL glyph instead of usage when usage is off or every provider is hidden.
+    public static func showsGlyph(showUsage: Bool, hidden: Set<ProviderID>) -> Bool {
+        !showUsage || Set(ProviderID.allCases).isSubset(of: hidden)
     }
 
     private static func summary(_ provider: ProviderID, _ states: [ProviderID: ProviderState], warn: Double,
