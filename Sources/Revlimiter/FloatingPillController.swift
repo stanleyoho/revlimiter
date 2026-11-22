@@ -89,7 +89,7 @@ final class FloatingPillController: NSObject, NSPopoverDelegate {
         _ = settings.showFloatingPill
         _ = settings.pillTopRight
         let hidden = settings.hiddenProviders
-        if Set(ProviderID.allCases).isSubset(of: hidden) {
+        if DisplayModel.allHidden(hidden) {
             hostingView.rootView = PillContent(image: MenuBarGlyph.image(template: false))
         } else {
             let items = DisplayModel.pillItems(store.states, warn: settings.warnThreshold,

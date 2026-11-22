@@ -3,13 +3,14 @@ import AppKit
 /// The app icon's RL ligature (R stem + bowl, leg, foot; no arc, grid or tile) drawn at runtime.
 /// Geometry is in the icon's 1024-unit, top-left-origin space with the same 10 degree skew.
 enum MenuBarGlyph {
-    private nonisolated static let width: CGFloat = 14
-    private nonisolated static let height: CGFloat = 18
+    private static let width: CGFloat = 14
+    private static let height: CGFloat = 18
     /// Glyph ink spans y 272...740 (stroke width 56 around 300...712) = 468 units; leave 1 pt above and below.
-    private nonisolated static let unitsTall: CGFloat = 468
-    private nonisolated static let inkTop: CGFloat = 272
-    /// Horizontal centre of the skewed ink in 1024-unit space.
-    private nonisolated static let inkCenterX: CGFloat = 521
+    private static let unitsTall: CGFloat = 468
+    private static let inkTop: CGFloat = 272
+    /// Horizontal centre of the skewed ink in 1024-unit space: ink spans about 336.7 (stem/foot
+    /// bottom-left after skew, less half the stroke) to 682.8 (bowl right extreme, plus half the stroke).
+    private static let inkCenterX: CGFloat = 510
 
     /// Template copy for the menu bar (system tints it).
     static let templateImage: NSImage = makeImage(template: true)
@@ -18,7 +19,7 @@ enum MenuBarGlyph {
 
     static func image(template: Bool) -> NSImage { template ? templateImage : whiteImage }
 
-    private nonisolated static func makeImage(template: Bool) -> NSImage {
+    private static func makeImage(template: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { @Sendable _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             let k = (height - 2) / unitsTall

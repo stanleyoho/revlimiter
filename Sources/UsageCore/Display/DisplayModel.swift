@@ -73,7 +73,12 @@ public enum DisplayModel {
 
     /// The menu bar shows the RL glyph instead of usage when usage is off or every provider is hidden.
     public static func showsGlyph(showUsage: Bool, hidden: Set<ProviderID>) -> Bool {
-        !showUsage || Set(ProviderID.allCases).isSubset(of: hidden)
+        !showUsage || allHidden(hidden)
+    }
+
+    /// True when every provider is hidden.
+    public static func allHidden(_ hidden: Set<ProviderID>) -> Bool {
+        Set(ProviderID.allCases).isSubset(of: hidden)
     }
 
     private static func summary(_ provider: ProviderID, _ states: [ProviderID: ProviderState], warn: Double,

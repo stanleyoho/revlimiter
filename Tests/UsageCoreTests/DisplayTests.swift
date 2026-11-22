@@ -188,5 +188,7 @@ import Foundation
         #expect(!DisplayModel.showsGlyph(showUsage: true, hidden: []))
         #expect(!DisplayModel.showsGlyph(showUsage: true, hidden: [.claude, .codex]))
         #expect(DisplayModel.showsGlyph(showUsage: true, hidden: Set(ProviderID.allCases)))
+        #expect(DisplayModel.allHidden(Set(ProviderID.allCases)))
+        #expect(!DisplayModel.allHidden([.claude, .codex]))
     }
 }
