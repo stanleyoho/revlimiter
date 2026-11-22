@@ -66,7 +66,7 @@ final class AppSettings {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             launchError = nil
         } catch {
-            launchError = "無法設定開機啟動：\(error.localizedDescription)"
+            launchError = String(localized: "Couldn't set launch at login: \(error.localizedDescription)")
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

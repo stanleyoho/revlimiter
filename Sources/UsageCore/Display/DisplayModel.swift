@@ -32,9 +32,9 @@ public struct PillItem: Equatable, Sendable {
 public enum DisplayModel {
     /// Rate-limit status line; minutes are rounded up, minimum 1.
     public static func rateLimitMessage(nextAttemptAt: Date?, now: Date) -> String {
-        guard let nextAttemptAt else { return "暫時讀不到，稍後重試" }
+        guard let nextAttemptAt else { return String(localized: "Can't read right now; retrying soon") }
         let minutes = max(1, Int((nextAttemptAt.timeIntervalSince(now) / 60).rounded(.up)))
-        return "限流中，約 \(minutes) 分鐘後重試"
+        return String(localized: "Rate limited; retrying in about \(minutes) min")
     }
 
     /// Splits limits into general and model-scoped, keeping the original order in both.

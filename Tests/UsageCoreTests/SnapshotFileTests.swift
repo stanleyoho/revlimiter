@@ -10,7 +10,7 @@ private func sample() -> [ProviderID: ProviderSnapshot] {
     let t = Date(timeIntervalSince1970: 1_700_000_000)
     return [
         .claude: ProviderSnapshot(provider: .claude, planBadge: "Max", limits: [
-            UsageLimit(id: "s", label: "5 小時", group: .session, percentUsed: 42, resetsAt: t.addingTimeInterval(3600)),
+            UsageLimit(id: "s", label: "5-hour", group: .session, percentUsed: 42, resetsAt: t.addingTimeInterval(3600)),
             UsageLimit(id: "m", label: "Opus", group: .weekly, percentUsed: 10, resetsAt: nil, model: "Opus"),
         ], fetchedAt: t, note: nil),
         .codex: ProviderSnapshot(provider: .codex, planBadge: nil, limits: [], fetchedAt: t, note: "hi"),

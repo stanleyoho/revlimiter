@@ -73,7 +73,7 @@ private func lsofLines(_ ports: [Int]) -> String {
             model("No Id (High)", fraction: 0.4, reset: reset, modelId: nil),
         ])
         let labels = try AntigravityParser.parse(data, now: now).limits.map(\.label)
-        #expect(labels == ["Gemini 4 Neon・5 小時", "Renamed・5 小時"])
+        #expect(labels == ["Gemini 4 Neon · 5-hour", "Renamed · 5-hour"])
     }
 
     @Test func onlyNonGeminiIsEmptyNotError() throws {
@@ -121,7 +121,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         let result = try AntigravityParser.parse(data, now: now)
         #expect(result.limits.count == 1)
         let limit = result.limits[0]
-        #expect(limit.label == "Claude Opus 5.5・5 小時")
+        #expect(limit.label == "Claude Opus 5.5 · 5-hour")
         #expect(limit.group == .session)
         #expect(abs(limit.percentUsed - 30) < 0.0001)
         #expect(limit.id == "Claude Opus 5.5|\(reset)")
@@ -132,7 +132,7 @@ private func lsofLines(_ ports: [Int]) -> String {
     @Test func weeklyWindow() throws {
         let data = body(models: [model("Gemini 4 Pro (High)", fraction: 0.5, reset: iso(7 * 86400))])
         let limit = try AntigravityParser.parse(data, now: now).limits[0]
-        #expect(limit.label == "Gemini 4 Pro・每週")
+        #expect(limit.label == "Gemini 4 Pro · Weekly")
         #expect(limit.group == .weekly)
     }
 
@@ -145,7 +145,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         let data = body(models: [model("Gemini 4 Carbon", fraction: nil, reset: nil),
                                  model("Other (High)", fraction: 0.5, reset: iso(100))])
         let limits = try AntigravityParser.parse(data, now: now).limits
-        #expect(limits.map(\.label) == ["Other・5 小時"])
+        #expect(limits.map(\.label) == ["Other · 5-hour"])
     }
 
     @Test func allResetTimesUnparseableIsFormatChanged() {
@@ -248,9 +248,9 @@ private func lsofLines(_ ports: [Int]) -> String {
             try AntigravityParser.parse(body(models: [model("A (High)", fraction: 0.5, reset: iso(offset))]), now: now).limits[0]
         }
         #expect(try limit(21600).group == .session)
-        #expect(try limit(21600).label == "A・5 小時")
+        #expect(try limit(21600).label == "A · 5-hour")
         #expect(try limit(21601).group == .weekly)
-        #expect(try limit(20 * 3600).label == "A・每週")
+        #expect(try limit(20 * 3600).label == "A · Weekly")
     }
 
     @Test func rememberedWeeklyStaysWeekly() async throws {
@@ -263,7 +263,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(try await provider.fetch(now: now).limits[0].group == .weekly)
         let later = try await provider.fetch(now: now.addingTimeInterval(7 * 86400 - 7200))
         #expect(later.limits[0].group == .weekly)
-        #expect(later.limits[0].label == "A・每週")
+        #expect(later.limits[0].label == "A · Weekly")
     }
 
     @Test func forgetsAbsentIds() async throws {

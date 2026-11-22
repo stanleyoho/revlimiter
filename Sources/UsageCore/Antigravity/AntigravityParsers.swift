@@ -82,7 +82,7 @@ public enum AntigravityParser {
         let limits = groups.map { key, group -> UsageLimit in
             let isSession = (knownWindows[key] ?? (group.date.timeIntervalSince(now) <= 21600 ? .session : .weekly)) == .session
             return UsageLimit(id: key,
-                              label: "\(group.family)・\(isSession ? "5 小時" : "每週")",
+                              label: isSession ? String(localized: "\(group.family) · 5-hour") : String(localized: "\(group.family) · Weekly"),
                               group: isSession ? .session : .weekly,
                               percentUsed: group.used,
                               resetsAt: group.date)

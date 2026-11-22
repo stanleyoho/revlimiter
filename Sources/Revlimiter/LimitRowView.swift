@@ -33,7 +33,7 @@ struct LimitRowView: View {
     }
 
     private var countdown: String {
-        if let resetsAt = limit.resetsAt, resetsAt <= now { return "已 reset，等待更新" }
+        if let resetsAt = limit.resetsAt, resetsAt <= now { return String(localized: "Reset, waiting for update") }
         return ResetFormatter.short(from: now, to: limit.resetsAt)
     }
 }

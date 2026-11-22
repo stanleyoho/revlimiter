@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>io.github.stanleyoho.revlimiter</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array><string>en</string><string>zh-Hant</string></array>
     <key>CFBundleName</key><string>Revlimiter</string>
     <key>CFBundleDisplayName</key><string>Revlimiter</string>
     <key>CFBundleExecutable</key><string>Revlimiter</string>
