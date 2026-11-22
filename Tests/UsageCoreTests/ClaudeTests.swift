@@ -193,7 +193,7 @@ private func makeProvider(expiresIn: TimeInterval = 3600, status: Int = 200,
         #expect(req.httpMethod == "GET")
         #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
         #expect(req.value(forHTTPHeaderField: "anthropic-beta") == "oauth-2025-04-20")
-        #expect(req.value(forHTTPHeaderField: "User-Agent") == "AIUsageBar/0.1")
+        #expect(req.value(forHTTPHeaderField: "User-Agent") == "Revlimiter/0.1")
     }
 
     @Test func status401IsAuthExpired() async {

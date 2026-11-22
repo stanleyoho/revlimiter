@@ -86,7 +86,7 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
         request.httpMethod = "GET"
         request.setValue("Bearer \(auth.accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue(auth.accountId, forHTTPHeaderField: "ChatGPT-Account-Id")
-        request.setValue("AIUsageBar/0.1", forHTTPHeaderField: "User-Agent")
+        request.setValue(AppIdentity.userAgent, forHTTPHeaderField: "User-Agent")
 
         let body: Data, response: HTTPURLResponse
         do {

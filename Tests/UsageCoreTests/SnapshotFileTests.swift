@@ -18,6 +18,10 @@ private func sample() -> [ProviderID: ProviderSnapshot] {
 }
 
 @Suite struct SnapshotFileTests {
+    @Test func defaultURLUsesRevlimiterFolder() {
+        #expect(Array(SnapshotFile.defaultURL.pathComponents.suffix(2)) == ["Revlimiter", "snapshots.json"])
+    }
+
     @Test func roundTrip() throws {
         let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("s.json")

@@ -111,9 +111,9 @@ private func rgb(_ hex: UInt32) -> [CGFloat] {
 extension ProviderID {
     fileprivate var rgb: [CGFloat] {
         switch self {
-        case .claude: AIUsageBar.rgb(0xD97757)
-        case .codex: AIUsageBar.rgb(0x3FB98A)
-        case .antigravity: AIUsageBar.rgb(0x7B83EB)
+        case .claude: Revlimiter.rgb(0xD97757)
+        case .codex: Revlimiter.rgb(0x3FB98A)
+        case .antigravity: Revlimiter.rgb(0x7B83EB)
         }
     }
 }
@@ -122,8 +122,8 @@ extension Severity {
     fileprivate var rgb: [CGFloat]? {
         switch self {
         case .normal: nil
-        case .warning: AIUsageBar.rgb(0xE5A50A)
-        case .critical: AIUsageBar.rgb(0xE5484D)
+        case .warning: Revlimiter.rgb(0xE5A50A)
+        case .critical: Revlimiter.rgb(0xE5484D)
         }
     }
 }

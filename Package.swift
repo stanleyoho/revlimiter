@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "AIUsageBar",
+    name: "Revlimiter",
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "UsageCore"),
-        .executableTarget(name: "AIUsageBar", dependencies: ["UsageCore"]),
+        .executableTarget(name: "Revlimiter", dependencies: ["UsageCore"]),
         .testTarget(name: "UsageCoreTests", dependencies: ["UsageCore"]),
     ],
     swiftLanguageModes: [.v6]

@@ -174,6 +174,13 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         #expect(snap.planBadge == "PRO LITE")
     }
 
+    @Test func sendsUserAgent() async throws {
+        let (provider, http) = try makeProvider(sessions: try tempDir())
+        _ = try await provider.fetch(now: now)
+        let req = try #require(http.requests.first)
+        #expect(req.value(forHTTPHeaderField: "User-Agent") == "Revlimiter/0.1")
+    }
+
     @Test func malformedWindowIsFormatChanged() {
         let data = Data(#"{"rate_limit":{"primary_window":{"used_percent":"x","limit_window_seconds":604800}}}"#.utf8)
         #expect(throws: ProviderError.formatChanged("codex.rate_limit.primary_window")) {
