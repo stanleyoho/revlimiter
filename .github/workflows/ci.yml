@@ -23,7 +23,7 @@ jobs:
         run: swift --version
 
       - name: Build
-        run: swift build
+        run: swift build -Xswiftc -warnings-as-errors
 
       - name: Test
         run: swift test

@@ -27,7 +27,7 @@
 ## Features
 
 - Shows your Claude Code, Codex and Gemini (Antigravity) usage limits at a glance, with how much of each limit is used and when it resets.
-- Menu bar item with a coloured dot per provider followed by its 5-hour and weekly percentages (for example `45/21`); click it for the detail panel.
+- Menu bar item with a coloured dot per provider followed by its 5-hour and weekly percentages (for example `6/45`); click it for the detail panel.
 - Floating pill you can drag anywhere on screen; click it to open or close the same panel.
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
 - Optional launch at login.
@@ -50,14 +50,14 @@ A provider you do not use simply shows no data.
 2. Open the dmg and drag Revlimiter to **Applications**.
 3. Do the one-time steps in [First launch](#first-launch).
 
-To check the download, compare its SHA-256 with the `.sha256` file from the same release:
+To check the download, put the `.sha256` file from the same release next to the dmg and run:
 
 ```sh
-shasum -a 256 ~/Downloads/Revlimiter.dmg
-cat ~/Downloads/Revlimiter.dmg.sha256
+cd ~/Downloads
+shasum -a 256 -c Revlimiter.dmg.sha256
 ```
 
-The two hashes must match. The release also has `Revlimiter.zip` and a `SHA256SUMS` file.
+It prints `Revlimiter.dmg: OK` when the file is intact. The release also has `Revlimiter.zip` and a `SHA256SUMS` file.
 
 ## First launch
 
@@ -92,7 +92,7 @@ Only run this on an app you downloaded from this project's Releases page. It tur
 
 Revlimiter has no Dock icon. It lives in two places:
 
-- **Menu bar item.** Shows a coloured dot per provider, followed by that provider's highest 5-hour and highest weekly percentages (for example `45/21`); a provider with only one of the two shows just that one. The numbers are tinted when they cross your warning or critical threshold. Click it to open the detail panel with each limit and its reset time.
+- **Menu bar item.** Shows a coloured dot per provider, followed by that provider's highest 5-hour and highest weekly percentages (for example `6/45`); a provider with only one of the two shows just that one. The numbers are tinted when they cross your warning or critical threshold. Click it to open the detail panel with each limit and its reset time.
 - **Floating pill.** A small bar with each provider's icon and its highest usage. Drag it to move it; click it to open or close the panel. You can turn it off in Settings.
 
 In the panel, the gear opens **Settings**:
