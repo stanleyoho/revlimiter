@@ -27,7 +27,7 @@
 ## Features
 
 - Shows your Claude Code, Codex and Gemini (Antigravity) usage limits at a glance, with how much of each limit is used and when it resets.
-- Menu bar item with one percentage per provider; click it for the detail panel.
+- Menu bar item with a coloured dot per provider followed by its 5-hour and weekly percentages (for example `45/21`); click it for the detail panel.
 - Floating pill you can drag anywhere on screen; click it to open or close the same panel.
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
 - Optional launch at login.
@@ -92,7 +92,7 @@ Only run this on an app you downloaded from this project's Releases page. It tur
 
 Revlimiter has no Dock icon. It lives in two places:
 
-- **Menu bar item.** Shows one percentage per provider (for example `45/21/0`). Click it to open the detail panel with each limit and its reset time.
+- **Menu bar item.** Shows a coloured dot per provider, followed by that provider's highest 5-hour and highest weekly percentages (for example `45/21`); a provider with only one of the two shows just that one. The numbers are tinted when they cross your warning or critical threshold. Click it to open the detail panel with each limit and its reset time.
 - **Floating pill.** A small bar with each provider's icon and its highest usage. Drag it to move it; click it to open or close the panel. You can turn it off in Settings.
 
 In the panel, the gear opens **Settings**:
