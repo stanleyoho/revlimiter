@@ -32,7 +32,7 @@ struct ProviderCardView: View {
                 }
                 Spacer()
                 if let top {
-                    Text("↻ \(resetText(top))").font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: "↻ \(resetText(top))").font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let snapshot {

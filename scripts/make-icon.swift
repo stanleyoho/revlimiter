@@ -21,7 +21,7 @@ func color(_ hex: UInt32, alpha: CGFloat = 1) -> CGColor {
 }
 
 func gradient(_ stops: [(CGFloat, CGColor)]) -> CGGradient {
-    CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+    CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
                colors: stops.map { $0.1 } as CFArray,
                locations: stops.map { $0.0 })!
 }
@@ -150,7 +150,7 @@ func draw(_ ctx: CGContext, pixels: Int) {
     let leg = CGMutablePath()
     leg.move(to: CGPoint(x: 498, y: 544))
     leg.addLine(to: CGPoint(x: 640, y: 712))
-    strokeGradient(ctx, leg, width: 50.4, join: .round,
+    strokeGradient(ctx, leg, width: 50, join: .round,
         gradient([(0, color(0xF2F3F5)), (0.45, color(0xFF7A7E)), (1, color(0xE5484D))]),
         from: CGPoint(x: 500, y: 540), to: CGPoint(x: 660, y: 730))
 

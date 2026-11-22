@@ -16,7 +16,7 @@ struct LimitRowView: View {
                 Text(title ?? limit.label).font(.caption)
                 Spacer()
                 Text(countdown).font(.caption2).foregroundStyle(.secondary)
-                Text("\(Int(percent.rounded()))%")
+                Text(verbatim: "\(Int(percent.rounded()))%")
                     .font(.caption.monospacedDigit())
                     .frame(width: 38, alignment: .trailing)
             }
