@@ -6,6 +6,7 @@
     <key>CFBundleName</key><string>Revlimiter</string>
     <key>CFBundleDisplayName</key><string>Revlimiter</string>
     <key>CFBundleExecutable</key><string>Revlimiter</string>
+    <key>CFBundleIconFile</key><string>Revlimiter</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.0.0</string>
     <key>CFBundleVersion</key><string>0.0.0</string>
