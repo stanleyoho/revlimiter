@@ -1,9 +1,34 @@
 #!/usr/bin/env bash
+# Usage: scripts/bundle.sh [--universal] [--version X.Y.Z]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/Revlimiter"
+UNIVERSAL=0
+VERSION=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --universal) UNIVERSAL=1; shift ;;
+        --version)
+            if [ $# -lt 2 ]; then echo "error: --version needs a value" >&2; exit 1; fi
+            VERSION="$2"; shift 2 ;;
+        *) echo "error: unknown argument '$1'" >&2; exit 1 ;;
+    esac
+done
+
+# Validate before building so a bad call wastes no build time.
+if [ -n "$VERSION" ] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "error: version must look like X.Y.Z, got '$VERSION'" >&2
+    exit 1
+fi
+
+BUILD_ARGS=(-c release)
+if [ "$UNIVERSAL" -eq 1 ]; then
+    BUILD_ARGS+=(--arch arm64 --arch x86_64)
+fi
+
+swift build "${BUILD_ARGS[@]}"
+# Ask SwiftPM for the path: universal builds land outside .build/release.
+BIN="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)/Revlimiter"
 
 APP=build/Revlimiter.app
 rm -rf "$APP"
@@ -13,5 +38,13 @@ mkdir -p "$APP/Contents/Resources"
 cp Resources/ProviderIcons/*.png "$APP/Contents/Resources/"
 cp Resources/Revlimiter.icns "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+
+# The repo plist stays at 0.0.0; only the bundled copy gets the release version.
+# Must happen before codesign, which seals Info.plist.
+if [ -n "$VERSION" ]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP/Contents/Info.plist"
+fi
+
 codesign --force --sign - "$APP"
 echo "Built $APP"
