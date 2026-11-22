@@ -89,7 +89,7 @@ private func lsofLines(_ ports: [Int]) -> String {
     }
 
     @Test func antigravityCardTitle() {
-        #expect(ProviderID.antigravity.displayName == "Gemini（Antigravity）")
+        #expect(ProviderID.antigravity.displayName == "Gemini (Antigravity)")
     }
 
     @Test func psParsesBothFlagForms() {
