@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - First public release.
-- Menu bar summary of your Claude Code, Codex and Gemini (Antigravity) usage limits, with reset times.
+- Menu bar summary of your Claude Code, Codex and Gemini (Antigravity) usage; click it for each limit and when it resets.
 - Floating pill showing each provider's brand icon and highest usage percentage; drag it anywhere, click it for a detail panel.
 - Notifications when a limit crosses your warning or critical threshold.
 - Universal app (Apple silicon and Intel) for macOS 14 and later.
