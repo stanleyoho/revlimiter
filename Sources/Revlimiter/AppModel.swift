@@ -82,8 +82,7 @@ final class AppModel {
 /// Without this, notifications are swallowed while the app is frontmost (e.g. panel open),
 /// yet the tracker has already marked them as sent.
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
-                                withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound, .list])
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
     }
 }
