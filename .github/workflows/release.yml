@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+# Needed only to create the GitHub Release and upload assets.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Swift version
+        run: swift --version
+
+      # Fail fast: aborts here if CHANGELOG.md has no section for this tag,
+      # before any build time is spent.
+      - name: Generate release notes
+        run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+
+      - name: Test
+        run: swift test
+
+      # Strip the leading "v" in the shell (not via ${{ }} interpolation)
+      # to avoid script injection from the ref name.
+      - name: Package
+        run: scripts/package.sh --version "${GITHUB_REF_NAME#v}"
+
+      # Route A (Apple Developer ID) placeholder: when a paid account exists,
+      # import the signing certificate, re-sign Revlimiter.app, and notarize +
+      # staple it here, before the DMG/ZIP are produced. Until then releases
+      # are unsigned and the release notes carry a not-notarized notice.
+      # - name: Sign and notarize
+      #   run: echo "not implemented"
+
+      # Draft on purpose: the maintainer inspects the uploaded assets and
+      # publishes manually. Explicit file list (no globs) so a missing asset
+      # fails the job visibly.
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Revlimiter ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/notes.md
+          fail_on_unmatched_files: true
+          files: |
+            dist/Revlimiter.dmg
+            dist/Revlimiter.zip
+            dist/Revlimiter.dmg.sha256
+            dist/Revlimiter.zip.sha256
+            dist/SHA256SUMS
