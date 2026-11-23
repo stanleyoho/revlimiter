@@ -30,10 +30,24 @@ public final class AntigravityProvider: UsageProvider {
     }
 
     public func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
-        // Re-discover every time: after Antigravity restarts both the CSRF token and the ports change.
+        // Re-discover every time: after Antigravity restarts both the CSRF token and the ports change. The token is
+        // on the command line, or (hub mode) in ANTIGRAVITY_SERVER_CSRF_TOKEN in the process environment.
         guard let psData = try? runner.run("/bin/ps", ["-x", "-U", String(uid), "-o", "pid=,args="]),
-              let process = AntigravityProcess.parse(psOutput: String(decoding: psData, as: UTF8.self)),
-              let lsofData = try? runner.run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(process.pid), "-iTCP", "-sTCP:LISTEN"])
+              let process = AntigravityProcess.parse(psOutput: String(decoding: psData, as: UTF8.self))
+        else { throw .notRunning }
+
+        // Hub mode keeps the token in the environment of this one pid; never read any other process's env.
+        let csrf: String
+        if let token = process.csrfToken {
+            csrf = token
+        } else if let envData = try? runner.run("/bin/ps", ["-E", "-ww", "-o", "args=", "-p", String(process.pid)]),
+                  let token = AntigravityProcess.envToken(psEnvOutput: String(decoding: envData, as: UTF8.self)) {
+            csrf = token
+        } else {
+            throw .notRunning
+        }
+
+        guard let lsofData = try? runner.run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(process.pid), "-iTCP", "-sTCP:LISTEN"])
         else { throw .notRunning }
 
         var ports = AntigravityProcess.ports(lsofOutput: String(decoding: lsofData, as: UTF8.self))
@@ -43,7 +57,7 @@ public final class AntigravityProvider: UsageProvider {
         }
 
         for port in ports {
-            guard let body = await query(port: port, csrf: process.csrfToken) else { continue }
+            guard let body = await query(port: port, csrf: csrf) else { continue }
             let parsed = try AntigravityParser.parse(body, now: now, knownWindows: lastPort.knownWindows)
             lastPort.value = port
             // Keep only ids present in this response so absent windows are classified fresh next time.
