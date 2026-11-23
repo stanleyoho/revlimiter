@@ -293,6 +293,8 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(AntigravityProcess.envToken(psEnvOutput: "ANTIGRAVITY_SERVER_CSRF_TOKEN= FOO=1") == nil)
         #expect(AntigravityProcess.envToken(psEnvOutput: "FOO=1 BAR=2") == nil)
         #expect(AntigravityProcess.envToken(psEnvOutput: "XANTIGRAVITY_SERVER_CSRF_TOKEN=a") == nil)
+        #expect(AntigravityProcess.envToken(psEnvOutput: "x ANTIGRAVITY_SERVER_CSRF_TOKEN=argv ANTIGRAVITY_SERVER_CSRF_TOKEN=") == nil)
+        #expect(AntigravityProcess.envToken(psEnvOutput: "x HOME=/y ANTIGRAVITY_SERVER_CSRF_TOKEN=ab==") == "ab==")
     }
 
     @Test func parseHubLineHasNilToken() {
@@ -324,15 +326,21 @@ private func lsofLines(_ ports: [Int]) -> String {
     @Test func hubWithoutEnvTokenIsNotRunning() async {
         let runner = AntigravityFakeRunner(ps: .success(hubPsLine), lsof: .success(lsofLines([100])),
                                            env: .success("123 language_server HOME=/x"))
-        let provider = AntigravityProvider(runner: runner, http: AntigravityFakeHTTP())
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let provider = AntigravityProvider(runner: runner, http: http)
         await #expect(throws: ProviderError.notRunning) { try await provider.fetch(now: now) }
+        #expect(http.requests.isEmpty)
     }
 
     @Test func hubEnvPsFailureIsNotRunning() async {
         let runner = AntigravityFakeRunner(ps: .success(hubPsLine), lsof: .success(lsofLines([100])),
                                            env: .failure(.exit(1)))
-        let provider = AntigravityProvider(runner: runner, http: AntigravityFakeHTTP())
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let provider = AntigravityProvider(runner: runner, http: http)
         await #expect(throws: ProviderError.notRunning) { try await provider.fetch(now: now) }
+        #expect(http.requests.isEmpty)
     }
 
     @Test func argvTokenSkipsEnvPs() async throws {
