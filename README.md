@@ -151,7 +151,7 @@ Do not delete the `Claude Code-credentials` keychain item. It belongs to Claude 
 ## FAQ
 
 **Which language does the interface use?**
-Revlimiter follows your macOS preferred language: Traditional Chinese (zh-Hant, zh-TW, zh-HK) if that is your preference, English otherwise. To change only Revlimiter, open System Settings › General › Language & Region › Applications, add Revlimiter, pick a language, then relaunch it.
+Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it.
 
 **macOS says Revlimiter is "damaged" or "can't be opened".**
 That is the quarantine flag on an unnotarized app, not a corrupted download. See [First launch](#first-launch).

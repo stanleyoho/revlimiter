@@ -151,7 +151,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## 常見問題
 
 **介面語言是怎麼決定的？**
-Revlimiter 跟隨 macOS 的偏好語言：偏好繁體中文（zh-Hant、zh-TW、zh-HK）時顯示繁體中文，其他情況顯示英文。若只想改 Revlimiter，請到「系統設定 › 一般 › 語言與地區 › App」，加入 Revlimiter 並選擇語言，然後重新開啟 app。
+Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。
 
 **macOS 說 Revlimiter「已損毀」或「無法打開」。**
 那是未公證 app 身上的隔離標記，不是下載檔損毀。請見[第一次開啟](#第一次開啟)。
