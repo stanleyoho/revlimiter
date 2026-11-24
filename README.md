@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/panel.png" width="360" alt="Revlimiter floating pill with its detail panel open">
+  <img src="docs/images/panel-en.png" width="360" alt="Revlimiter floating pill with its detail panel open">
 </p>
 
 [Install](#install) · [First launch](#first-launch) · [Privacy](#privacy--security) · [Build](#build-from-source) · [FAQ](#faq)
@@ -32,7 +32,7 @@
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
 - Optional launch at login.
 - Universal app (Apple silicon and Intel), macOS 14 or later, no third-party dependencies.
-- The interface is in Traditional Chinese for now (see [FAQ](#faq)).
+- English and Traditional Chinese interface (follows your macOS language).
 
 ## Supported providers
 
@@ -150,8 +150,8 @@ Do not delete the `Claude Code-credentials` keychain item. It belongs to Claude 
 
 ## FAQ
 
-**Why is the interface in Traditional Chinese?**
-That is the only language so far. The README is available in English and Traditional Chinese.
+**Which language does the interface use?**
+Revlimiter follows your macOS preferred language: Traditional Chinese (zh-Hant, zh-TW, zh-HK) if that is your preference, English otherwise. To change only Revlimiter, open System Settings › General › Language & Region › Applications, add Revlimiter, pick a language, then relaunch it.
 
 **macOS says Revlimiter is "damaged" or "can't be opened".**
 That is the quarantine flag on an unnotarized app, not a corrupted download. See [First launch](#first-launch).

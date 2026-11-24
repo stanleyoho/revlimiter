@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/panel.png" width="360" alt="Revlimiter 懸浮數字條與展開的詳細面板">
+  <img src="docs/images/panel-zh-TW.png" width="360" alt="Revlimiter 懸浮數字條與展開的詳細面板">
 </p>
 
 [安裝](#安裝) · [第一次開啟](#第一次開啟) · [隱私與安全](#隱私與安全) · [從原始碼建置](#從原始碼建置) · [常見問題](#常見問題)
@@ -32,7 +32,7 @@
 - 用量跨過警告或危險門檻時發出通知（兩個門檻都可調整）。
 - 可選擇開機時啟動。
 - 通用（universal）app，支援 Apple 晶片與 Intel，需要 macOS 14 以上，沒有第三方相依套件。
-- 目前介面為繁體中文（見[常見問題](#常見問題)）。
+- 英文與繁體中文介面（跟隨 macOS 的語言設定）。
 
 ## 支援的服務
 
@@ -150,8 +150,8 @@ defaults delete io.github.stanleyoho.revlimiter
 
 ## 常見問題
 
-**為什麼介面是繁體中文？**
-目前只有這個語言。README 則提供英文與繁體中文兩個版本。
+**介面語言是怎麼決定的？**
+Revlimiter 跟隨 macOS 的偏好語言：偏好繁體中文（zh-Hant、zh-TW、zh-HK）時顯示繁體中文，其他情況顯示英文。若只想改 Revlimiter，請到「系統設定 › 一般 › 語言與地區 › App」，加入 Revlimiter 並選擇語言，然後重新開啟 app。
 
 **macOS 說 Revlimiter「已損毀」或「無法打開」。**
 那是未公證 app 身上的隔離標記，不是下載檔損毀。請見[第一次開啟](#第一次開啟)。
