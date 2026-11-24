@@ -100,6 +100,7 @@ Revlimiter 沒有 Dock 圖示，出現在兩個地方：
 - 警告與危險門檻（用量跨過時發出通知）。
 - 開機時啟動。
 - 顯示或隱藏懸浮數字條，並可把位置重設回右上角。
+- **選單列：** **在選單列顯示用量**，以及每個服務各一個開關。關掉的服務也會從懸浮數字條隱藏，但面板中的卡片與通知仍會保留。關閉顯示用量，或關掉所有服務時，選單列會顯示 RL 圖示。
 
 請先登入各個工具（Claude Code、Codex CLI、Antigravity）；Revlimiter 只讀取這些工具本來就存放的資料。
 
@@ -119,11 +120,12 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 - `~/.codex/auth.json`。
 - `~/.codex/sessions/` 工作紀錄（僅作備援）。
 - 目前使用者的行程清單，用來找到 Antigravity 伺服器。
+- Antigravity language server 行程的環境變數（只讀這一個行程），用來在 Antigravity 以 hub 模式執行時取得它的本機 CSRF 權杖。
 
 **寫入的內容：**
 
 - `~/Library/Application Support/Revlimiter/snapshots.json`：用量數字、標籤、重置時間與時間戳記。
-- 自己的 UserDefaults：門檻、數字條位置與警示狀態。
+- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定與警示狀態。
 
 另外會發送本機通知。
 
@@ -151,7 +153,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## 常見問題
 
 **介面語言是怎麼決定的？**
-Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。
+Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。
 
 **macOS 說 Revlimiter「已損毀」或「無法打開」。**
 那是未公證 app 身上的隔離標記，不是下載檔損毀。請見[第一次開啟](#第一次開啟)。
