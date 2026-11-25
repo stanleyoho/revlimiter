@@ -13,11 +13,11 @@ enum MenuBarGlyph {
     private static let inkCenterX: CGFloat = 510
 
     /// Template copy for the menu bar (system tints it).
-    static let templateImage: NSImage = makeImage(template: true)
+    @MainActor static let templateImage: NSImage = makeImage(template: true)
     /// White copy for the dark pill background.
-    static let whiteImage: NSImage = makeImage(template: false)
+    @MainActor static let whiteImage: NSImage = makeImage(template: false)
 
-    static func image(template: Bool) -> NSImage { template ? templateImage : whiteImage }
+    @MainActor static func image(template: Bool) -> NSImage { template ? templateImage : whiteImage }
 
     private static func makeImage(template: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { @Sendable _ in
