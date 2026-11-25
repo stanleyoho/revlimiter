@@ -37,5 +37,5 @@ cat <<'NOTICE'
 
 ---
 
-**This build is not notarized by Apple.** macOS blocks the first launch of apps from unidentified developers. Follow [First launch](https://github.com/stanleyoho/revlimiter#first-launch) in the README to open it. Verify your download with the `.sha256` files or `SHA256SUMS`.
+**This build is not notarized by Apple.** macOS blocks the first launch of apps from unidentified developers. Follow [First launch](https://github.com/stanleyoho/revlimiter#first-launch) in the README to open it. Verify your download with the `.sha256` file.
 NOTICE

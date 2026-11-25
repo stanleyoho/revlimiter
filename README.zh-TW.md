@@ -46,7 +46,7 @@
 
 ## 安裝
 
-1. 下載 [`Revlimiter.dmg`](https://github.com/stanleyoho/revlimiter/releases/latest/download/Revlimiter.dmg)（macOS 14 以上，Apple 晶片或 Intel 皆可）。
+1. 前往[最新 Release](https://github.com/stanleyoho/revlimiter/releases/latest)，下載 `Revlimiter-<版本>.dmg`，例如 `Revlimiter-1.0.0.dmg`（macOS 14 以上，Apple 晶片或 Intel 皆可）。
 2. 開啟 dmg，把 Revlimiter 拖進**應用程式**。
 3. 完成[第一次開啟](#第一次開啟)的一次性步驟。
 
@@ -54,10 +54,10 @@
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c Revlimiter.dmg.sha256
+shasum -a 256 -c Revlimiter-1.0.0.dmg.sha256
 ```
 
-檔案完整時會印出 `Revlimiter.dmg: OK`。Release 也附有 `Revlimiter.zip` 與 `SHA256SUMS`。
+檔案完整時會印出 `Revlimiter-1.0.0.dmg: OK`。請把 `1.0.0` 換成你下載的版本。
 
 ## 第一次開啟
 
@@ -135,7 +135,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 ## 更新與解除安裝
 
-**更新：** 下載新的 `Revlimiter.dmg`，結束 Revlimiter，替換應用程式中的 app。目前不會自動更新。
+**更新：** 下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，替換應用程式中的 app。目前不會自動更新。
 
 **解除安裝：**
 
@@ -177,7 +177,7 @@ scripts/bundle.sh
 open build/Revlimiter.app
 ```
 
-要建置發行封裝（`dist/Revlimiter.dmg`、`Revlimiter.zip` 與 checksum）：
+要建置發行封裝（`dist/Revlimiter-1.0.0.dmg` 與其 `.sha256` 檔）：
 
 ```sh
 scripts/package.sh --version 1.0.0
