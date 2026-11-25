@@ -134,7 +134,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
         poller.start()
         try await Task.sleep(for: .milliseconds(200))
         // Absence check at ~200 ms; saved next attempt is ~1.0 s out (~800 ms margin).
-        // The 0.3 s interval would fire by then if the saved time were ignored.
+        // If the saved time were ignored, the first fetch would be immediate.
         #expect(fake.callCount == 0)
         let reached = try await waitUntil { fake.callCount >= 1 }
         poller.stop()
@@ -149,7 +149,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
         poller.start()
         try await Task.sleep(for: .milliseconds(200))
         // Absence check at ~200 ms; saved next attempt is ~1.0 s out (~800 ms margin).
-        // The 0.3 s interval would fire by then if the saved time were ignored.
+        // If the saved time were ignored, the first fetch would be immediate.
         #expect(fake.callCount == 0)
         let reached = try await waitUntil { fake.callCount >= 1 }
         poller.stop()
