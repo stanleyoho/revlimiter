@@ -2,15 +2,21 @@ import Foundation
 
 public enum AntigravityProcess {
     /// Finds Antigravity's language server in `ps -x -U <uid> -o pid=,args=` output. Only executables named
-    /// `language_server` or `language_server_*` are considered. Selection rule:
-    /// 1. The first such line carrying an argv `--csrf_token` wins (older Antigravity versions).
-    /// 2. Otherwise (hub mode keeps the token in the process environment, see `envToken(psEnvOutput:)`) only
-    ///    token-less lines whose executable path has an `Antigravity*.app` bundle component are accepted, so
-    ///    other Codeium-based IDEs (Windsurf etc.) are never picked and their environment never read.
-    /// 3. Among accepted token-less lines, one with `--subclient_type hub` (or `=hub`) is preferred; else the first.
+    /// `language_server` or `language_server_*` are candidates. A candidate has an "Antigravity path" when its
+    /// executable path (text before the first ` --`) has a component starting with `Antigravity` and ending with
+    /// `.app` (case-sensitive match). The best tier wins, first match within a tier:
+    /// 1. Antigravity path with an argv `--csrf_token` -> (pid, token)
+    /// 2. Antigravity path, token-less, with `--subclient_type hub` / `--subclient_type=hub` -> (pid, nil)
+    /// 3. Antigravity path, token-less -> (pid, nil); hub mode keeps the token in the process environment,
+    ///    see `envToken(psEnvOutput:)`
+    /// 4. Non-Antigravity path with an argv `--csrf_token` -> (pid, token), for old or unbundled installs
+    /// 5. Otherwise nil. Non-Antigravity token-less lines are never chosen, so other Codeium-based IDEs
+    ///    (Windsurf etc.) are never picked and their environment never read.
     public static func parse(psOutput: String) -> (pid: Int32, csrfToken: String?)? {
-        var firstTokenless: Int32?
-        var hubTokenless: Int32?
+        var antigravityToken: (Int32, String)?
+        var antigravityHub: Int32?
+        var antigravityPlain: Int32?
+        var otherToken: (Int32, String)?
         for line in psOutput.split(whereSeparator: \.isNewline) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard let space = trimmed.firstIndex(where: \.isWhitespace),
@@ -21,12 +27,22 @@ public enum AntigravityProcess {
             let components = executable.split(separator: "/").map(String.init)
             let name = components.last ?? executable
             guard name == "language_server" || name.hasPrefix("language_server_") else { continue }
-            if let token = csrfToken(in: args) { return (pid, token) }
-            guard components.contains(where: { $0.hasPrefix("Antigravity") && $0.hasSuffix(".app") }) else { continue }
-            if firstTokenless == nil { firstTokenless = pid }
-            if hubTokenless == nil, isHub(args) { hubTokenless = pid }
+            let token = csrfToken(in: args)
+            if components.contains(where: { $0.hasPrefix("Antigravity") && $0.hasSuffix(".app") }) {
+                if let token {
+                    if antigravityToken == nil { antigravityToken = (pid, token) }
+                } else {
+                    if antigravityPlain == nil { antigravityPlain = pid }
+                    if antigravityHub == nil, isHub(args) { antigravityHub = pid }
+                }
+            } else if let token, otherToken == nil {
+                otherToken = (pid, token)
+            }
         }
-        return (hubTokenless ?? firstTokenless).map { ($0, nil) }
+        if let found = antigravityToken { return (found.0, found.1) }
+        if let pid = antigravityHub ?? antigravityPlain { return (pid, nil) }
+        if let found = otherToken { return (found.0, found.1) }
+        return nil
     }
 
     private static func isHub(_ args: String) -> Bool {
