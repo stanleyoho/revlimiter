@@ -98,26 +98,29 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let fake2 = PollCountingProvider(.network("down"))
         let poller2 = ProviderPoller(providers: [fake2], store: UsageStore(), intervalProvider: { _, _, _ in 1.0 })
         poller2.start()
-        try await Task.sleep(for: .milliseconds(300))
+        // No snapshot => first fetch is immediate; wait on the condition, not a fixed sleep.
+        let reached = try await waitUntil { fake2.callCount >= 1 }
         poller2.stop()
-        #expect(fake2.callCount >= 1)
+        #expect(reached)
     }
 
     @MainActor @Test func restoredProviderFetchesAfterDelay() async throws {
         let store = UsageStore()
         store.restore([.claude: snap(Date())])
         let fake = PollCountingProvider(.network("down"))
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.3 })
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 1.0 })
         let startedAt = Date()
         poller.start()
         try await Task.sleep(for: .milliseconds(30))
         let next = try #require(store.states[.claude]?.nextAttemptAt)
-        #expect(abs(next.timeIntervalSince(startedAt) - 0.3) < 0.1)
+        #expect(abs(next.timeIntervalSince(startedAt) - 1.0) < 0.1)
         try await Task.sleep(for: .milliseconds(70))
+        // Absence check at ~100 ms; fetch is due at ~1.0 s (~900 ms margin).
         #expect(fake.callCount == 0)
-        try await Task.sleep(for: .milliseconds(600))
+        // Positive wait: 5 s default timeout is far above the 1.0 s delay.
+        let reached = try await waitUntil { fake.callCount >= 1 }
         poller.stop()
-        #expect(fake.callCount >= 1)
+        #expect(reached)
         // A failed first fetch must not clear the restored (stale) marker.
         #expect(store.states[.claude]?.isRestored == true)
     }
@@ -125,28 +128,32 @@ private final class PollIntervalSpy: @unchecked Sendable {
     @MainActor @Test func restartRespectsSavedNextAttempt() async throws {
         let store = UsageStore()
         store.restore([.claude: snap(Date(timeIntervalSinceNow: -3600))])
-        store.restoreNextAttempts([.claude: Date(timeIntervalSinceNow: 0.5)])
+        store.restoreNextAttempts([.claude: Date(timeIntervalSinceNow: 1.0)])
         let fake = PollCountingProvider(.network("down"))
         let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.3 })
         poller.start()
         try await Task.sleep(for: .milliseconds(200))
+        // Absence check at ~200 ms; saved next attempt is ~1.0 s out (~800 ms margin).
+        // The 0.3 s interval would fire by then if the saved time were ignored.
         #expect(fake.callCount == 0)
-        try await Task.sleep(for: .milliseconds(1000))
+        let reached = try await waitUntil { fake.callCount >= 1 }
         poller.stop()
-        #expect(fake.callCount >= 1)
+        #expect(reached)
     }
 
     @MainActor @Test func savedNextAttemptWithoutSnapshotDelays() async throws {
         let store = UsageStore()
-        store.restoreNextAttempts([.claude: Date(timeIntervalSinceNow: 0.5)])
+        store.restoreNextAttempts([.claude: Date(timeIntervalSinceNow: 1.0)])
         let fake = PollCountingProvider(.network("down"))
         let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.3 })
         poller.start()
         try await Task.sleep(for: .milliseconds(200))
+        // Absence check at ~200 ms; saved next attempt is ~1.0 s out (~800 ms margin).
+        // The 0.3 s interval would fire by then if the saved time were ignored.
         #expect(fake.callCount == 0)
-        try await Task.sleep(for: .milliseconds(1000))
+        let reached = try await waitUntil { fake.callCount >= 1 }
         poller.stop()
-        #expect(fake.callCount >= 1)
+        #expect(reached)
     }
 
     @Test func farFutureNextAttemptClamped() {
@@ -319,6 +326,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
 
     @MainActor @Test func sleepCappedAtUpcomingReset() async throws {
         let counter = PollResetProvider()
+        // 600 s interval must stay far above waitUntil's 5 s timeout: only the reset cap can wake it in time.
         let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _, _ in 600 })
         poller.start()
         let reached = try await waitUntil { counter.callCount >= 2 }
@@ -350,10 +358,13 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
         let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 })
         poller.start()
-        try await Task.sleep(for: .milliseconds(2000))
+        // Reset is ~0.5 s out; wait for the display bump, then give a stray fetch time to show up.
+        // retryAfter 300 s means a second fetch can only be a bug.
+        let reached = try await waitUntil { store.displayTick >= 1 }
+        try await Task.sleep(for: .milliseconds(300))
         poller.stop()
+        #expect(reached)
         #expect(fake.callCount == 1)
-        #expect(store.displayTick >= 1)
     }
 }
 
