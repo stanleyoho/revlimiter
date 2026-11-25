@@ -13,7 +13,7 @@ scripts/bundle.sh          # builds build/Revlimiter.app
 open build/Revlimiter.app
 ```
 
-`scripts/package.sh --version X.Y.Z` builds the release packages in `dist/`; `scripts/make-icon.sh` regenerates the app icon.
+`scripts/package.sh --version X.Y.Z` builds the release dmg and its `.sha256` file in `dist/`; `scripts/make-icon.sh` regenerates the app icon.
 
 ## Rules
 
