@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: scripts/package.sh --version X.Y.Z
-# Produces dist/Revlimiter.{dmg,zip}, their .sha256 files and SHA256SUMS.
+# Produces dist/Revlimiter-X.Y.Z.dmg and dist/Revlimiter-X.Y.Z.dmg.sha256 only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,6 +24,8 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     exit 1
 fi
 
+DMG="Revlimiter-$VERSION.dmg"
+
 rm -rf dist
 mkdir dist
 
@@ -40,22 +42,17 @@ done
 codesign --verify --deep --strict "$APP"
 
 # TODO(route A): Developer ID signing + notarization + stapling go here, before
-# the zip and dmg are made, so both ship the notarized app.
-
-# ditto keeps resource forks and symlinks that plain zip would mangle.
-ditto -c -k --sequesterRsrc --keepParent "$APP" dist/Revlimiter.zip
+# the dmg is made, so it ships the notarized app.
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname Revlimiter -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov dist/Revlimiter.dmg
+hdiutil create -volname Revlimiter -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "dist/$DMG"
 
 # Run inside dist/ so the checksum files hold bare filenames and verify in place.
 (
     cd dist
-    shasum -a 256 Revlimiter.dmg > Revlimiter.dmg.sha256
-    shasum -a 256 Revlimiter.zip > Revlimiter.zip.sha256
-    shasum -a 256 Revlimiter.dmg Revlimiter.zip > SHA256SUMS
+    shasum -a 256 "$DMG" > "$DMG.sha256"
 )
 echo "Packaged dist/ for version $VERSION"

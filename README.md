@@ -46,7 +46,7 @@ A provider you do not use simply shows no data.
 
 ## Install
 
-1. Download [`Revlimiter.dmg`](https://github.com/stanleyoho/revlimiter/releases/latest/download/Revlimiter.dmg) (macOS 14 or later, Apple silicon or Intel).
+1. Go to the [latest release](https://github.com/stanleyoho/revlimiter/releases/latest) and download `Revlimiter-<version>.dmg`, for example `Revlimiter-1.0.0.dmg` (macOS 14 or later, Apple silicon or Intel).
 2. Open the dmg and drag Revlimiter to **Applications**.
 3. Do the one-time steps in [First launch](#first-launch).
 
@@ -54,10 +54,10 @@ To check the download, put the `.sha256` file from the same release next to the 
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c Revlimiter.dmg.sha256
+shasum -a 256 -c Revlimiter-1.0.0.dmg.sha256
 ```
 
-It prints `Revlimiter.dmg: OK` when the file is intact. The release also has `Revlimiter.zip` and a `SHA256SUMS` file.
+It prints `Revlimiter-1.0.0.dmg: OK` when the file is intact. Replace `1.0.0` with the version you downloaded.
 
 ## First launch
 
@@ -135,7 +135,7 @@ It does not request Accessibility, Screen Recording or Full Disk Access. To repo
 
 ## Update & uninstall
 
-**Update:** download the new `Revlimiter.dmg`, quit Revlimiter, and replace the app in Applications. Updates are not automatic.
+**Update:** download the new `Revlimiter-<version>.dmg`, quit Revlimiter, and replace the app in Applications. Updates are not automatic.
 
 **Uninstall:**
 
@@ -177,7 +177,7 @@ scripts/bundle.sh
 open build/Revlimiter.app
 ```
 
-To build the release packages (`dist/Revlimiter.dmg`, `Revlimiter.zip` and checksums):
+To build the release package (`dist/Revlimiter-1.0.0.dmg` and its `.sha256` file):
 
 ```sh
 scripts/package.sh --version 1.0.0

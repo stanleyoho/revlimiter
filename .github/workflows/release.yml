@@ -28,12 +28,18 @@ jobs:
 
       # Strip the leading "v" in the shell (not via ${{ }} interpolation)
       # to avoid script injection from the ref name.
+      - name: Get version
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
       - name: Package
-        run: scripts/package.sh --version "${GITHUB_REF_NAME#v}"
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: scripts/package.sh --version "$VERSION"
 
       # Route A (Apple Developer ID) placeholder: when a paid account exists,
       # import the signing certificate, re-sign Revlimiter.app, and notarize +
-      # staple it here, before the DMG/ZIP are produced. Until then releases
+      # staple it here, before the DMG is produced. Until then releases
       # are unsigned and the release notes carry a not-notarized notice.
       # - name: Sign and notarize
       #   run: echo "not implemented"
@@ -49,8 +55,5 @@ jobs:
           body_path: ${{ runner.temp }}/notes.md
           fail_on_unmatched_files: true
           files: |
-            dist/Revlimiter.dmg
-            dist/Revlimiter.zip
-            dist/Revlimiter.dmg.sha256
-            dist/Revlimiter.zip.sha256
-            dist/SHA256SUMS
+            dist/Revlimiter-${{ steps.ver.outputs.version }}.dmg
+            dist/Revlimiter-${{ steps.ver.outputs.version }}.dmg.sha256
