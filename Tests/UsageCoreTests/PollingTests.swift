@@ -6,6 +6,18 @@ private func snap(_ at: Date = Date(timeIntervalSince1970: 1000)) -> ProviderSna
     ProviderSnapshot(provider: .claude, planBadge: nil, limits: [], fetchedAt: at, note: nil)
 }
 
+/// Polls `condition` until it is true or `timeout` elapses. Returns whether it became true.
+@MainActor
+private func waitUntil(timeout: Duration = .seconds(5), poll: Duration = .milliseconds(10),
+                       _ condition: () -> Bool) async throws -> Bool {
+    let deadline = ContinuousClock.now + timeout
+    while !condition() {
+        if ContinuousClock.now >= deadline { return false }
+        try await Task.sleep(for: poll)
+    }
+    return true
+}
+
 private final class PollFakeProvider: UsageProvider, @unchecked Sendable {
     let id: ProviderID = .claude
     private let lock = NSLock()
@@ -229,8 +241,11 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 0.02 })
         poller.start()
         poller.start()
-        try await Task.sleep(for: .milliseconds(400))
+        let reached = try await waitUntil {
+            (store.states[.claude]?.snapshot != nil) && ((store.states[.claude]?.consecutiveFailures ?? 0) >= 1)
+        }
         poller.stop()
+        #expect(reached)
         let state = try #require(store.states[.claude])
         #expect(state.snapshot != nil)
         #expect(state.consecutiveFailures >= 1)
@@ -245,8 +260,9 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let fake = PollScriptedProvider([.success(snap()), .failure(.network("x")), .failure(.rateLimited(retryAfter: 90))])
         let poller = ProviderPoller(providers: [fake], store: UsageStore(), intervalProvider: spy.record)
         poller.start()
-        try await Task.sleep(for: .milliseconds(400))
+        let reached = try await waitUntil { spy.calls.count >= 3 }
         poller.stop()
+        #expect(reached)
         let calls = spy.calls
         #expect(calls.count >= 3)
         #expect(calls.prefix(3).map { $0.0 } == [0, 1, 2])
@@ -259,8 +275,11 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let store = UsageStore()
         let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: spy.record)
         poller.start()
-        try await Task.sleep(for: .milliseconds(400))
+        let reached = try await waitUntil {
+            spy.calls.count >= 3 && (store.states[.claude]?.consecutiveFailures ?? 0) >= 3
+        }
         poller.stop()
+        #expect(reached)
         let calls = spy.calls
         #expect(calls.count >= 3)
         #expect(calls.allSatisfy { $0.0 == 0 && $0.1 == nil })
@@ -273,10 +292,11 @@ private final class PollIntervalSpy: @unchecked Sendable {
                                          .failure(.network("x"))])
         let poller = ProviderPoller(providers: [fake], store: UsageStore(), intervalProvider: spy.record)
         poller.start()
-        try await Task.sleep(for: .milliseconds(400))
+        let reached = try await waitUntil { spy.calls.count >= 4 }
         poller.stop()
+        #expect(reached)
         let calls = spy.calls
-        #expect(calls.count >= 5)
+        #expect(calls.count >= 4)
         // Failure count passed after each result: 0,0,0 for local errors, then 1 for the first network error.
         #expect(calls.prefix(4).map { $0.0 } == [0, 0, 0, 1])
     }
@@ -301,8 +321,9 @@ private final class PollIntervalSpy: @unchecked Sendable {
         let counter = PollResetProvider()
         let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _, _ in 600 })
         poller.start()
-        try await Task.sleep(for: .milliseconds(2500))
+        let reached = try await waitUntil { counter.callCount >= 2 }
         poller.stop()
+        #expect(reached)
         #expect(counter.callCount >= 2)
     }
 
