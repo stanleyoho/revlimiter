@@ -321,6 +321,29 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(envCalls.count == 1)
         #expect(envCalls[0].0 == "/bin/ps")
         #expect(envCalls[0].1 == ["-E", "-ww", "-o", "args=", "-p", "123"])
+        let lsofCalls = runner.calls.filter { $0.0.hasSuffix("lsof") }
+        #expect(lsofCalls.count == 1)
+        let lsofArgs = lsofCalls[0].1
+        #expect(lsofArgs.firstIndex(of: "-p").map { lsofArgs[$0 + 1] } == "123")
+    }
+
+    @Test func parseSkipsNonAntigravityTokenlessServer() {
+        let windsurf = "50 /Applications/Windsurf.app/Contents/Resources/app/extensions/windsurf/bin/language_server_macos_arm --api_server_url https://x"
+        #expect(AntigravityProcess.parse(psOutput: windsurf + "\n" + hubPsLine)?.pid == 123)
+        #expect(AntigravityProcess.parse(psOutput: windsurf) == nil)
+    }
+
+    @Test func parsePrefersHubAmongAntigravityTokenless() {
+        let plain = "10 /Applications/Antigravity.app/Contents/Resources/bin/language_server --standalone"
+        let beta = "20 /Applications/Antigravity Beta.app/Contents/Resources/bin/language_server --standalone --subclient_type=hub"
+        #expect(AntigravityProcess.parse(psOutput: plain + "\n" + hubPsLine)?.pid == 123)
+        #expect(AntigravityProcess.parse(psOutput: plain + "\n" + beta)?.pid == 20)
+        #expect(AntigravityProcess.parse(psOutput: plain + "\n" + "30 /Applications/Antigravity.app/x/language_server --a")?.pid == 10)
+    }
+
+    @Test func argvTokenBeatsTokenlessAntigravity() {
+        let windsurfToken = "5 /Applications/Windsurf.app/x/language_server_macos_arm --csrf_token wtok"
+        #expect(AntigravityProcess.parse(psOutput: hubPsLine + "\n" + windsurfToken)?.pid == 5)
     }
 
     @Test func hubWithoutEnvTokenIsNotRunning() async {

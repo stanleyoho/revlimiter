@@ -1,11 +1,16 @@
 import Foundation
 
 public enum AntigravityProcess {
-    /// Finds the language server line in `ps -axo pid=,args=` output. Prefers the first line carrying a
-    /// command-line CSRF token; otherwise returns the first token-less language_server line (hub mode keeps the
-    /// token in the process environment instead, see `envToken(psEnvOutput:)`).
+    /// Finds Antigravity's language server in `ps -x -U <uid> -o pid=,args=` output. Only executables named
+    /// `language_server` or `language_server_*` are considered. Selection rule:
+    /// 1. The first such line carrying an argv `--csrf_token` wins (older Antigravity versions).
+    /// 2. Otherwise (hub mode keeps the token in the process environment, see `envToken(psEnvOutput:)`) only
+    ///    token-less lines whose executable path has an `Antigravity*.app` bundle component are accepted, so
+    ///    other Codeium-based IDEs (Windsurf etc.) are never picked and their environment never read.
+    /// 3. Among accepted token-less lines, one with `--subclient_type hub` (or `=hub`) is preferred; else the first.
     public static func parse(psOutput: String) -> (pid: Int32, csrfToken: String?)? {
-        var tokenless: Int32?
+        var firstTokenless: Int32?
+        var hubTokenless: Int32?
         for line in psOutput.split(whereSeparator: \.isNewline) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard let space = trimmed.firstIndex(where: \.isWhitespace),
@@ -13,12 +18,24 @@ public enum AntigravityProcess {
             let args = trimmed[space...].trimmingCharacters(in: .whitespaces)
             // Executable path = everything before the first flag.
             let executable = args.range(of: " --").map { String(args[..<$0.lowerBound]) } ?? args
-            let name = executable.split(separator: "/").last.map(String.init) ?? executable
+            let components = executable.split(separator: "/").map(String.init)
+            let name = components.last ?? executable
             guard name == "language_server" || name.hasPrefix("language_server_") else { continue }
             if let token = csrfToken(in: args) { return (pid, token) }
-            if tokenless == nil { tokenless = pid }
+            guard components.contains(where: { $0.hasPrefix("Antigravity") && $0.hasSuffix(".app") }) else { continue }
+            if firstTokenless == nil { firstTokenless = pid }
+            if hubTokenless == nil, isHub(args) { hubTokenless = pid }
         }
-        return tokenless.map { ($0, nil) }
+        return (hubTokenless ?? firstTokenless).map { ($0, nil) }
+    }
+
+    private static func isHub(_ args: String) -> Bool {
+        let parts = args.split(whereSeparator: \.isWhitespace).map(String.init)
+        for (index, part) in parts.enumerated() {
+            if part == "--subclient_type=hub" { return true }
+            if part == "--subclient_type", index + 1 < parts.count, parts[index + 1] == "hub" { return true }
+        }
+        return false
     }
 
     /// Extracts the last `ANTIGRAVITY_SERVER_CSRF_TOKEN=` value from `ps -E -ww -o args= -p <pid>` output.
