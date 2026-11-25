@@ -180,7 +180,7 @@ open build/Revlimiter.app
 要建置發行封裝（`dist/Revlimiter.dmg`、`Revlimiter.zip` 與 checksum）：
 
 ```sh
-scripts/package.sh --version 0.1.0
+scripts/package.sh --version 1.0.0
 ```
 
 要重新產生 app 圖示：

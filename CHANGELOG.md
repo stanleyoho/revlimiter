@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2026-11-26
+## [1.0.0] - 2026-11-26
 
 ### Added
 
@@ -17,4 +17,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notifications when a limit crosses your warning or critical threshold.
 - Universal app (Apple silicon and Intel) for macOS 14 and later.
 
-[0.1.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v0.1.0
+[1.0.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.0

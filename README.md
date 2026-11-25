@@ -180,7 +180,7 @@ open build/Revlimiter.app
 To build the release packages (`dist/Revlimiter.dmg`, `Revlimiter.zip` and checksums):
 
 ```sh
-scripts/package.sh --version 0.1.0
+scripts/package.sh --version 1.0.0
 ```
 
 To regenerate the app icon:
