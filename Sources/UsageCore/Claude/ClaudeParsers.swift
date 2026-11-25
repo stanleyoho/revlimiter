@@ -49,17 +49,17 @@ public enum ClaudeUsageParser {
             var model: String?
             switch kind {
             case "session":
-                (id, label, group) = ("session", "5 小時", .session)
+                (id, label, group) = ("session", String(localized: "5-hour"), .session)
             case "weekly_all":
-                (id, label, group) = ("weekly_all", "每週・全部 model", .weekly)
+                (id, label, group) = ("weekly_all", String(localized: "Weekly · all models"), .weekly)
             case "weekly_scoped":
                 let name = ((item["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String
                 if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
-                    (id, label, group) = ("weekly_scoped:\(name)", "每週・\(name)", .weekly)
+                    (id, label, group) = ("weekly_scoped:\(name)", String(localized: "Weekly · \(name)"), .weekly)
                     model = name
                 } else {
-                    (id, label, group) = ("weekly_scoped", "每週・其他 model", .weekly)
-                    model = "其他 model"
+                    (id, label, group) = ("weekly_scoped", String(localized: "Weekly · other models"), .weekly)
+                    model = String(localized: "Other models")
                 }
             default:
                 (id, label, group) = (kind, kind, groupRaw.flatMap(LimitGroup.init(rawValue:)) ?? .other)

@@ -37,6 +37,7 @@ cp "$BIN" "$APP/Contents/MacOS/Revlimiter"
 mkdir -p "$APP/Contents/Resources"
 cp Resources/ProviderIcons/*.png "$APP/Contents/Resources/"
 cp Resources/Revlimiter.icns "$APP/Contents/Resources/"
+cp -R Resources/en.lproj Resources/zh-Hant.lproj "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 # The repo plist stays at 0.0.0; only the bundled copy gets the release version.

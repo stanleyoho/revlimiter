@@ -15,7 +15,7 @@ import Foundation
         #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(6 * 86400 + 3 * 3600)) == "6d 3h")
         #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(45 * 60)) == "45m")
         #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(30)) == "<1m")
-        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(-1)) == "已 reset")
+        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(-1)) == "Reset")
         #expect(ResetFormatter.short(from: now, to: nil) == "—")
     }
 

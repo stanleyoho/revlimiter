@@ -59,7 +59,7 @@ private func makeProvider(expiresIn: TimeInterval = 3600, status: Int = 200,
 @Suite struct ClaudeTests {
     @Test func mapsThreeKnownKinds() throws {
         let limits = try ClaudeUsageParser.parse(usageJSON)
-        #expect(limits.map(\.label) == ["5 小時", "每週・全部 model", "每週・Fable"])
+        #expect(limits.map(\.label) == ["5-hour", "Weekly · all models", "Weekly · Fable"])
         #expect(limits.map(\.percentUsed) == [8, 10, 0])
         #expect(limits.map(\.id) == ["session", "weekly_all", "weekly_scoped:Fable"])
         #expect(limits.map(\.group) == [.session, .weekly, .weekly])
@@ -73,15 +73,15 @@ private func makeProvider(expiresIn: TimeInterval = 3600, status: Int = 200,
     @Test func scopedWithoutNameIsOtherModel() throws {
         let data = Data(#"{"limits":[{"kind":"weekly_scoped","group":"weekly","percent":5,"resets_at":"2026-11-18T08:00:00Z","scope":null}]}"#.utf8)
         let limits = try ClaudeUsageParser.parse(data)
-        #expect(limits.map(\.model) == ["其他 model"])
-        #expect(limits.map(\.label) == ["每週・其他 model"])
+        #expect(limits.map(\.model) == ["Other models"])
+        #expect(limits.map(\.label) == ["Weekly · other models"])
     }
 
     @Test func scopedBlankNameIsOtherModel() throws {
         let data = Data(#"{"limits":[{"kind":"weekly_scoped","group":"weekly","percent":5,"resets_at":"2026-11-18T08:00:00Z","scope":{"model":{"display_name":"  "}}}]}"#.utf8)
         let limits = try ClaudeUsageParser.parse(data)
-        #expect(limits.map(\.model) == ["其他 model"])
-        #expect(limits.map(\.label) == ["每週・其他 model"])
+        #expect(limits.map(\.model) == ["Other models"])
+        #expect(limits.map(\.label) == ["Weekly · other models"])
         #expect(limits.map(\.id) == ["weekly_scoped"])
     }
 

@@ -7,7 +7,7 @@ import Foundation
 
     func snap(_ percent: Double, resetsAt: Date?, id: String = "five_hour") -> ProviderSnapshot {
         ProviderSnapshot(provider: .claude, planBadge: nil,
-                         limits: [UsageLimit(id: id, label: "5 小時", group: .session,
+                         limits: [UsageLimit(id: id, label: "5-hour", group: .session,
                                              percentUsed: percent, resetsAt: resetsAt)],
                          fetchedAt: now, note: nil)
     }
@@ -19,7 +19,7 @@ import Foundation
         #expect(first.count == 1)
         #expect(first.first?.threshold == 80)
         #expect(first.first?.percent == 92)
-        #expect(first.first?.limitLabel == "5 小時")
+        #expect(first.first?.limitLabel == "5-hour")
         #expect(first.first?.provider == .claude)
         #expect(first.first?.resetsAt == reset)
         #expect(t.alerts(for: snap(92, resetsAt: reset), thresholds: [80, 95], now: now).isEmpty)

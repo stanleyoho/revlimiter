@@ -30,12 +30,12 @@ struct PanelView: View {
                                  critical: model.settings.criticalThreshold)
             }
             HStack {
-                Text(latest.map { "更新於 \(Self.timeFormat.string(from: $0))" } ?? "尚未更新")
+                Text(latest.map { String(localized: "Updated \(Self.timeFormat.string(from: $0))") } ?? String(localized: "Not updated yet"))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless)
-                Button("結束") { NSApplication.shared.terminate(nil) }
+                Button("Quit") { NSApplication.shared.terminate(nil) }
             }
         }
         .padding(12)

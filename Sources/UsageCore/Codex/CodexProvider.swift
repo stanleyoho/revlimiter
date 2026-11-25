@@ -69,8 +69,8 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
         guard let logged = CodexLogParser.latest(sessionsDir: sessionsDir) else { throw failure }
         let time = timeText(logged.loggedAt)
         let note = failure == .authExpired
-            ? "登入過期：開一下 codex 就會恢復。目前是 codex log（\(time)）的資料"
-            : "來自 codex log（\(time)）"
+            ? String(localized: "Signed out: open codex once to fix. Showing data from the codex log (\(time))")
+            : String(localized: "from codex log (\(time))")
         return ProviderSnapshot(provider: .codex, planBadge: nil, limits: logged.limits,
                                 fetchedAt: now, note: note)
     }

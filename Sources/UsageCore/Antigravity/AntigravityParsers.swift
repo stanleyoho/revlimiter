@@ -1,8 +1,11 @@
 import Foundation
 
 public enum AntigravityProcess {
-    /// Finds the language server line in `ps -axo pid=,args=` output and extracts its pid and CSRF token.
-    public static func parse(psOutput: String) -> (pid: Int32, csrfToken: String)? {
+    /// Finds the language server line in `ps -axo pid=,args=` output. Prefers the first line carrying a
+    /// command-line CSRF token; otherwise returns the first token-less language_server line (hub mode keeps the
+    /// token in the process environment instead, see `envToken(psEnvOutput:)`).
+    public static func parse(psOutput: String) -> (pid: Int32, csrfToken: String?)? {
+        var tokenless: Int32?
         for line in psOutput.split(whereSeparator: \.isNewline) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard let space = trimmed.firstIndex(where: \.isWhitespace),
@@ -11,11 +14,22 @@ public enum AntigravityProcess {
             // Executable path = everything before the first flag.
             let executable = args.range(of: " --").map { String(args[..<$0.lowerBound]) } ?? args
             let name = executable.split(separator: "/").last.map(String.init) ?? executable
-            guard name == "language_server" || name.hasPrefix("language_server_"),
-                  let token = csrfToken(in: args) else { continue }
-            return (pid, token)
+            guard name == "language_server" || name.hasPrefix("language_server_") else { continue }
+            if let token = csrfToken(in: args) { return (pid, token) }
+            if tokenless == nil { tokenless = pid }
         }
-        return nil
+        return tokenless.map { ($0, nil) }
+    }
+
+    /// Extracts the last `ANTIGRAVITY_SERVER_CSRF_TOKEN=` value from `ps -E -ww -o args= -p <pid>` output.
+    public static func envToken(psEnvOutput: String) -> String? {
+        let key = "ANTIGRAVITY_SERVER_CSRF_TOKEN="
+        var found: String?
+        for part in psEnvOutput.split(whereSeparator: \.isWhitespace) where part.hasPrefix(key) {
+            let value = String(part.dropFirst(key.count))
+            found = value.isEmpty ? nil : value
+        }
+        return found
     }
 
     private static func csrfToken(in args: String) -> String? {
@@ -82,7 +96,7 @@ public enum AntigravityParser {
         let limits = groups.map { key, group -> UsageLimit in
             let isSession = (knownWindows[key] ?? (group.date.timeIntervalSince(now) <= 21600 ? .session : .weekly)) == .session
             return UsageLimit(id: key,
-                              label: "\(group.family)・\(isSession ? "5 小時" : "每週")",
+                              label: isSession ? String(localized: "\(group.family) · 5-hour") : String(localized: "\(group.family) · Weekly"),
                               group: isSession ? .session : .weekly,
                               percentUsed: group.used,
                               resetsAt: group.date)

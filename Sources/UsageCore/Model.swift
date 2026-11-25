@@ -7,7 +7,7 @@ public enum ProviderID: String, CaseIterable, Sendable, Codable {
         switch self {
         case .claude: "Claude Code"
         case .codex: "Codex"
-        case .antigravity: "Gemini（Antigravity）"
+        case .antigravity: String(localized: "Gemini (Antigravity)")
         }
     }
 }
@@ -20,7 +20,7 @@ public struct UsageLimit: Equatable, Sendable, Codable {
     public var group: LimitGroup
     public var percentUsed: Double
     public var resetsAt: Date?
-    /// Model name of a model-specific sub-limit (e.g. "Fable"; 「其他 model」 when the response names none), shown in the 「model 專屬」 section. nil = not a sub-limit; Antigravity's per-model rows stay nil on purpose.
+    /// Model name of a model-specific sub-limit (e.g. "Fable"; "Other models" when the response names none), shown in the "Model-specific" section. nil = not a sub-limit; Antigravity's per-model rows stay nil on purpose.
     public var model: String?
 
     public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?,

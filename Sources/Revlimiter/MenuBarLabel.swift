@@ -8,9 +8,15 @@ struct MenuBarLabel: View {
     var body: some View {
         let _ = model.store.displayTick  // redraw when a reset passes without new data
         let _ = model.appearanceTick  // re-render when the system appearance changes
-        let items = DisplayModel.menuBarItems(model.store.states, warn: model.settings.warnThreshold,
-                                              critical: model.settings.criticalThreshold, now: Date())
-        Image(nsImage: Self.makeImage(items))
+        let settings = model.settings
+        let hidden = settings.hiddenProviders
+        if DisplayModel.showsGlyph(showUsage: settings.showUsageInMenuBar, hidden: hidden) {
+            Image(nsImage: MenuBarGlyph.image(template: true))
+        } else {
+            let items = DisplayModel.menuBarItems(model.store.states, warn: settings.warnThreshold,
+                                                  critical: settings.criticalThreshold, now: Date(), hidden: hidden)
+            Image(nsImage: Self.makeImage(items))
+        }
     }
 
     private nonisolated static let dot: CGFloat = 7
@@ -81,17 +87,23 @@ struct MenuBarLabel: View {
             for s in segments {
                 if let cg = s.icon, let ctx = NSGraphicsContext.current?.cgContext {
                     ctx.saveGState()
-                    ctx.setAlpha(s.stale ? 0.4 : 1)
+                    ctx.setAlpha(s.stale ? 0.7 : 1)
                     ctx.draw(cg, in: NSRect(x: x, y: rect.midY - iconSize / 2, width: iconSize, height: iconSize))
                     ctx.restoreGState()
                     x += iconSize + leadGap
                 } else if let c = s.dotColor {
-                    NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: s.stale ? 0.4 : 1).setFill()
-                    NSBezierPath(ovalIn: NSRect(x: x, y: rect.midY - dot / 2, width: dot, height: dot)).fill()
+                    let dotRect = NSRect(x: x, y: rect.midY - dot / 2, width: dot, height: dot)
+                    NSColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: 1).setFill()
+                    NSBezierPath(ovalIn: dotRect).fill()
+                    // 1 pt contrast ring centred 0.75 pt outside the dot edge keeps dots readable on any bar tint.
+                    let ring = NSBezierPath(ovalIn: dotRect.insetBy(dx: -0.75, dy: -0.75))
+                    ring.lineWidth = 1
+                    NSColor.labelColor.setStroke()
+                    ring.stroke()
                     x += dot + leadGap
                 }
                 let color = s.textColor.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) }
-                    ?? (s.stale ? NSColor.secondaryLabelColor : NSColor.labelColor)
+                    ?? (s.stale ? NSColor.labelColor.withAlphaComponent(0.7) : NSColor.labelColor)
                 let str = NSAttributedString(string: s.text, attributes: [.font: font, .foregroundColor: color])
                 let size = str.size()
                 str.draw(at: NSPoint(x: x, y: rect.midY - size.height / 2))

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/panel.png" width="360" alt="Revlimiter floating pill with its detail panel open">
+  <img src="docs/images/panel-en.png" width="360" alt="Revlimiter floating pill with its detail panel open">
 </p>
 
 [Install](#install) · [First launch](#first-launch) · [Privacy](#privacy--security) · [Build](#build-from-source) · [FAQ](#faq)
@@ -32,7 +32,7 @@
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
 - Optional launch at login.
 - Universal app (Apple silicon and Intel), macOS 14 or later, no third-party dependencies.
-- The interface is in Traditional Chinese for now (see [FAQ](#faq)).
+- English and Traditional Chinese interface (follows your macOS language).
 
 ## Supported providers
 
@@ -100,6 +100,7 @@ In the panel, the gear opens **Settings**:
 - Warning and critical thresholds (notifications fire when a limit crosses them).
 - Launch at login.
 - Show or hide the floating pill, and reset its position to the top right.
+- **Menu bar:** **Show usage in menu bar**, plus one switch per service. A service you turn off is also hidden from the floating pill; its panel card and notifications stay. With usage off, or every service off, the menu bar shows the RL icon.
 
 Sign in to each tool first (Claude Code, Codex CLI, Antigravity); Revlimiter only reads what those tools already store.
 
@@ -119,11 +120,12 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
 - The current user's process list, to find the Antigravity server.
+- The environment of the Antigravity language server process (only that one process), to get its local CSRF token when Antigravity runs in hub mode.
 
 **What it writes:**
 
 - `~/Library/Application Support/Revlimiter/snapshots.json`: usage numbers, labels, reset times and timestamps.
-- Its own UserDefaults: thresholds, pill position and alert state.
+- Its own UserDefaults: thresholds, pill position, menu bar visibility and alert state.
 
 It also posts local notifications.
 
@@ -150,8 +152,8 @@ Do not delete the `Claude Code-credentials` keychain item. It belongs to Claude 
 
 ## FAQ
 
-**Why is the interface in Traditional Chinese?**
-That is the only language so far. The README is available in English and Traditional Chinese.
+**Which language does the interface use?**
+Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.
 
 **macOS says Revlimiter is "damaged" or "can't be opened".**
 That is the quarantine flag on an unnotarized app, not a corrupted download. See [First launch](#first-launch).

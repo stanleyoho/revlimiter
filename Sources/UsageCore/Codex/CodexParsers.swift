@@ -18,9 +18,9 @@ public struct CodexAuth: Sendable {
 enum CodexWindow {
     static func describe(seconds: Int) -> (label: String, group: LimitGroup) {
         switch seconds {
-        case 18000: ("5 小時", .session)
-        case 604800: ("每週", .weekly)
-        default: ("\(Int((Double(seconds) / 3600).rounded()))h 視窗", .other)
+        case 18000: (String(localized: "5-hour"), .session)
+        case 604800: (String(localized: "Weekly"), .weekly)
+        default: (String(localized: "\(Int((Double(seconds) / 3600).rounded()))h window"), .other)
         }
     }
 

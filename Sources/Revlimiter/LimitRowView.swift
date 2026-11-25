@@ -16,7 +16,7 @@ struct LimitRowView: View {
                 Text(title ?? limit.label).font(.caption)
                 Spacer()
                 Text(countdown).font(.caption2).foregroundStyle(.secondary)
-                Text("\(Int(percent.rounded()))%")
+                Text(verbatim: "\(Int(percent.rounded()))%")
                     .font(.caption.monospacedDigit())
                     .frame(width: 38, alignment: .trailing)
             }
@@ -33,7 +33,7 @@ struct LimitRowView: View {
     }
 
     private var countdown: String {
-        if let resetsAt = limit.resetsAt, resetsAt <= now { return "已 reset，等待更新" }
+        if let resetsAt = limit.resetsAt, resetsAt <= now { return String(localized: "Reset, waiting for update") }
         return ResetFormatter.short(from: now, to: limit.resetsAt)
     }
 }

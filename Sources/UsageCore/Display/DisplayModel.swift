@@ -32,9 +32,9 @@ public struct PillItem: Equatable, Sendable {
 public enum DisplayModel {
     /// Rate-limit status line; minutes are rounded up, minimum 1.
     public static func rateLimitMessage(nextAttemptAt: Date?, now: Date) -> String {
-        guard let nextAttemptAt else { return "暫時讀不到，稍後重試" }
+        guard let nextAttemptAt else { return String(localized: "Can't read right now; retrying soon") }
         let minutes = max(1, Int((nextAttemptAt.timeIntervalSince(now) / 60).rounded(.up)))
-        return "限流中，約 \(minutes) 分鐘後重試"
+        return String(localized: "Rate limited; retrying in about \(minutes) min")
     }
 
     /// Splits limits into general and model-scoped, keeping the original order in both.
@@ -49,9 +49,11 @@ public enum DisplayModel {
     }
 
     public static func menuBarItems(_ states: [ProviderID: ProviderState], warn: Double,
-                                    critical: Double, now: Date) -> [MenuBarItem] {
+                                    critical: Double, now: Date,
+                                    hidden: Set<ProviderID> = []) -> [MenuBarItem] {
         ProviderID.allCases.compactMap { provider in
-            guard let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
+            guard !hidden.contains(provider),
+                  let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
             let text = s.shown.map { String(Int($0.rounded())) }.joined(separator: "/")
             return MenuBarItem(provider: provider, text: text, severity: s.severity, isStale: s.isStale)
         }
@@ -59,12 +61,24 @@ public enum DisplayModel {
 
     /// Same providers, severity and staleness as `menuBarItems`, but the text is the highest percent only.
     public static func pillItems(_ states: [ProviderID: ProviderState], warn: Double,
-                                 critical: Double, now: Date) -> [PillItem] {
+                                 critical: Double, now: Date,
+                                 hidden: Set<ProviderID> = []) -> [PillItem] {
         ProviderID.allCases.compactMap { provider in
-            guard let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
+            guard !hidden.contains(provider),
+                  let s = summary(provider, states, warn: warn, critical: critical, now: now) else { return nil }
             return PillItem(provider: provider, text: "\(Int(s.highest.rounded()))%",
                             severity: s.severity, isStale: s.isStale)
         }
+    }
+
+    /// The menu bar shows the RL glyph instead of usage when usage is off or every provider is hidden.
+    public static func showsGlyph(showUsage: Bool, hidden: Set<ProviderID>) -> Bool {
+        !showUsage || allHidden(hidden)
+    }
+
+    /// True when every provider is hidden.
+    public static func allHidden(_ hidden: Set<ProviderID>) -> Bool {
+        Set(ProviderID.allCases).isSubset(of: hidden)
     }
 
     private static func summary(_ provider: ProviderID, _ states: [ProviderID: ProviderState], warn: Double,

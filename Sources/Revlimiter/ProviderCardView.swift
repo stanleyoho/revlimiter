@@ -32,7 +32,7 @@ struct ProviderCardView: View {
                 }
                 Spacer()
                 if let top {
-                    Text("↻ \(resetText(top))").font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: "↻ \(resetText(top))").font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let snapshot {
@@ -42,7 +42,7 @@ struct ProviderCardView: View {
                 }
                 if !split.modelScoped.isEmpty {
                     HStack {
-                        Text("model 專屬").font(.caption2).foregroundStyle(.secondary)
+                        Text("Model-specific").font(.caption2).foregroundStyle(.secondary)
                         VStack { Divider() }
                     }
                     ForEach(split.modelScoped, id: \.id) { limit in
@@ -59,7 +59,7 @@ struct ProviderCardView: View {
     }
 
     private func resetText(_ limit: UsageLimit) -> String {
-        if let resetsAt = limit.resetsAt, resetsAt <= now { return "已 reset" }
+        if let resetsAt = limit.resetsAt, resetsAt <= now { return String(localized: "Reset") }
         return ResetFormatter.short(from: now, to: limit.resetsAt)
     }
 
@@ -67,15 +67,15 @@ struct ProviderCardView: View {
         var lines: [String] = []
         switch state?.lastError {
         case .authExpired:
-            lines.append(provider == .codex ? "登入過期：開一下 codex 就會恢復" : "登入過期：開一下 claude 就會恢復")
-        case .notRunning: lines.append("開啟 Antigravity 才能讀取")
-        case .formatChanged: lines.append("資料格式變了，需要更新工具")
+            lines.append(provider == .codex ? String(localized: "Signed out: open codex once to fix") : String(localized: "Signed out: open claude once to fix"))
+        case .notRunning: lines.append(String(localized: "Open Antigravity to read usage"))
+        case .formatChanged: lines.append(String(localized: "Data format changed; update Revlimiter"))
         case .rateLimited: lines.append(DisplayModel.rateLimitMessage(nextAttemptAt: state?.nextAttemptAt, now: now))
-        case .http, .network: lines.append("暫時讀不到，稍後重試")
+        case .http, .network: lines.append(String(localized: "Can't read right now; retrying soon"))
         case nil: break
         }
         if let state, state.isStale(now: now), let last = state.lastSuccess {
-            lines.append("資料 \(Int(now.timeIntervalSince(last)) / 60) 分鐘前")
+            lines.append(String(localized: "Data from \(Int(now.timeIntervalSince(last)) / 60) min ago"))
         }
         if let note = state?.snapshot?.note { lines.append(note) }
         return lines

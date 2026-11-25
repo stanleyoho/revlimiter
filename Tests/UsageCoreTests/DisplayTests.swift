@@ -16,11 +16,11 @@ import Foundation
     }
 
     @Test func rateLimitMessage() {
-        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(61), now: now) == "限流中，約 2 分鐘後重試")
-        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(60), now: now) == "限流中，約 1 分鐘後重試")
-        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(5), now: now) == "限流中，約 1 分鐘後重試")
-        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(-10), now: now) == "限流中，約 1 分鐘後重試")
-        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: nil, now: now) == "暫時讀不到，稍後重試")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(61), now: now) == "Rate limited; retrying in about 2 min")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(60), now: now) == "Rate limited; retrying in about 1 min")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(5), now: now) == "Rate limited; retrying in about 1 min")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(-10), now: now) == "Rate limited; retrying in about 1 min")
+        #expect(DisplayModel.rateLimitMessage(nextAttemptAt: nil, now: now) == "Can't read right now; retrying soon")
     }
 
     @Test func claudePair() {
@@ -158,10 +158,37 @@ import Foundation
         let s = limit("session", .session, 8)
         let w = limit("weekly_all", .weekly, 10)
         var f = limit("weekly_scoped:Fable", .weekly, 12); f.model = "Fable"
-        var o = limit("weekly_scoped", .weekly, 3); o.model = "其他 model"
+        var o = limit("weekly_scoped", .weekly, 3); o.model = "Other models"
         let split = DisplayModel.splitByModel([s, f, w, o])
         #expect(split.general.map(\.id) == ["session", "weekly_all"])
         #expect(split.modelScoped.map(\.id) == ["weekly_scoped:Fable", "weekly_scoped"])
         #expect(DisplayModel.splitByModel([s, w]).modelScoped.isEmpty)
+    }
+
+    @Test func hiddenProviderSkippedInMenuBar() {
+        let states = [
+            ProviderID.claude: state(.claude, [limit("s", .session, 5)]),
+            .antigravity: state(.antigravity, [limit("s", .session, 7)]),
+        ]
+        let items = DisplayModel.menuBarItems(states, warn: 80, critical: 95, now: now, hidden: [.antigravity])
+        #expect(items.map(\.provider) == [.claude])
+    }
+
+    @Test func hiddenProviderSkippedInPill() {
+        let states = [
+            ProviderID.claude: state(.claude, [limit("s", .session, 5)]),
+            .antigravity: state(.antigravity, [limit("s", .session, 7)]),
+        ]
+        let items = DisplayModel.pillItems(states, warn: 80, critical: 95, now: now, hidden: [.antigravity])
+        #expect(items.map(\.provider) == [.claude])
+    }
+
+    @Test func glyphRule() {
+        #expect(DisplayModel.showsGlyph(showUsage: false, hidden: []))
+        #expect(!DisplayModel.showsGlyph(showUsage: true, hidden: []))
+        #expect(!DisplayModel.showsGlyph(showUsage: true, hidden: [.claude, .codex]))
+        #expect(DisplayModel.showsGlyph(showUsage: true, hidden: Set(ProviderID.allCases)))
+        #expect(DisplayModel.allHidden(Set(ProviderID.allCases)))
+        #expect(!DisplayModel.allHidden([.claude, .codex]))
     }
 }

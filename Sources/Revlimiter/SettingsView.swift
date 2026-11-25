@@ -1,4 +1,5 @@
 import SwiftUI
+import UsageCore
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings
@@ -7,24 +8,34 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("設定").font(.headline)
+                Text("Settings").font(.headline)
                 Spacer()
-                Button("完成", action: close)
+                Button("Done", action: close)
             }
             Stepper(value: $settings.warnThreshold, in: settings.warnRange, step: AppSettings.step) {
-                Text("警告門檻 \(Int(settings.warnThreshold))%")
+                Text("Warning at \(Int(settings.warnThreshold))%")
             }
             Stepper(value: $settings.criticalThreshold, in: settings.criticalRange, step: AppSettings.step) {
-                Text("危險門檻 \(Int(settings.criticalThreshold))%")
+                Text("Critical at \(Int(settings.criticalThreshold))%")
             }
-            Toggle("開機時啟動", isOn: Binding(get: { settings.launchAtLogin },
+            Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin },
                                                set: { settings.setLaunchAtLogin($0) }))
             if let error = settings.launchError {
                 Text(error).font(.caption).foregroundStyle(Color(hex: 0xE5484D))
             }
-            Toggle("顯示懸浮數字條", isOn: $settings.showFloatingPill)
-            Text("關掉後，app 開著時再打開一次就會再出現").font(.caption).foregroundStyle(.secondary)
-            Button("回到右上角") { settings.resetPillPosition() }
+            Toggle("Show floating pill", isOn: $settings.showFloatingPill)
+            Text("If you turn it off, it comes back the next time you open the app").font(.caption).foregroundStyle(.secondary)
+            Button("Move to top right") { settings.resetPillPosition() }
+            Divider()
+            Text("Menu bar").font(.subheadline.bold())
+            Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
+            ForEach(ProviderID.allCases, id: \.self) { provider in
+                Toggle(isOn: Binding(get: { !settings.hiddenProviders.contains(provider) },
+                                     set: { settings.setVisible(provider, $0) })) {
+                    Text(verbatim: provider.displayName)
+                }
+            }
+            Text("Turned-off services are also hidden from the floating pill").font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
         .onAppear { settings.refreshLaunchStatus() }

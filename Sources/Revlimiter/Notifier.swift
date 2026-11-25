@@ -23,11 +23,11 @@ final class Notifier {
     }
 
     static func title(for alert: ThresholdAlert) -> String {
-        "\(alert.provider.displayName)・\(alert.limitLabel) 已用 \(Int(alert.percent.rounded()))%"
+        String(localized: "\(alert.provider.displayName) · \(alert.limitLabel) at \(Int(alert.percent.rounded()))%")
     }
 
     static func body(for alert: ThresholdAlert, now: Date) -> String {
         guard let resetsAt = alert.resetsAt else { return "" }
-        return "\(ResetFormatter.short(from: now, to: resetsAt)) 後 reset"
+        return String(localized: "resets in \(ResetFormatter.short(from: now, to: resetsAt))")
     }
 }

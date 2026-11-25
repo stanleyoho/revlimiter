@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import Observation
 import ServiceManagement
+import UsageCore
 
 @MainActor @Observable
 final class AppSettings {
@@ -18,6 +19,13 @@ final class AppSettings {
     }
     var showFloatingPill: Bool {
         didSet { defaults.set(showFloatingPill, forKey: "showFloatingPill") }
+    }
+    var showUsageInMenuBar: Bool {
+        didSet { defaults.set(showUsageInMenuBar, forKey: "showUsageInMenuBar") }
+    }
+    /// Providers removed from the menu bar and the floating pill (panel cards and notifications unaffected).
+    var hiddenProviders: Set<ProviderID> {
+        didSet { defaults.set(hiddenProviders.map(\.rawValue).sorted(), forKey: "hiddenProviders") }
     }
     /// Saved top-right point of the floating pill; nil means the default position.
     var pillTopRight: CGPoint? {
@@ -42,6 +50,8 @@ final class AppSettings {
         warnThreshold = min(max(warn, Self.range.lowerBound), c - Self.step)
         criticalThreshold = c
         showFloatingPill = defaults.object(forKey: "showFloatingPill") as? Bool ?? true
+        showUsageInMenuBar = defaults.object(forKey: "showUsageInMenuBar") as? Bool ?? true
+        hiddenProviders = Set((defaults.stringArray(forKey: "hiddenProviders") ?? []).compactMap(ProviderID.init(rawValue:)))
         if let x = defaults.object(forKey: "pillTopRightX") as? Double,
            let y = defaults.object(forKey: "pillTopRightY") as? Double {
             pillTopRight = CGPoint(x: x, y: y)
@@ -55,6 +65,10 @@ final class AppSettings {
     var warnRange: ClosedRange<Double> { Self.range.lowerBound...(criticalThreshold - Self.step) }
     var criticalRange: ClosedRange<Double> { (warnThreshold + Self.step)...Self.range.upperBound }
 
+    func setVisible(_ provider: ProviderID, _ visible: Bool) {
+        if visible { hiddenProviders.remove(provider) } else { hiddenProviders.insert(provider) }
+    }
+
     func resetPillPosition() { pillTopRight = nil }
 
     func refreshLaunchStatus() {
@@ -66,7 +80,7 @@ final class AppSettings {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             launchError = nil
         } catch {
-            launchError = "無法設定開機啟動：\(error.localizedDescription)"
+            launchError = String(localized: "Couldn't set launch at login: \(error.localizedDescription)")
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

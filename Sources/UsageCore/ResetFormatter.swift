@@ -4,7 +4,7 @@ public enum ResetFormatter {
     public static func short(from now: Date, to reset: Date?) -> String {
         guard let reset else { return "—" }
         let seconds = reset.timeIntervalSince(now)
-        if seconds < 0 { return "已 reset" }
+        if seconds < 0 { return String(localized: "Reset") }
         let minutes = Int(seconds) / 60
         if minutes < 1 { return "<1m" }
         let days = minutes / 1440

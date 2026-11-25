@@ -18,8 +18,9 @@ private final class AntigravityFakeHTTP: HTTPClient, @unchecked Sendable {
 private struct AntigravityFakeRunner: CommandRunner {
     var ps: Result<String, CommandError> = .success("")
     var lsof: Result<String, CommandError> = .success("")
+    var env: Result<String, CommandError> = .success("")
     func run(_ executable: String, _ arguments: [String]) throws -> Data {
-        let result = executable.hasSuffix("ps") ? ps : lsof
+        let result = executable.hasSuffix("ps") ? (arguments.contains("-E") ? env : ps) : lsof
         return Data(try result.get().utf8)
     }
 }
@@ -28,9 +29,12 @@ private final class AntigravityRecordingRunner: CommandRunner, @unchecked Sendab
     private let lock = NSLock()
     private var _calls: [(String, [String])] = []
     var calls: [(String, [String])] { lock.withLock { _calls } }
+    var list = psLine
+    var env = ""
     func run(_ executable: String, _ arguments: [String]) throws -> Data {
         lock.withLock { _calls.append((executable, arguments)) }
-        return Data((executable.hasSuffix("ps") ? psLine : lsofLines([100])).utf8)
+        if executable.hasSuffix("ps") { return Data((arguments.contains("-E") ? env : list).utf8) }
+        return Data(lsofLines([100]).utf8)
     }
 }
 
@@ -55,6 +59,8 @@ private func body(models: [String], tier: String? = "Google AI Pro") -> Data {
 
 private let psLine = "85713 /Applications/Antigravity.app/Contents/Resources/app/extensions/antigravity/bin/language_server --standalone --https_server_port 0 --csrf_token abc --app_data_dir antigravity --host_bridge_url=http://127.0.0.1:58971"
 
+private let hubPsLine = "123 /Applications/Antigravity.app/Contents/Resources/bin/language_server --standalone --subclient_type hub --read_host_bridge_token_from_stdin"
+
 private func lsofLines(_ ports: [Int]) -> String {
     "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" + ports.map {
         "language_ 85713 user   12u  IPv4 0x1      0t0  TCP 127.0.0.1:\($0) (LISTEN)"
@@ -73,7 +79,7 @@ private func lsofLines(_ ports: [Int]) -> String {
             model("No Id (High)", fraction: 0.4, reset: reset, modelId: nil),
         ])
         let labels = try AntigravityParser.parse(data, now: now).limits.map(\.label)
-        #expect(labels == ["Gemini 4 Neon・5 小時", "Renamed・5 小時"])
+        #expect(labels == ["Gemini 4 Neon · 5-hour", "Renamed · 5-hour"])
     }
 
     @Test func onlyNonGeminiIsEmptyNotError() throws {
@@ -89,7 +95,7 @@ private func lsofLines(_ ports: [Int]) -> String {
     }
 
     @Test func antigravityCardTitle() {
-        #expect(ProviderID.antigravity.displayName == "Gemini（Antigravity）")
+        #expect(ProviderID.antigravity.displayName == "Gemini (Antigravity)")
     }
 
     @Test func psParsesBothFlagForms() {
@@ -121,7 +127,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         let result = try AntigravityParser.parse(data, now: now)
         #expect(result.limits.count == 1)
         let limit = result.limits[0]
-        #expect(limit.label == "Claude Opus 5.5・5 小時")
+        #expect(limit.label == "Claude Opus 5.5 · 5-hour")
         #expect(limit.group == .session)
         #expect(abs(limit.percentUsed - 30) < 0.0001)
         #expect(limit.id == "Claude Opus 5.5|\(reset)")
@@ -132,7 +138,7 @@ private func lsofLines(_ ports: [Int]) -> String {
     @Test func weeklyWindow() throws {
         let data = body(models: [model("Gemini 4 Pro (High)", fraction: 0.5, reset: iso(7 * 86400))])
         let limit = try AntigravityParser.parse(data, now: now).limits[0]
-        #expect(limit.label == "Gemini 4 Pro・每週")
+        #expect(limit.label == "Gemini 4 Pro · Weekly")
         #expect(limit.group == .weekly)
     }
 
@@ -145,7 +151,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         let data = body(models: [model("Gemini 4 Carbon", fraction: nil, reset: nil),
                                  model("Other (High)", fraction: 0.5, reset: iso(100))])
         let limits = try AntigravityParser.parse(data, now: now).limits
-        #expect(limits.map(\.label) == ["Other・5 小時"])
+        #expect(limits.map(\.label) == ["Other · 5-hour"])
     }
 
     @Test func allResetTimesUnparseableIsFormatChanged() {
@@ -248,9 +254,9 @@ private func lsofLines(_ ports: [Int]) -> String {
             try AntigravityParser.parse(body(models: [model("A (High)", fraction: 0.5, reset: iso(offset))]), now: now).limits[0]
         }
         #expect(try limit(21600).group == .session)
-        #expect(try limit(21600).label == "A・5 小時")
+        #expect(try limit(21600).label == "A · 5-hour")
         #expect(try limit(21601).group == .weekly)
-        #expect(try limit(20 * 3600).label == "A・每週")
+        #expect(try limit(20 * 3600).label == "A · Weekly")
     }
 
     @Test func rememberedWeeklyStaysWeekly() async throws {
@@ -263,7 +269,7 @@ private func lsofLines(_ ports: [Int]) -> String {
         #expect(try await provider.fetch(now: now).limits[0].group == .weekly)
         let later = try await provider.fetch(now: now.addingTimeInterval(7 * 86400 - 7200))
         #expect(later.limits[0].group == .weekly)
-        #expect(later.limits[0].label == "A・每週")
+        #expect(later.limits[0].label == "A · Weekly")
     }
 
     @Test func forgetsAbsentIds() async throws {
@@ -279,5 +285,69 @@ private func lsofLines(_ ports: [Int]) -> String {
         http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: reset)]))
         let again = try await provider.fetch(now: now.addingTimeInterval(7 * 86400 - 7200))
         #expect(again.limits[0].group == .session)
+    }
+
+    @Test func envTokenParsing() {
+        #expect(AntigravityProcess.envToken(psEnvOutput: "/x/language_server --hub FOO=1 ANTIGRAVITY_SERVER_CSRF_TOKEN=tok1 BAR=2") == "tok1")
+        #expect(AntigravityProcess.envToken(psEnvOutput: "ANTIGRAVITY_SERVER_CSRF_TOKEN=a x ANTIGRAVITY_SERVER_CSRF_TOKEN=b") == "b")
+        #expect(AntigravityProcess.envToken(psEnvOutput: "ANTIGRAVITY_SERVER_CSRF_TOKEN= FOO=1") == nil)
+        #expect(AntigravityProcess.envToken(psEnvOutput: "FOO=1 BAR=2") == nil)
+        #expect(AntigravityProcess.envToken(psEnvOutput: "XANTIGRAVITY_SERVER_CSRF_TOKEN=a") == nil)
+        #expect(AntigravityProcess.envToken(psEnvOutput: "x ANTIGRAVITY_SERVER_CSRF_TOKEN=argv ANTIGRAVITY_SERVER_CSRF_TOKEN=") == nil)
+        #expect(AntigravityProcess.envToken(psEnvOutput: "x HOME=/y ANTIGRAVITY_SERVER_CSRF_TOKEN=ab==") == "ab==")
+    }
+
+    @Test func parseHubLineHasNilToken() {
+        let result = AntigravityProcess.parse(psOutput: hubPsLine)
+        #expect(result?.pid == 123)
+        #expect(result?.csrfToken == nil)
+    }
+
+    @Test func parsePrefersLineWithArgvToken() {
+        let result = AntigravityProcess.parse(psOutput: hubPsLine + "\n" + psLine)
+        #expect(result?.pid == 85713)
+        #expect(result?.csrfToken == "abc")
+    }
+
+    @Test func hubFetchUsesEnvToken() async throws {
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let runner = AntigravityRecordingRunner()
+        runner.list = hubPsLine
+        runner.env = hubPsLine + " HOME=/x ANTIGRAVITY_SERVER_CSRF_TOKEN=envtok"
+        _ = try await AntigravityProvider(runner: runner, http: http).fetch(now: now)
+        #expect(http.requests[0].value(forHTTPHeaderField: "X-Codeium-Csrf-Token") == "envtok")
+        let envCalls = runner.calls.filter { $0.1.contains("-E") }
+        #expect(envCalls.count == 1)
+        #expect(envCalls[0].0 == "/bin/ps")
+        #expect(envCalls[0].1 == ["-E", "-ww", "-o", "args=", "-p", "123"])
+    }
+
+    @Test func hubWithoutEnvTokenIsNotRunning() async {
+        let runner = AntigravityFakeRunner(ps: .success(hubPsLine), lsof: .success(lsofLines([100])),
+                                           env: .success("123 language_server HOME=/x"))
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let provider = AntigravityProvider(runner: runner, http: http)
+        await #expect(throws: ProviderError.notRunning) { try await provider.fetch(now: now) }
+        #expect(http.requests.isEmpty)
+    }
+
+    @Test func hubEnvPsFailureIsNotRunning() async {
+        let runner = AntigravityFakeRunner(ps: .success(hubPsLine), lsof: .success(lsofLines([100])),
+                                           env: .failure(.exit(1)))
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let provider = AntigravityProvider(runner: runner, http: http)
+        await #expect(throws: ProviderError.notRunning) { try await provider.fetch(now: now) }
+        #expect(http.requests.isEmpty)
+    }
+
+    @Test func argvTokenSkipsEnvPs() async throws {
+        let http = AntigravityFakeHTTP()
+        http.responses[100] = (200, body(models: [model("A (High)", fraction: 0.5, reset: iso(100))]))
+        let runner = AntigravityRecordingRunner()
+        _ = try await AntigravityProvider(runner: runner, http: http).fetch(now: now)
+        #expect(!runner.calls.contains { $0.1.contains("-E") })
     }
 }

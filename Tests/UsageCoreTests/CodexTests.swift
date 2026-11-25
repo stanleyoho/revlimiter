@@ -66,7 +66,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
     @Test func parsesWeeklyPrimary() throws {
         let r = try CodexUsageParser.parse(weeklyOnly)
         #expect(r.planBadge == "PRO LITE")
-        #expect(r.limits == [UsageLimit(id: "primary", label: "每週", group: .weekly, percentUsed: 30,
+        #expect(r.limits == [UsageLimit(id: "primary", label: "Weekly", group: .weekly, percentUsed: 30,
                                         resetsAt: Date(timeIntervalSince1970: 1794985208))])
     }
 
@@ -74,7 +74,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         let r = try CodexUsageParser.parse(fiveHourSecondaryJSON)
         #expect(r.planBadge == "PLUS")
         #expect(r.limits.map(\.id) == ["primary", "secondary"])
-        #expect(r.limits[1].label == "5 小時")
+        #expect(r.limits[1].label == "5-hour")
         #expect(r.limits[1].group == .session)
         #expect(r.limits[1].percentUsed == 12.5)
     }
@@ -83,7 +83,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         let data = Data(#"{"plan_type":"team_plus","rate_limit":{"primary_window":{"used_percent":1,"limit_window_seconds":86400,"reset_at":1}}}"#.utf8)
         let r = try CodexUsageParser.parse(data)
         #expect(r.planBadge == "TEAM PLUS")
-        #expect(r.limits[0].label == "24h 視窗")
+        #expect(r.limits[0].label == "24h window")
         #expect(r.limits[0].group == .other)
     }
 
@@ -103,7 +103,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         let found = try #require(CodexLogParser.latest(sessionsDir: dir))
         #expect(found.limits.count == 1)
         #expect(found.limits[0].percentUsed == 42)
-        #expect(found.limits[0].label == "每週")
+        #expect(found.limits[0].label == "Weekly")
         #expect(found.limits[0].resetsAt == Date(timeIntervalSince1970: 1794985208))
         #expect(found.loggedAt == DateParsing.iso8601("2026-11-17T02:30:00.500Z"))
     }
@@ -124,7 +124,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
                   to: sessions.appendingPathComponent("s.jsonl"), modified: now)
         let (provider, _) = try makeProvider(status: 500, sessions: sessions)
         let snap = try await provider.fetch(now: now)
-        #expect(snap.note == "來自 codex log（02:30）")
+        #expect(snap.note == "from codex log (02:30)")
         #expect(snap.planBadge == nil)
         #expect(snap.limits[0].percentUsed == 42)
     }
@@ -135,7 +135,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
                   to: sessions.appendingPathComponent("s.jsonl"), modified: now)
         let (provider, _) = try makeProvider(status: 401, sessions: sessions)
         let snap = try await provider.fetch(now: now)
-        #expect(snap.note?.hasPrefix("登入過期") == true)
+        #expect(snap.note?.hasPrefix("Signed out") == true)
         #expect(snap.note?.contains("02:30") == true)
     }
 
@@ -225,7 +225,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         #expect(http.requests.count == 1)
         let snap = try await provider.fetch(now: now.addingTimeInterval(60))
         #expect(http.requests.count == 1)
-        #expect(snap.note?.hasPrefix("來自 codex log") == true)
+        #expect(snap.note?.hasPrefix("from codex log") == true)
         _ = try await provider.fetch(now: now.addingTimeInterval(301))
         #expect(http.requests.count == 2)
     }
