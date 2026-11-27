@@ -43,7 +43,7 @@ fi
 
 # An official release must not ship an undated ("Unreleased") changelog.
 if [ "$IS_RC" -eq 0 ]; then
-    HEADING="$(grep -m1 -F "## [$VERSION]" CHANGELOG.md || true)"
+    HEADING="$(awk -v ver="$VERSION" 'index($0, "## [" ver "]") == 1 { print; exit }' CHANGELOG.md)"
     DATED='^## \[[^]]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$'
     if ! [[ "$HEADING" =~ $DATED ]]; then
         echo "error: CHANGELOG heading for version $VERSION has no YYYY-MM-DD date (found '$HEADING'); set the release date before tagging v$VERSION" >&2
