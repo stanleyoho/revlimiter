@@ -30,6 +30,7 @@
 - Menu bar item with a coloured dot per provider followed by its 5-hour and weekly percentages (for example `6/45`); click it for the detail panel.
 - Floating pill you can drag anywhere on screen; click it to open or close the same panel.
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
+- Optional **Insights** window with usage history and habits (tokens over 30 days, streaks, a 26-week heatmap, tool success rate, busiest hours) for Claude Code, Codex and Gemini (Antigravity). Off by default; it reads your local agent logs only after you turn it on.
 - Optional launch at login.
 - Universal app (Apple silicon and Intel), macOS 14 or later, no third-party dependencies.
 - English and Traditional Chinese interface (follows your macOS language).
@@ -100,9 +101,12 @@ Revlimiter has no Dock icon. It lives in two places:
 In the panel, the gear opens **Settings**:
 
 - Warning and critical thresholds (notifications fire when a limit crosses them).
+- **Turn on Insights:** the switch for the Insights window (off by default).
 - Launch at login.
 - Show or hide the floating pill, and reset its position to the top right.
 - **Menu bar:** **Show usage in menu bar**, plus one switch per service. A service you turn off is also hidden from the floating pill; its panel card and notifications stay. With usage off, or every service off, the menu bar shows the RL icon.
+
+The panel's chart button opens **Insights**, a separate window with a switcher for Claude Code, Codex and Gemini (Antigravity) and four tabs: **Usage**, **Calendar**, **Insights** and **Fun stats**. It is off until you press **Enable** in the window or turn on **Turn on Insights** in Settings. It scans the logs when it opens and every 5 minutes while it stays open. Gemini only records when and where you used it, so token and tool numbers show "Not provided". Turning the switch off in Settings returns the window to the opt-in screen.
 
 Sign in to each tool first (Claude Code, Codex CLI, Antigravity); Revlimiter only reads what those tools already store.
 
@@ -121,6 +125,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 - The `Claude Code-credentials` keychain item, through `/usr/bin/security`. macOS may ask once.
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
+- Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
 - The current user's process list, to find the Antigravity server.
 - The environment of the Antigravity language server process (only that one process), to get its local CSRF token when Antigravity runs in hub mode.
 

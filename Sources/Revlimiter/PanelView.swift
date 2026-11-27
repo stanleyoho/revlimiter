@@ -33,6 +33,9 @@ struct PanelView: View {
                 Text(latest.map { String(localized: "Updated \(Self.timeFormat.string(from: $0))") } ?? String(localized: "Not updated yet"))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
+                Button { model.openInsights() } label: { Image(systemName: "chart.bar.xaxis") }
+                    .buttonStyle(.borderless)
+                    .help(String(localized: "Insights"))
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless)
                 Button("Quit") { NSApplication.shared.terminate(nil) }

@@ -7,7 +7,9 @@ import UsageCore
 @MainActor @Observable
 final class AppModel {
     let store = UsageStore()
-    let settings = AppSettings()
+    let settings: AppSettings
+    let insights: InsightsModel
+    @ObservationIgnored private let insightsWindow = InsightsWindowController()
     @ObservationIgnored private let snapshotFile = SnapshotFile(url: SnapshotFile.defaultURL)
     @ObservationIgnored private let notifier = Notifier()
     @ObservationIgnored private var poller: ProviderPoller?
@@ -20,6 +22,12 @@ final class AppModel {
     private static let trackerKey = "thresholdTracker"
 
     init() {
+        let settings = AppSettings()
+        self.settings = settings
+        let insights = InsightsModel(settings: settings)
+        self.insights = insights
+        insightsWindow.attach(insights)
+        settings.onInsightsEnabledChange = { [weak insights] in insights?.enabledChanged() }
         if let data = UserDefaults.standard.data(forKey: Self.trackerKey),
            let saved = try? JSONDecoder().decode(ThresholdTracker.self, from: data) {
             tracker = saved
@@ -60,6 +68,8 @@ final class AppModel {
         pill = FloatingPillController(model: self)
         AppDelegate.onReopen = { [weak self] in self?.settings.showFloatingPill = true }
     }
+
+    func openInsights() { insightsWindow.show(model: self) }
 
     /// Saves snapshots plus next-attempt times so a restart honours backoff. Non-fatal.
     private func persist() {

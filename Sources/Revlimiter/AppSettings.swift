@@ -39,6 +39,15 @@ final class AppSettings {
             }
         }
     }
+    /// Opt-in: until this is on, Revlimiter does not open, list or read any agent log folder.
+    var insightsEnabled: Bool {
+        didSet {
+            InsightsPreference.set(insightsEnabled, in: defaults)
+            if insightsEnabled != oldValue { onInsightsEnabledChange?() }
+        }
+    }
+    /// Set by AppModel so turning the switch off clears the in-memory results at once.
+    @ObservationIgnored var onInsightsEnabledChange: (() -> Void)?
     private(set) var launchAtLogin: Bool
     private(set) var launchError: String?
 
@@ -51,6 +60,7 @@ final class AppSettings {
         criticalThreshold = c
         showFloatingPill = defaults.object(forKey: "showFloatingPill") as? Bool ?? true
         showUsageInMenuBar = defaults.object(forKey: "showUsageInMenuBar") as? Bool ?? true
+        insightsEnabled = InsightsPreference.isEnabled(defaults)
         hiddenProviders = Set((defaults.stringArray(forKey: "hiddenProviders") ?? []).compactMap(ProviderID.init(rawValue:)))
         if let x = defaults.object(forKey: "pillTopRightX") as? Double,
            let y = defaults.object(forKey: "pillTopRightY") as? Double {
