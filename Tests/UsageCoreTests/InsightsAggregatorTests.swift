@@ -107,12 +107,15 @@ import Testing
             reply(t, sidechain: true, model: "claude-sub"),
             Fixture.event(.toolResult(success: true), t), Fixture.event(.toolResult(success: true), t),
             Fixture.event(.toolResult(success: true), t), Fixture.event(.toolResult(success: false), t),
+            // Six calls were made; two never got a result. Success rate uses results, actions use calls.
+            Fixture.event(.toolCall, t), Fixture.event(.toolCall, t), Fixture.event(.toolCall, t),
+            Fixture.event(.toolCall, t), Fixture.event(.toolCall, t), Fixture.event(.toolCall, t),
             Fixture.event(.compaction, t),
         ])
         #expect(r.insights.toolSuccessRate == .value(0.75))
         #expect(r.insights.repliesPerUserMessage == .value(2))   // 6 main replies / 3 messages; sidechain excluded
         #expect(r.insights.reasoningShare == .value(0.25))
-        #expect(r.insights.actionsPerTurn == .value(4.0 / 3.0))
+        #expect(r.insights.actionsPerTurn == .value(2))   // 6 calls / 3 messages
         #expect(r.insights.compactions == .value(1))
         #expect(r.insights.subagentModels == .value([ModelCount(model: "claude-sub", count: 1)]))
     }
@@ -139,6 +142,37 @@ import Testing
         #expect(r.fun.mostActiveHour == .value(20))
         #expect(r.fun.mostActiveWeekday == .value(4))
         #expect(r.fun.mostUsedProject == .value("/Users/example/g1"))
+    }
+
+    @Test func streakIgnoresStrayEpochTimestampAndFutureDays() {
+        let r = report([reply("1970-01-01T00:00:00Z", tokens: 1), reply("2026-11-26T12:00:00+08:00", tokens: 1),
+                        reply("2026-11-27T09:00:00+08:00", tokens: 1), reply("2026-12-30T09:00:00+08:00", tokens: 1)])
+        #expect(r.calendar.currentStreak == 2)
+        #expect(r.calendar.longestStreak == 2)
+        #expect(r.calendar.activeDaysLast182 == 2)
+    }
+
+    @Test func streakSurvivesMidnightDaylightSavingChange() {
+        // Santiago skips local midnight on 2026-09-06 (clocks jump 00:00 -> 01:00).
+        let tz = TimeZone(identifier: "America/Santiago")!
+        let events = ["2026-09-04", "2026-09-05", "2026-09-06", "2026-09-07", "2026-09-08"].map {
+            reply("\($0)T12:00:00-03:00", tokens: 1)
+        }
+        let now = Fixture.date("2026-09-08T14:00:00-03:00")
+        let r = InsightsAggregator(timeZone: tz).report(source: .claude, events: events, now: now)
+        #expect(r.calendar.currentStreak == 5)
+        #expect(r.calendar.longestStreak == 5)
+        #expect(r.usage.daily.value?.count == 30)
+        #expect(r.calendar.heatmap.allSatisfy { $0.value >= 0 })
+        #expect(r.calendar.heatmap.filter { $0.value > 0 }.count == 5)
+    }
+
+    @Test func codexLongestReplyUsesPerRequestOutput() {
+        var a = Fixture.event(.tokens, "2026-11-26T10:00:00+08:00", output: 900)
+        a.requestOutput = 120
+        var b = Fixture.event(.tokens, "2026-11-26T11:00:00+08:00", output: 500)
+        b.requestOutput = 300
+        #expect(report([a, b], source: .codex).fun.longestReplyOutputTokens == .value(300))
     }
 
     @Test func emptyInputGivesNoDataNotCrash() {

@@ -35,6 +35,7 @@ import Testing
     @Test func claudeProvidesSubagentModelsAndApprovalsEvenWhenEmpty() {
         let r = report(.claude, [Fixture.event(.reply(isSidechain: false), "2026-11-26T10:00:00+08:00", tokens: 5)])
         #expect(r.insights.subagentModels == .value([]))
-        #expect(r.insights.approvals == .value(ApprovalSplit(auto: 0, manual: 0)))
+        #expect(r.insights.approvals == .noData)   // provided, but nothing to show: not "not provided"
+        #expect(r.insights.approvals != .notProvided)
     }
 }

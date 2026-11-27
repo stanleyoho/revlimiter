@@ -83,8 +83,77 @@ import Testing
         ])
         #expect(events.map(\.kind) == [
             .userMessage, .reply(isSidechain: false),
-            .toolResult(success: true), .toolResult(success: false), .compaction,
+            .toolCall, .toolResult(success: true), .toolCall, .toolResult(success: false), .compaction,
         ])
+    }
+
+    @Test func codexCommandWithoutIntegerExitCodeHasNoResult() {
+        let events = CodexInsightsParser.parse(lines: [
+            Fixture.codexItem("CommandExecution", time: "2026-11-20T10:00:00.000Z"),
+            Fixture.codexItem("CommandExecution", time: "2026-11-20T10:00:01.000Z", extra: ",\"exit_code\":null"),
+            Fixture.codexItem("CommandExecution", time: "2026-11-20T10:00:02.000Z", extra: ",\"exit_code\":true"),
+            Fixture.codexItem("CommandExecution", time: "2026-11-20T10:00:03.000Z", extra: ",\"exit_code\":0"),
+        ])
+        #expect(events.map(\.kind) == [.toolCall, .toolCall, .toolCall, .toolCall, .toolResult(success: true)])
+    }
+
+    @Test func claudeToolUseBlocksBecomeCallsOncePerID() {
+        let events = ClaudeInsightsParser.parse(lines: [
+            Fixture.claudeAssistantWithTools(id: "m1", time: "2026-11-20T10:00:00.000Z", toolIDs: ["a", "b"]),
+            Fixture.claudeAssistantWithTools(id: "m1", time: "2026-11-20T10:00:01.000Z", toolIDs: ["b", "c"]),
+        ])
+        #expect(events.filter { $0.kind == .toolCall }.count == 3)   // a, b, c
+        #expect(events.filter { $0.kind == .reply(isSidechain: false) }.count == 1)
+        #expect(events.filter { $0.kind == .toolResult(success: true) }.isEmpty)
+    }
+
+    @Test func codexCounterOnlyResetsWhenTotalShrinks() {
+        let events = CodexInsightsParser.parse(lines: [
+            Fixture.codexTokens(time: "2026-11-20T10:00:00.000Z", input: 100, cached: 50, output: 20, reasoning: 10),
+            // cached share fell while the total grew: each field is clamped at 0, no reset
+            Fixture.codexTokens(time: "2026-11-20T10:01:00.000Z", input: 200, cached: 40, output: 30, reasoning: 10),
+            // total shrank: a fresh counter, taken as is
+            Fixture.codexTokens(time: "2026-11-20T10:02:00.000Z", input: 30, cached: 10, output: 5, reasoning: 1),
+        ])
+        let t = events.filter { $0.kind == .tokens }
+        #expect(t.count == 3)
+        #expect(t[1].usage == TokenUsage(input: 110, cacheRead: 0, cacheWrite: 0, output: 10, reasoning: 0))
+        #expect(t[2].usage == TokenUsage(input: 20, cacheRead: 10, cacheWrite: 0, output: 5, reasoning: 1))
+    }
+
+    @Test func codexRequestOutputComesFromLastTokenUsage() {
+        let line = """
+        {"timestamp":"2026-11-20T10:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":0,"output_tokens":900,"reasoning_output_tokens":0},"last_token_usage":{"input_tokens":10,"cached_input_tokens":0,"output_tokens":77,"reasoning_output_tokens":0}}}}
+        """
+        let e = CodexInsightsParser.parse(lines: [line])
+        #expect(e.first?.usage.output == 900)
+        #expect(e.first?.requestOutput == 77)
+    }
+
+    @Test func prefiltersKeepCompactionMarkers() {
+        let claude = ClaudeInsightsParser.parse(lines: [
+            "{\"type\":\"system\",\"timestamp\":\"2026-11-20T10:00:00.000Z\",\"compactMetadata\":{\"trigger\":\"auto\"}}",
+        ])
+        #expect(claude.map(\.kind) == [.compaction])
+        let codex = CodexInsightsParser.parse(lines: [
+            "{\"timestamp\":\"2026-11-20T10:00:00.000Z\",\"type\":\"compacted\"}",
+        ])
+        #expect(codex.map(\.kind) == [.compaction])
+    }
+
+    @Test func localFileSystemStreamsLongLinesAcrossChunks() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("insights-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("x.jsonl")
+        let long = String(repeating: "a", count: 50)
+        try "one\n\n\(long)\nlast-without-newline".write(to: file, atomically: true, encoding: .utf8)
+        var lines: [String] = []
+        try LocalInsightsFileSystem(chunkSize: 7).forEachLine(at: file) { lines.append(String(decoding: $0, as: UTF8.self)); return true }
+        #expect(lines == ["one", long, "last-without-newline"])
+        var first: [String] = []
+        try LocalInsightsFileSystem(chunkSize: 7).forEachLine(at: file) { first.append(String(decoding: $0, as: UTF8.self)); return false }
+        #expect(first == ["one"])
     }
 
     @Test func geminiReadsOnlyTimestampAndWorkspace() throws {

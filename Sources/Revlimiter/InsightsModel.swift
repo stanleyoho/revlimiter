@@ -84,6 +84,7 @@ final class InsightsWindowController: NSObject, NSWindowDelegate {
 
     func show(model: AppModel) {
         if let window {
+            if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
             NSApplication.shared.activate(ignoringOtherApps: true)
             return

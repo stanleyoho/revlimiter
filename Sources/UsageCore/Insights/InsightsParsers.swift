@@ -5,6 +5,12 @@ private func int(_ any: Any?) -> Int {
     return 0
 }
 
+/// A real JSON integer; `true`/`false` do not count.
+private func integer(_ any: Any?) -> Int? {
+    guard let n = any as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+    return n.intValue
+}
+
 private func string(_ any: Any?) -> String? {
     guard let s = any as? String, !s.isEmpty else { return nil }
     return s
@@ -19,6 +25,7 @@ private func object(_ data: Data) -> [String: Any]? {
 /// message text is never copied out of the parsed line.
 public struct ClaudeInsightsParser {
     private var replyIndex: [String: Int] = [:]
+    private var seenToolCalls = Set<String>()
     private var events: [InsightEvent] = []
 
     public init() {}
@@ -32,7 +39,8 @@ public struct ClaudeInsightsParser {
     public mutating func consume(_ line: Data) {
         let isAssistant = lineContains(line, "\"type\":\"assistant\"")
         let isUser = !isAssistant && lineContains(line, "\"type\":\"user\"")
-        let isCompact = !isAssistant && !isUser && lineContains(line, "compact_boundary")
+        let isCompact = !isAssistant && !isUser
+            && (lineContains(line, "compact_boundary") || lineContains(line, "compactMetadata"))
         guard isAssistant || isUser || isCompact, let d = object(line),
               let ts = (d["timestamp"] as? String).flatMap(DateParsing.iso8601) else { return }
         let project = string(d["cwd"])
@@ -52,6 +60,15 @@ public struct ClaudeInsightsParser {
                                    output: int(usageObj["output_tokens"]),
                                    reasoning: int(details?["thinking_tokens"]))
             let id = string(message["id"])
+            // Tool calls are counted per tool_use id, before the reply merge below, because later
+            // lines of the same reply carry the later content blocks.
+            if let blocks = message["content"] as? [[String: Any]] {
+                for b in blocks where b["type"] as? String == "tool_use" {
+                    guard let callID = string(b["id"]), seenToolCalls.insert(callID).inserted else { continue }
+                    events.append(InsightEvent(kind: .toolCall, timestamp: ts, project: project,
+                                               version: version, dedupeKey: "tc:" + callID))
+                }
+            }
             // One API reply is written as several lines (one per content block) with growing usage.
             if let id, let at = replyIndex[id] {
                 events[at].usage = events[at].usage.fieldwiseMax(usage)
@@ -133,7 +150,9 @@ public struct CodexInsightsParser {
         guard lineContains(line, "\"type\":\"token_count\"") || lineContains(line, "\"type\":\"item_completed\"")
                 || lineContains(line, "\"type\":\"turn_context\"") || lineContains(line, "\"type\":\"session_meta\"")
                 || lineContains(line, "\"type\":\"compacted\""),
-              let d = object(line), let payload = d["payload"] as? [String: Any] else { return }
+              let d = object(line) else { return }
+        // `compacted` markers need nothing from the payload.
+        let payload = d["payload"] as? [String: Any] ?? [:]
         let ts = (d["timestamp"] as? String).flatMap(DateParsing.iso8601)
         switch d["type"] as? String {
         case "session_meta":
@@ -151,19 +170,23 @@ public struct CodexInsightsParser {
                 guard let info = payload["info"] as? [String: Any],
                       let total = info["total_token_usage"] as? [String: Any] else { return }
                 let current = Self.map(total)
-                var delta = TokenUsage(input: current.input - previous.input,
-                                       cacheRead: current.cacheRead - previous.cacheRead,
-                                       cacheWrite: current.cacheWrite - previous.cacheWrite,
-                                       output: current.output - previous.output,
-                                       reasoning: current.reasoning - previous.reasoning)
-                // A counter that went backwards means a fresh session counter: take it as is.
-                if delta.input < 0 || delta.cacheRead < 0 || delta.cacheWrite < 0 || delta.output < 0 || delta.reasoning < 0 {
+                let delta: TokenUsage
+                if current.total < previous.total {
+                    // The running total shrank: a fresh counter, so take it as is.
                     delta = current
+                } else {
+                    delta = TokenUsage(input: max(0, current.input - previous.input),
+                                       cacheRead: max(0, current.cacheRead - previous.cacheRead),
+                                       cacheWrite: max(0, current.cacheWrite - previous.cacheWrite),
+                                       output: max(0, current.output - previous.output),
+                                       reasoning: max(0, current.reasoning - previous.reasoning))
                 }
                 previous = current
                 if !delta.isZero {
                     var e = event(.tokens, ts)
                     e.usage = delta
+                    // One request's own output, not the difference of running totals.
+                    e.requestOutput = (info["last_token_usage"] as? [String: Any]).map { int($0["output_tokens"]) }
                     events.append(e)
                 }
             case "item_completed":
@@ -172,8 +195,11 @@ public struct CodexInsightsParser {
                 case "UserMessage": events.append(event(.userMessage, ts))
                 case "AgentMessage": events.append(event(.reply(isSidechain: false), ts))
                 case "CommandExecution":
-                    let code = (item["exit_code"] as? NSNumber)?.intValue ?? 0
-                    events.append(event(.toolResult(success: code == 0), ts))
+                    events.append(event(.toolCall, ts))
+                    // No integer exit code means the outcome is unknown: no result is recorded.
+                    if let code = integer(item["exit_code"]) {
+                        events.append(event(.toolResult(success: code == 0), ts))
+                    }
                 default: break
                 }
             default: break

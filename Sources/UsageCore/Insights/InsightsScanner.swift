@@ -29,18 +29,37 @@ public struct InsightsScanner: Sendable {
     var geminiHistory: URL { home.appendingPathComponent(".gemini/antigravity-cli/history.jsonl") }
 
     /// Returns nil, without calling the file system at all, while Insights is off.
+    /// `isCancelled` is checked before every directory listing, every file and every 256 lines;
+    /// once it is true the scan stops, touches no further file and returns nil.
     public func scan(enabled: Bool, isCancelled: @Sendable () -> Bool = { false }) -> InsightsScanResult? {
-        guard enabled else { return nil }
+        guard enabled, !isCancelled() else { return nil }
         let now = clock()
         var skipped = 0
         var seen = Set<String>()
         var reports: [InsightsSource: InsightsReport] = [:]
+        var cancelled = false
+
+        /// Lists a directory unless cancelled. nil = cancelled or unreadable (`failed` tells which).
+        func list(_ url: URL, failed: inout Bool) -> [InsightsDirectoryEntry]? {
+            if isCancelled() { cancelled = true; return nil }
+            do { return try fileSystem.listDirectory(url) } catch { failed = true; return nil }
+        }
+
+        func readLines(_ url: URL, _ handle: (Data) -> Void) throws {
+            var count = 0
+            try fileSystem.forEachLine(at: url) { line in
+                count += 1
+                if count % 256 == 0, isCancelled() { cancelled = true; return false }
+                handle(line)
+                return true
+            }
+        }
 
         func collect(_ source: InsightsSource, files: [URL], countFailures: Bool = true,
                      parse: (URL, (InsightEvent) -> Void) throws -> Void) {
             var events: [InsightEvent] = []
             for file in files {
-                if isCancelled() { return }
+                if cancelled || isCancelled() { cancelled = true; return }
                 do {
                     try parse(file) { event in
                         if let key = event.dedupeKey, !seen.insert(key).inserted { return }
@@ -49,64 +68,64 @@ public struct InsightsScanner: Sendable {
                 } catch {
                     if countFailures { skipped += 1 }
                 }
+                if cancelled { return }
             }
             reports[source] = InsightsAggregator(timeZone: timeZone).report(source: source, events: events, now: now)
         }
 
-        collect(.claude, files: claudeFiles(&skipped)) { url, emit in
-            var parser = ClaudeInsightsParser()
-            try fileSystem.forEachLine(at: url) { parser.consume($0) }
-            parser.finish().forEach(emit)
-        }
-        if isCancelled() { return nil }
-        collect(.codex, files: codexFiles(&skipped)) { url, emit in
-            var parser = CodexInsightsParser()
-            try fileSystem.forEachLine(at: url) { parser.consume($0) }
-            parser.finish().forEach(emit)
-        }
-        if isCancelled() { return nil }
-        // A missing history file just means Antigravity was never used; it is not a skipped file.
-        collect(.gemini, files: [geminiHistory], countFailures: false) { url, emit in
-            try fileSystem.forEachLine(at: url) { line in
-                if let event = GeminiInsightsParser.parse(line: line) { emit(event) }
+        // `~/.claude/projects/*/*.jsonl`
+        var claudeFiles: [URL] = []
+        var rootFailed = false
+        if let projects = list(claudeRoot, failed: &rootFailed) {
+            for project in projects where project.isDirectory && !project.isSymbolicLink {
+                var failed = false
+                if let entries = list(project.url, failed: &failed) {
+                    claudeFiles += entries.filter { !$0.isDirectory && $0.url.pathExtension == "jsonl" }.map(\.url)
+                } else if cancelled { return nil } else if failed { skipped += 1 }
             }
         }
-        if isCancelled() { return nil }
-        return InsightsScanResult(reports: reports, generatedAt: now, skippedFiles: skipped)
-    }
-
-    /// `~/.claude/projects/*/*.jsonl`
-    private func claudeFiles(_ skipped: inout Int) -> [URL] {
-        guard let projects = try? fileSystem.listDirectory(claudeRoot) else { return [] }
-        var files: [URL] = []
-        for project in projects where project.isDirectory {
-            do {
-                files += try fileSystem.listDirectory(project.url)
-                    .filter { !$0.isDirectory && $0.url.pathExtension == "jsonl" }.map(\.url)
-            } catch { skipped += 1 }
+        if cancelled { return nil }
+        collect(.claude, files: claudeFiles.sorted { $0.path < $1.path }) { url, emit in
+            var parser = ClaudeInsightsParser()
+            try readLines(url) { parser.consume($0) }
+            if cancelled { return }
+            parser.finish().forEach(emit)
         }
-        return files.sorted { $0.path < $1.path }
-    }
+        if cancelled { return nil }
 
-    /// `~/.codex/sessions/**/rollout-*.jsonl`
-    private func codexFiles(_ skipped: inout Int) -> [URL] {
-        var files: [URL] = []
+        // `~/.codex/sessions/**/rollout-*.jsonl`
+        var codexFiles: [URL] = []
         var pending = [codexRoot]
-        var first = true
         while let dir = pending.popLast() {
-            guard let entries = try? fileSystem.listDirectory(dir) else {
-                if !first { skipped += 1 }
-                first = false
+            var failed = false
+            guard let entries = list(dir, failed: &failed) else {
+                if cancelled { return nil }
+                if failed, dir != codexRoot { skipped += 1 }
                 continue
             }
-            first = false
             for entry in entries {
-                if entry.isDirectory { pending.append(entry.url) }
-                else if entry.url.pathExtension == "jsonl", entry.url.lastPathComponent.hasPrefix("rollout-") {
-                    files.append(entry.url)
+                if entry.isDirectory {
+                    if !entry.isSymbolicLink { pending.append(entry.url) }
+                } else if entry.url.pathExtension == "jsonl", entry.url.lastPathComponent.hasPrefix("rollout-") {
+                    codexFiles.append(entry.url)
                 }
             }
         }
-        return files.sorted { $0.path < $1.path }
+        collect(.codex, files: codexFiles.sorted { $0.path < $1.path }) { url, emit in
+            var parser = CodexInsightsParser()
+            try readLines(url) { parser.consume($0) }
+            if cancelled { return }
+            parser.finish().forEach(emit)
+        }
+        if cancelled { return nil }
+
+        // A missing history file just means Antigravity was never used; it is not a skipped file.
+        collect(.gemini, files: [geminiHistory], countFailures: false) { url, emit in
+            try readLines(url) { line in
+                if let event = GeminiInsightsParser.parse(line: line) { emit(event) }
+            }
+        }
+        if cancelled { return nil }
+        return InsightsScanResult(reports: reports, generatedAt: now, skippedFiles: skipped)
     }
 }

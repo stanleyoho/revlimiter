@@ -18,7 +18,8 @@ public struct InsightsAggregator: Sendable {
     public func report(source: InsightsSource, events: [InsightEvent], now: Date) -> InsightsReport {
         let cal = calendar
         let today = cal.startOfDay(for: now)
-        func day(_ offset: Int) -> Date { cal.date(byAdding: .day, value: offset, to: today)! }
+        func day(_ offset: Int) -> Date { cal.startOfDay(for: cal.date(byAdding: .day, value: offset, to: today)!) }
+        func add(_ date: Date, _ days: Int) -> Date { cal.startOfDay(for: cal.date(byAdding: .day, value: days, to: date)!) }
         let isGemini = source == .gemini
         let last30Start = day(-29), prev30Start = day(-59), tomorrow = day(1)
         let hasEvents = !events.isEmpty
@@ -58,28 +59,29 @@ public struct InsightsAggregator: Sendable {
 
         // Calendar tab.
         let window182 = day(-181)
+        // Streaks compare neighbouring active days, so a stray 1970 timestamp costs nothing.
+        let sortedDays = activeDays.filter { $0 <= today }.sorted()
         var longest = 0, run = 0
-        if let first = activeDays.min() {
-            var d = first
-            while d <= today {
-                if activeDays.contains(d) { run += 1; longest = max(longest, run) } else { run = 0 }
-                d = cal.date(byAdding: .day, value: 1, to: d)!
-            }
+        var previousDay: Date?
+        for d in sortedDays {
+            run = (previousDay.map { add($0, 1) == d } ?? false) ? run + 1 : 1
+            longest = max(longest, run)
+            previousDay = d
         }
         var current = 0
         var cursor = activeDays.contains(today) ? today : day(-1)
         while activeDays.contains(cursor) {
             current += 1
-            cursor = cal.date(byAdding: .day, value: -1, to: cursor)!
+            cursor = add(cursor, -1)
         }
         // 26 weeks, Monday-based, the last column holding this week.
         let thisWeekStart = day(-weekday(today, cal))
         var heat: [HeatCell] = []
         var weekTotals = [Int](repeating: 0, count: 26)
         for w in 0..<26 {
-            let weekStart = cal.date(byAdding: .day, value: (w - 25) * 7, to: thisWeekStart)!
+            let weekStart = add(thisWeekStart, (w - 25) * 7)
             for wd in 0..<7 {
-                let d = cal.date(byAdding: .day, value: wd, to: weekStart)!
+                let d = add(weekStart, wd)
                 if d > today { continue }
                 let v = intensity[d] ?? 0
                 heat.append(HeatCell(date: d, week: w, weekday: wd, value: v))
@@ -89,7 +91,7 @@ public struct InsightsAggregator: Sendable {
         var busiestWeek: Metric<DayValue> = .noData
         if let best = weekTotals.enumerated().max(by: { $0.element < $1.element || ($0.element == $1.element && $0.offset < $1.offset) }),
            best.element > 0 {
-            busiestWeek = .value(DayValue(date: cal.date(byAdding: .day, value: (best.offset - 25) * 7, to: thisWeekStart)!,
+            busiestWeek = .value(DayValue(date: add(thisWeekStart, (best.offset - 25) * 7),
                                           value: best.element))
         }
         let calendarSection = CalendarSection(
@@ -106,7 +108,7 @@ public struct InsightsAggregator: Sendable {
                                               approvals: .notProvided, compactions: .notProvided,
                                               actionsPerTurn: .notProvided, appVersions: .notProvided)
         } else {
-            var mainReplies = 0, userMessages = 0, toolOK = 0, toolFail = 0, auto = 0, manual = 0, compactions = 0
+            var mainReplies = 0, userMessages = 0, toolCalls = 0, toolOK = 0, toolFail = 0, auto = 0, manual = 0, compactions = 0
             var sub: [String: Int] = [:]
             var tokens = TokenUsage.zero
             for e in recent {
@@ -115,6 +117,7 @@ public struct InsightsAggregator: Sendable {
                 case .reply(let side):
                     if side { sub[e.model ?? "unknown", default: 0] += 1 } else { mainReplies += 1 }
                 case .userMessage: userMessages += 1
+                case .toolCall: toolCalls += 1
                 case .toolResult(let ok): if ok { toolOK += 1 } else { toolFail += 1 }
                 case .approval(let isAuto): if isAuto { auto += 1 } else { manual += 1 }
                 case .compaction: compactions += 1
@@ -133,9 +136,9 @@ public struct InsightsAggregator: Sendable {
                     ? .value(sub.map { ModelCount(model: $0.key, count: $0.value) }
                         .sorted { $0.count > $1.count || ($0.count == $1.count && $0.model < $1.model) })
                     : .notProvided,
-                approvals: source == .claude ? .value(ApprovalSplit(auto: auto, manual: manual)) : .notProvided,
+                approvals: source == .claude ? (auto + manual > 0 ? .value(ApprovalSplit(auto: auto, manual: manual)) : .noData) : .notProvided,
                 compactions: .value(compactions),
-                actionsPerTurn: userMessages > 0 ? .value(Double(tools) / Double(userMessages)) : .noData,
+                actionsPerTurn: userMessages > 0 ? .value(Double(toolCalls) / Double(userMessages)) : .noData,
                 appVersions: versions.isEmpty ? .noData : .value(versions))
         }
 
@@ -160,7 +163,10 @@ public struct InsightsAggregator: Sendable {
             if let best = intensity.filter({ $0.value > 0 }).max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }) {
                 busiestDay = .value(DayValue(date: best.key, value: best.value))
             }
-            let outputs = events.filter { isReply($0.kind) || $0.kind == .tokens }.map(\.usage.output)
+            let outputs = events.compactMap { e -> Int? in
+                if isReply(e.kind) { return e.usage.output }
+                return e.kind == .tokens ? e.requestOutput : nil
+            }
             longestReply = (outputs.max() ?? 0) > 0 ? .value(outputs.max()!) : .noData
         }
         let topProject = projects.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }

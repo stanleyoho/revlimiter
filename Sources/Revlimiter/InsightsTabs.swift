@@ -42,20 +42,22 @@ private struct LimitsBlock: View {
     let model: AppModel
 
     var body: some View {
-        let state = model.store.states[provider]
-        let now = Date()
-        if let snapshot = state?.snapshot {
-            let general = DisplayModel.splitByModel(snapshot.limits).general
-            VStack(spacing: 8) {
-                ForEach(general, id: \.id) { limit in
-                    LimitRowView(limit: limit, now: now, warn: model.settings.warnThreshold,
-                                 critical: model.settings.criticalThreshold)
+        // Countdowns refresh every 30 s while the tab is visible.
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let general = model.store.states[provider]?.snapshot
+                .map { DisplayModel.splitByModel($0.limits).general } ?? []
+            if general.isEmpty {
+                Text(L("No limit data yet")).font(.callout).foregroundStyle(.secondary)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(general, id: \.id) { limit in
+                        LimitRowView(limit: limit, now: context.date, warn: model.settings.warnThreshold,
+                                     critical: model.settings.criticalThreshold)
+                    }
                 }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
-        } else {
-            Text(L("No limit data yet")).font(.callout).foregroundStyle(.secondary)
         }
     }
 }
@@ -90,7 +92,7 @@ private struct Heatmap: View {
         HStack(alignment: .top, spacing: 3) {
             VStack(spacing: 3) {
                 ForEach(0..<7, id: \.self) { wd in
-                    Text(verbatim: wd % 2 == 0 ? String(InsightsFormat.weekday(wd).prefix(3)) : "")
+                    Text(verbatim: wd % 2 == 0 ? Calendar.current.shortWeekdaySymbols[(wd + 1) % 7] : "")
                         .font(.system(size: 9)).foregroundStyle(.secondary)
                         .frame(width: 28, height: 14, alignment: .trailing)
                 }

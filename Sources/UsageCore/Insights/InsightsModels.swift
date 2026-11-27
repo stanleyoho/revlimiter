@@ -65,6 +65,8 @@ public struct InsightEvent: Equatable, Sendable {
         /// Codex token growth between two `token_count` events (`usage` is the delta).
         case tokens
         case userMessage
+        /// A tool was called (counted even when no result was logged).
+        case toolCall
         case toolResult(success: Bool)
         case approval(auto: Bool)
         case compaction
@@ -80,9 +82,12 @@ public struct InsightEvent: Equatable, Sendable {
     public var version: String?
     /// Same key seen twice (a resumed session copies old lines into a new file) means the same event.
     public var dedupeKey: String?
+    /// Output tokens of one request, when the log records them separately from the running total (Codex).
+    public var requestOutput: Int?
 
     public init(kind: Kind, timestamp: Date, usage: TokenUsage = .zero, model: String? = nil,
-                project: String? = nil, version: String? = nil, dedupeKey: String? = nil) {
+                project: String? = nil, version: String? = nil, dedupeKey: String? = nil,
+                requestOutput: Int? = nil) {
         self.kind = kind
         self.timestamp = timestamp
         self.usage = usage
@@ -90,6 +95,7 @@ public struct InsightEvent: Equatable, Sendable {
         self.project = project
         self.version = version
         self.dedupeKey = dedupeKey
+        self.requestOutput = requestOutput
     }
 }
 

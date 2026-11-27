@@ -3,42 +3,65 @@ import Foundation
 public struct InsightsDirectoryEntry: Equatable, Sendable {
     public var url: URL
     public var isDirectory: Bool
-    public init(url: URL, isDirectory: Bool) { self.url = url; self.isDirectory = isDirectory }
+    /// Symbolic links are never walked into, so a link loop cannot hang a scan.
+    public var isSymbolicLink: Bool
+    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false) {
+        self.url = url; self.isDirectory = isDirectory; self.isSymbolicLink = isSymbolicLink
+    }
 }
 
 /// The only door Insights uses to touch disk, so tests can run without real home folders.
 public protocol InsightsFileSystem: Sendable {
     func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry]
-    /// Calls `body` once per non-empty line. Throws if the file cannot be read.
-    func forEachLine(at url: URL, _ body: (Data) -> Void) throws
+    /// Calls `body` once per non-empty line; `body` returns false to stop early.
+    /// Throws if the file cannot be read.
+    func forEachLine(at url: URL, _ body: (Data) -> Bool) throws
 }
 
 public struct LocalInsightsFileSystem: InsightsFileSystem {
-    public init() {}
+    private let chunkSize: Int
+
+    public init(chunkSize: Int = 128 * 1024) { self.chunkSize = max(chunkSize, 1) }
 
     public func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry] {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey]
         let urls = try FileManager.default.contentsOfDirectory(
-            at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
-        return urls.map { InsightsDirectoryEntry(url: $0, isDirectory: (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false) }
+            at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
+        return urls.map {
+            let values = try? $0.resourceValues(forKeys: Set(keys))
+            return InsightsDirectoryEntry(url: $0, isDirectory: values?.isDirectory ?? false,
+                                          isSymbolicLink: values?.isSymbolicLink ?? false)
+        }
     }
 
-    public func forEachLine(at url: URL, _ body: (Data) -> Void) throws {
-        // Memory-mapped so a 50 MB log is paged in, not copied.
-        let data = try Data(contentsOf: url, options: .alwaysMapped)
-        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-            guard let base = raw.baseAddress else { return }
-            let count = raw.count
-            var start = 0
-            while start < count {
-                let remaining = count - start
-                let newline = memchr(base + start, 0x0A, remaining)
-                let end = newline.map { base.distance(to: UnsafeRawPointer($0)) } ?? count
-                if end > start {
-                    body(Data(bytes: base + start, count: end - start))
+    /// Streams the file in chunks (never memory-mapped, so a file truncated mid-scan cannot crash the app).
+    public func forEachLine(at url: URL, _ body: (Data) -> Bool) throws {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var carry = Data()
+        while true {
+            guard let chunk = try handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
+            carry.append(chunk)
+            var consumed = 0
+            var keepGoing = true
+            carry.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+                guard let base = raw.baseAddress else { return }
+                let count = raw.count
+                while consumed < count, let hit = memchr(base + consumed, 0x0A, count - consumed) {
+                    let end = base.distance(to: UnsafeRawPointer(hit))
+                    if end > consumed {
+                        let line = Data(bytes: base + consumed, count: end - consumed)
+                        // Released per line so parsed conversation text does not pile up.
+                        keepGoing = autoreleasepool { body(line) }
+                        if !keepGoing { return }
+                    }
+                    consumed = end + 1
                 }
-                start = end + 1
             }
+            if !keepGoing { return }
+            carry = consumed >= carry.count ? Data() : Data(carry[consumed...])
         }
+        if !carry.isEmpty { _ = autoreleasepool { body(carry) } }
     }
 }
 

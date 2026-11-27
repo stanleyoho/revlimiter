@@ -8,10 +8,14 @@ final class FakeInsightsFileSystem: InsightsFileSystem, @unchecked Sendable {
     private var failing: Set<String>
     private var _listCalls = 0
     private var _readCalls = 0
+    private let symlinks: Set<String>
+    /// Called at the start of every `listDirectory`.
+    var onList: (@Sendable () -> Void)?
 
-    init(files: [String: [String]], failing: Set<String> = []) {
+    init(files: [String: [String]], failing: Set<String> = [], symlinks: Set<String> = []) {
         self.files = files
         self.failing = failing
+        self.symlinks = symlinks
     }
 
     var listCalls: Int { lock.withLock { _listCalls } }
@@ -19,6 +23,7 @@ final class FakeInsightsFileSystem: InsightsFileSystem, @unchecked Sendable {
 
     func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry] {
         lock.withLock { _listCalls += 1 }
+        onList?()
         let prefix = url.path.hasSuffix("/") ? url.path : url.path + "/"
         var seen: [String: Bool] = [:]   // name -> isDirectory
         for path in files.keys.sorted() + failing.sorted() where path.hasPrefix(prefix) {
@@ -28,15 +33,16 @@ final class FakeInsightsFileSystem: InsightsFileSystem, @unchecked Sendable {
         }
         if seen.isEmpty { throw CocoaError(.fileReadNoSuchFile) }
         return seen.sorted { $0.key < $1.key }.map {
-            InsightsDirectoryEntry(url: url.appendingPathComponent($0.key), isDirectory: $0.value)
+            let child = url.appendingPathComponent($0.key)
+            return InsightsDirectoryEntry(url: child, isDirectory: $0.value, isSymbolicLink: symlinks.contains(child.path))
         }
     }
 
-    func forEachLine(at url: URL, _ body: (Data) -> Void) throws {
+    func forEachLine(at url: URL, _ body: (Data) -> Bool) throws {
         lock.withLock { _readCalls += 1 }
         if failing.contains(url.path) { throw CocoaError(.fileReadCorruptFile) }
         guard let lines = files[url.path] else { throw CocoaError(.fileReadNoSuchFile) }
-        for line in lines where !line.isEmpty { body(Data(line.utf8)) }
+        for line in lines where !line.isEmpty { if !body(Data(line.utf8)) { return } }
     }
 }
 
@@ -95,6 +101,13 @@ enum Fixture {
     static let codexContext = """
         {"timestamp":"2026-11-20T00:00:01.000Z","type":"turn_context","payload":{"model":"gpt-test","cwd":"/Users/example/cx-turn"}}
         """
+
+    static func claudeAssistantWithTools(id: String, time: String, toolIDs: [String]) -> String {
+        let blocks = toolIDs.map { "{\"type\":\"tool_use\",\"id\":\"\($0)\",\"name\":\"Bash\"}" }.joined(separator: ",")
+        return """
+        {"type":"assistant","timestamp":"\(time)","cwd":"/Users/example/app","version":"2.0.0","isSidechain":false,"message":{"id":"\(id)","model":"claude-test-1","content":[\(blocks)],"usage":{"input_tokens":1,"output_tokens":2,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}
+        """
+    }
 
     static func event(_ kind: InsightEvent.Kind, _ time: String, tokens: Int = 0, output: Int = 0, reasoning: Int = 0,
                       model: String? = nil, project: String? = nil, version: String? = nil) -> InsightEvent {
