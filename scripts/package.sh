@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: scripts/package.sh --version X.Y.Z
-# Produces dist/Revlimiter-X.Y.Z.dmg and dist/Revlimiter-X.Y.Z.dmg.sha256 only.
+# Usage: scripts/package.sh --version <X.Y.Z|X.Y.Z-rc.N>
+# Produces dist/Revlimiter-<version>.dmg and dist/Revlimiter-<version>.dmg.sha256 only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -8,7 +8,7 @@ VERSION=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --version)
-            if [ $# -lt 2 ]; then echo "error: --version needs a value" >&2; exit 1; fi
+            if [ $# -lt 2 ] || [ -z "$2" ]; then echo "error: --version needs a value" >&2; exit 1; fi
             VERSION="$2"; shift 2 ;;
         *) echo "error: unknown argument '$1'" >&2; exit 1 ;;
     esac
@@ -16,11 +16,11 @@ done
 
 # Validate before touching dist/ so a bad call leaves it as it was.
 if [ -z "$VERSION" ]; then
-    echo "usage: scripts/package.sh --version X.Y.Z" >&2
+    echo "usage: scripts/package.sh --version <X.Y.Z|X.Y.Z-rc.N>" >&2
     exit 1
 fi
-if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "error: version must look like X.Y.Z, got '$VERSION'" >&2
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+    echo "error: version must look like X.Y.Z or X.Y.Z-rc.N, got '$VERSION'" >&2
     exit 1
 fi
 

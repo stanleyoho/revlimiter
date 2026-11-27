@@ -2,8 +2,10 @@ name: Release
 
 on:
   push:
-    # Only plain vX.Y.Z tags; pre-release tags like v1.0.0-rc1 must not publish a release.
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    # vX.Y.Z publishes an official release; vX.Y.Z-rc.N publishes a pre-release.
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"
 
 # Needed only to create the GitHub Release and upload assets.
 permissions:
@@ -26,11 +28,19 @@ jobs:
       - name: Test
         run: swift test
 
-      # Strip the leading "v" in the shell (not via ${{ }} interpolation)
-      # to avoid script injection from the ref name.
+      # Derive everything from the ref name in the shell (not via ${{ }}
+      # interpolation) to avoid script injection from the ref name.
+      # An -rc.N tag is a pre-release and never becomes the "latest" release.
       - name: Get version
         id: ver
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          {
+            echo "version=${GITHUB_REF_NAME#v}"
+            case "$GITHUB_REF_NAME" in
+              *-rc.*) echo "prerelease=true"; echo "make_latest=false" ;;
+              *) echo "prerelease=false"; echo "make_latest=true" ;;
+            esac
+          } >> "$GITHUB_OUTPUT"
 
       - name: Package
         env:
@@ -44,13 +54,14 @@ jobs:
       # - name: Sign and notarize
       #   run: echo "not implemented"
 
-      # Draft on purpose: the maintainer inspects the uploaded assets and
-      # publishes manually. Explicit file list (no globs) so a missing asset
-      # fails the job visibly.
-      - name: Create draft release
+      # Published immediately (no draft). Explicit file list (no globs) so a
+      # missing asset fails the job visibly.
+      - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
+          prerelease: ${{ steps.ver.outputs.prerelease }}
+          make_latest: ${{ steps.ver.outputs.make_latest }}
           name: Revlimiter ${{ github.ref_name }}
           body_path: ${{ runner.temp }}/notes.md
           fail_on_unmatched_files: true
