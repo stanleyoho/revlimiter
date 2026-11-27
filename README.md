@@ -59,6 +59,8 @@ shasum -a 256 -c Revlimiter-1.0.0.dmg.sha256
 
 It prints `Revlimiter-1.0.0.dmg: OK` when the file is intact. Replace `1.0.0` with the version you downloaded.
 
+Releases tagged `-rc` (for example `v1.0.0-rc.1`) are pre-release test builds. Normal users should take the latest release.
+
 ## First launch
 
 Revlimiter is **not notarized** yet, so macOS shows a warning the first time. This is expected for an unsigned app, not a sign of a bad download.
@@ -151,6 +153,9 @@ defaults delete io.github.stanleyoho.revlimiter
 Do not delete the `Claude Code-credentials` keychain item. It belongs to Claude Code, not Revlimiter.
 
 ## FAQ
+
+**Which AI tools are supported?**
+Claude Code, Codex (the CLI, signed in with a ChatGPT account), and Gemini only through Antigravity. Gemini CLI and other tools are not supported. Each tool must already be signed in or running on this Mac.
 
 **Which language does the interface use?**
 Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.

@@ -59,6 +59,8 @@ shasum -a 256 -c Revlimiter-1.0.0.dmg.sha256
 
 檔案完整時會印出 `Revlimiter-1.0.0.dmg: OK`。請把 `1.0.0` 換成你下載的版本。
 
+標記為 `-rc` 的 Release（例如 `v1.0.0-rc.1`）是預先發行的測試版。一般使用者請下載最新的正式 Release。
+
 ## 第一次開啟
 
 Revlimiter 目前**未經公證**，所以 macOS 第一次會顯示警告。這是未簽署 app 的正常現象，不代表下載檔有問題。
@@ -151,6 +153,9 @@ defaults delete io.github.stanleyoho.revlimiter
 請不要刪除 `Claude Code-credentials` 鑰匙圈項目。它屬於 Claude Code，不是 Revlimiter 的。
 
 ## 常見問題
+
+**支援哪些 AI 工具？**
+支援 Claude Code、Codex（CLI，以 ChatGPT 帳號登入），以及只能透過 Antigravity 使用的 Gemini。不支援 Gemini CLI 與其他工具。每個工具都必須已在這台 Mac 上登入或正在執行。
 
 **介面語言是怎麼決定的？**
 Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。
