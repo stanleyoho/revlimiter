@@ -27,6 +27,10 @@ struct SettingsView: View {
             Text("If you turn it off, it comes back the next time you open the app").font(.caption).foregroundStyle(.secondary)
             Button("Move to top right") { settings.resetPillPosition() }
             Divider()
+            Toggle("Turn on Insights", isOn: $settings.insightsEnabled)
+            Text("Reads your Claude Code, Codex and Gemini logs on this Mac to show usage history. Nothing is uploaded or saved.")
+                .font(.caption).foregroundStyle(.secondary)
+            Divider()
             Text("Menu bar").font(.subheadline.bold())
             Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
             ForEach(ProviderID.allCases, id: \.self) { provider in

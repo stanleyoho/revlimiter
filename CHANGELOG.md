@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - First public release.
+- Insights window (off until you turn it on): per-agent usage history and habits for Claude Code, Codex and Gemini (Antigravity), with Usage, Calendar, Insights and Fun stats tabs. It reads your local agent logs on this Mac only, keeps results in memory and uploads nothing.
 - Settings to hide usage in the menu bar or turn off individual services.
 - English and Traditional Chinese interface, following your macOS language.
 - Menu bar summary of your Claude Code, Codex and Gemini (Antigravity) usage; click it for each limit and when it resets.
