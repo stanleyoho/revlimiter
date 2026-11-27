@@ -80,7 +80,7 @@ public struct InsightsScanner: Sendable {
             for project in projects where project.isDirectory && !project.isSymbolicLink {
                 var failed = false
                 if let entries = list(project.url, failed: &failed) {
-                    claudeFiles += entries.filter { !$0.isDirectory && $0.url.pathExtension == "jsonl" }.map(\.url)
+                    claudeFiles += entries.filter { isReadableFile($0) && $0.url.pathExtension == "jsonl" }.map(\.url)
                 } else if cancelled { return nil } else if failed { skipped += 1 }
             }
         }
@@ -106,7 +106,7 @@ public struct InsightsScanner: Sendable {
             for entry in entries {
                 if entry.isDirectory {
                     if !entry.isSymbolicLink { pending.append(entry.url) }
-                } else if entry.url.pathExtension == "jsonl", entry.url.lastPathComponent.hasPrefix("rollout-") {
+                } else if isReadableFile(entry), entry.url.pathExtension == "jsonl", entry.url.lastPathComponent.hasPrefix("rollout-") {
                     codexFiles.append(entry.url)
                 }
             }
@@ -119,13 +119,29 @@ public struct InsightsScanner: Sendable {
         }
         if cancelled { return nil }
 
-        // A missing history file just means Antigravity was never used; it is not a skipped file.
-        collect(.gemini, files: [geminiHistory], countFailures: false) { url, emit in
+        // Only a regular `history.jsonl` is read (no link, no other file type). A missing one just means
+        // Antigravity was never used.
+        var geminiFiles: [URL] = []
+        var geminiListFailed = false
+        let geminiDir = geminiHistory.deletingLastPathComponent()
+        if let entries = list(geminiDir, failed: &geminiListFailed) {
+            geminiFiles = entries.filter { isReadableFile($0) && $0.url.lastPathComponent == geminiHistory.lastPathComponent }.map(\.url)
+        }
+        if cancelled { return nil }
+        collect(.gemini, files: geminiFiles) { url, emit in
+            // Held back until the whole file is read: a file that fails half-way contributes nothing.
+            var pendingEvents: [InsightEvent] = []
             try readLines(url) { line in
-                if let event = GeminiInsightsParser.parse(line: line) { emit(event) }
+                if let event = GeminiInsightsParser.parse(line: line) { pendingEvents.append(event) }
             }
+            if cancelled { return }
+            pendingEvents.forEach(emit)
         }
         if cancelled { return nil }
         return InsightsScanResult(reports: reports, generatedAt: now, skippedFiles: skipped)
+    }
+
+    private func isReadableFile(_ entry: InsightsDirectoryEntry) -> Bool {
+        !entry.isDirectory && !entry.isSymbolicLink && entry.isRegularFile
     }
 }

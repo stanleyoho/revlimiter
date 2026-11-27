@@ -141,6 +141,28 @@ import Testing
         #expect(codex.map(\.kind) == [.compaction])
     }
 
+    @Test func userLineWithTextAndToolResultKeepsBoth() {
+        let events = ClaudeInsightsParser.parse(lines: [Fixture.claudeUserTextAndResult(uuid: "u1", time: "2026-11-20T10:00:00.000Z")])
+        #expect(events.map(\.kind) == [.userMessage, .toolResult(success: true)])
+    }
+
+    @Test func booleansAndNegativesAreNotTokenCounts() throws {
+        let line = """
+        {"type":"assistant","timestamp":"2026-11-20T10:00:00.000Z","message":{"id":"m","model":"x","usage":{"input_tokens":true,"output_tokens":-5,"cache_read_input_tokens":7,"output_tokens_details":{"thinking_tokens":true}}}}
+        """
+        let e = try #require(ClaudeInsightsParser.parse(lines: [line]).first)
+        #expect(e.usage == TokenUsage(cacheRead: 7))
+        #expect(e.reasoningReported == false)
+    }
+
+    @Test func geminiTimestampMustBeAPositiveNumber() {
+        let ok = GeminiInsightsParser.parse(lines: ["{\"timestamp\":1795102412248}"])
+        #expect(ok.count == 1)
+        for bad in ["true", "0", "-5", "\"1795102412248\"", "null"] {
+            #expect(GeminiInsightsParser.parse(lines: ["{\"timestamp\":\(bad)}"]).isEmpty, "accepted \(bad)")
+        }
+    }
+
     @Test func localFileSystemStreamsLongLinesAcrossChunks() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("insights-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

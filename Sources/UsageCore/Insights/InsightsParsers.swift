@@ -1,15 +1,13 @@
 import Foundation
 
-private func int(_ any: Any?) -> Int {
-    if let n = any as? NSNumber { return n.intValue }
-    return 0
-}
-
-/// A real JSON integer; `true`/`false` do not count.
+/// A real JSON integer; `true`/`false` and missing values are nil.
 private func integer(_ any: Any?) -> Int? {
     guard let n = any as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
     return n.intValue
 }
+
+/// Token counts: missing, boolean or negative become 0.
+private func int(_ any: Any?) -> Int { max(0, integer(any) ?? 0) }
 
 private func string(_ any: Any?) -> String? {
     guard let s = any as? String, !s.isEmpty else { return nil }
@@ -77,7 +75,8 @@ public struct ClaudeInsightsParser {
             if let id { replyIndex[id] = events.count }
             events.append(InsightEvent(kind: .reply(isSidechain: sidechain), timestamp: ts, usage: usage,
                                        model: model, project: project, version: version,
-                                       dedupeKey: id.map { "m:" + $0 }))
+                                       dedupeKey: id.map { "m:" + $0 },
+                                       reasoningReported: integer(details?["thinking_tokens"]) != nil))
         case "user":
             if d["isMeta"] as? Bool == true || d["isCompactSummary"] as? Bool == true { return }
             let key = string(d["uuid"]).map { "u:" + $0 }
@@ -95,7 +94,8 @@ public struct ClaudeInsightsParser {
                     }
                 }
             }
-            if hasPrompt && results.isEmpty && !sidechain {
+            // A line can carry both the user's text and tool results; both are recorded.
+            if hasPrompt && !sidechain {
                 events.append(InsightEvent(kind: .userMessage, timestamp: ts, project: project,
                                            version: version, dedupeKey: key))
             }
@@ -185,6 +185,7 @@ public struct CodexInsightsParser {
                 if !delta.isZero {
                     var e = event(.tokens, ts)
                     e.usage = delta
+                    e.reasoningReported = integer(total["reasoning_output_tokens"]) != nil
                     // One request's own output, not the difference of running totals.
                     e.requestOutput = (info["last_token_usage"] as? [String: Any]).map { int($0["output_tokens"]) }
                     events.append(e)
@@ -215,10 +216,16 @@ public struct CodexInsightsParser {
     public func finish() -> [InsightEvent] { events }
 }
 
+private func finiteDouble(_ any: Any?) -> Double? {
+    guard let n = any as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue.isFinite else { return nil }
+    return n.doubleValue
+}
+
 /// Gemini (Antigravity) `history.jsonl`: only `timestamp` (milliseconds) and `workspace` are read.
 public enum GeminiInsightsParser {
     public static func parse(line: Data) -> InsightEvent? {
-        guard let d = object(line), let ms = (d["timestamp"] as? NSNumber)?.doubleValue else { return nil }
+        guard let d = object(line), let ms = integer(d["timestamp"]).map(Double.init) ?? finiteDouble(d["timestamp"]),
+              ms.isFinite, ms > 0 else { return nil }
         return InsightEvent(kind: .activity, timestamp: Date(timeIntervalSince1970: ms / 1000),
                             project: string(d["workspace"]))
     }

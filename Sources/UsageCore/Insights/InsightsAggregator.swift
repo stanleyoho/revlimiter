@@ -110,9 +110,9 @@ public struct InsightsAggregator: Sendable {
         } else {
             var mainReplies = 0, userMessages = 0, toolCalls = 0, toolOK = 0, toolFail = 0, auto = 0, manual = 0, compactions = 0
             var sub: [String: Int] = [:]
-            var tokens = TokenUsage.zero
+            var reportedOutput = 0, reportedReasoning = 0
             for e in recent {
-                tokens = tokens + e.usage
+                if e.reasoningReported { reportedOutput += e.usage.output; reportedReasoning += e.usage.reasoning }
                 switch e.kind {
                 case .reply(let side):
                     if side { sub[e.model ?? "unknown", default: 0] += 1 } else { mainReplies += 1 }
@@ -130,7 +130,7 @@ public struct InsightsAggregator: Sendable {
             let tools = toolOK + toolFail
             insightsSection = InsightsSection(
                 repliesPerUserMessage: userMessages > 0 ? .value(Double(mainReplies) / Double(userMessages)) : .noData,
-                reasoningShare: tokens.output > 0 ? .value(Double(tokens.reasoning) / Double(tokens.output)) : .noData,
+                reasoningShare: reportedOutput > 0 ? .value(Double(reportedReasoning) / Double(reportedOutput)) : .noData,
                 toolSuccessRate: tools > 0 ? .value(Double(toolOK) / Double(tools)) : .noData,
                 subagentModels: source == .claude
                     ? .value(sub.map { ModelCount(model: $0.key, count: $0.value) }
@@ -143,7 +143,7 @@ public struct InsightsAggregator: Sendable {
         }
 
         // Fun stats (all scanned data). "Reply" = a reply, or an activity entry for Gemini.
-        let counted = events.filter { isGemini ? $0.kind == .activity : isReply($0.kind) }
+        let counted = events.filter { $0.timestamp < tomorrow && (isGemini ? $0.kind == .activity : isReply($0.kind)) }
         var hours = [Int](repeating: 0, count: 24)
         var weekdays = [Int](repeating: 0, count: 7)
         var projects: [String: Int] = [:]
@@ -160,7 +160,8 @@ public struct InsightsAggregator: Sendable {
         var longestReply: Metric<Int> = .notProvided
         if !isGemini {
             busiestDay = .noData
-            if let best = intensity.filter({ $0.value > 0 }).max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }) {
+            // Ties go to the newer day, the same rule as the busiest week.
+            if let best = intensity.filter({ $0.value > 0 && $0.key <= today }).max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key < $1.key) }) {
                 busiestDay = .value(DayValue(date: best.key, value: best.value))
             }
             let outputs = events.compactMap { e -> Int? in

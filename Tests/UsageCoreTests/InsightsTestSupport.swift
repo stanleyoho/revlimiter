@@ -9,10 +9,14 @@ final class FakeInsightsFileSystem: InsightsFileSystem, @unchecked Sendable {
     private var _listCalls = 0
     private var _readCalls = 0
     private let symlinks: Set<String>
+    private let failAfterFirstLine: Set<String>
+    private var _readPaths: [String] = []
     /// Called at the start of every `listDirectory`.
     var onList: (@Sendable () -> Void)?
 
-    init(files: [String: [String]], failing: Set<String> = [], symlinks: Set<String> = []) {
+    init(files: [String: [String]], failing: Set<String> = [], symlinks: Set<String> = [],
+         failAfterFirstLine: Set<String> = []) {
+        self.failAfterFirstLine = failAfterFirstLine
         self.files = files
         self.failing = failing
         self.symlinks = symlinks
@@ -20,6 +24,7 @@ final class FakeInsightsFileSystem: InsightsFileSystem, @unchecked Sendable {
 
     var listCalls: Int { lock.withLock { _listCalls } }
     var readCalls: Int { lock.withLock { _readCalls } }
+    var readPaths: [String] { lock.withLock { _readPaths } }
 
     func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry] {
         lock.withLock { _listCalls += 1 }
@@ -34,15 +39,20 @@ final class FakeInsightsFileSystem: InsightsFileSystem, @unchecked Sendable {
         if seen.isEmpty { throw CocoaError(.fileReadNoSuchFile) }
         return seen.sorted { $0.key < $1.key }.map {
             let child = url.appendingPathComponent($0.key)
-            return InsightsDirectoryEntry(url: child, isDirectory: $0.value, isSymbolicLink: symlinks.contains(child.path))
+            let link = symlinks.contains(child.path)
+            return InsightsDirectoryEntry(url: child, isDirectory: $0.value, isSymbolicLink: link,
+                                          isRegularFile: !$0.value && !link)
         }
     }
 
     func forEachLine(at url: URL, _ body: (Data) -> Bool) throws {
-        lock.withLock { _readCalls += 1 }
+        lock.withLock { _readCalls += 1; _readPaths.append(url.path) }
         if failing.contains(url.path) { throw CocoaError(.fileReadCorruptFile) }
         guard let lines = files[url.path] else { throw CocoaError(.fileReadNoSuchFile) }
-        for line in lines where !line.isEmpty { if !body(Data(line.utf8)) { return } }
+        for line in lines where !line.isEmpty {
+            if !body(Data(line.utf8)) { return }
+            if failAfterFirstLine.contains(url.path) { throw CocoaError(.fileReadCorruptFile) }
+        }
     }
 }
 
@@ -58,9 +68,16 @@ enum Fixture {
     static func claudeAssistant(id: String, time: String, input: Int = 10, output: Int = 20, cacheRead: Int = 0,
                                 cacheWrite: Int = 0, thinking: Int = 0, model: String = "claude-test-1",
                                 sidechain: Bool = false, cwd: String = "/Users/example/app",
-                                version: String = "2.0.0") -> String {
+                                version: String = "2.0.0", details: Bool = true) -> String {
+        let detailsJSON = details ? ",\"output_tokens_details\":{\"thinking_tokens\":\(thinking)}" : ""
+        return """
+        {"type":"assistant","timestamp":"\(time)","cwd":"\(cwd)","version":"\(version)","isSidechain":\(sidechain),"message":{"id":"\(id)","model":"\(model)","usage":{"input_tokens":\(input),"output_tokens":\(output),"cache_read_input_tokens":\(cacheRead),"cache_creation_input_tokens":\(cacheWrite)\(detailsJSON)}}}
         """
-        {"type":"assistant","timestamp":"\(time)","cwd":"\(cwd)","version":"\(version)","isSidechain":\(sidechain),"message":{"id":"\(id)","model":"\(model)","usage":{"input_tokens":\(input),"output_tokens":\(output),"cache_read_input_tokens":\(cacheRead),"cache_creation_input_tokens":\(cacheWrite),"output_tokens_details":{"thinking_tokens":\(thinking)}}}}
+    }
+
+    static func claudeUserTextAndResult(uuid: String, time: String) -> String {
+        """
+        {"type":"user","uuid":"\(uuid)","timestamp":"\(time)","cwd":"/Users/example/app","version":"2.0.0","isSidechain":false,"message":{"role":"user","content":[{"type":"text","text":"hi"},{"type":"tool_result","tool_use_id":"t9","is_error":false,"content":"ok"}]}}
         """
     }
 
@@ -110,9 +127,11 @@ enum Fixture {
     }
 
     static func event(_ kind: InsightEvent.Kind, _ time: String, tokens: Int = 0, output: Int = 0, reasoning: Int = 0,
-                      model: String? = nil, project: String? = nil, version: String? = nil) -> InsightEvent {
+                      model: String? = nil, project: String? = nil, version: String? = nil,
+                      reasoningReported: Bool? = nil) -> InsightEvent {
         InsightEvent(kind: kind, timestamp: date(time),
                      usage: TokenUsage(input: tokens, output: output, reasoning: reasoning),
-                     model: model, project: project, version: version)
+                     model: model, project: project, version: version,
+                     reasoningReported: reasoningReported ?? (reasoning > 0))
     }
 }

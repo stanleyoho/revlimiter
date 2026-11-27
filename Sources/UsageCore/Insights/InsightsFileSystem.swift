@@ -5,8 +5,11 @@ public struct InsightsDirectoryEntry: Equatable, Sendable {
     public var isDirectory: Bool
     /// Symbolic links are never walked into, so a link loop cannot hang a scan.
     public var isSymbolicLink: Bool
-    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false) {
+    /// Only regular files are ever read: no links, sockets or pipes.
+    public var isRegularFile: Bool
+    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false, isRegularFile: Bool = true) {
         self.url = url; self.isDirectory = isDirectory; self.isSymbolicLink = isSymbolicLink
+        self.isRegularFile = isRegularFile
     }
 }
 
@@ -24,13 +27,14 @@ public struct LocalInsightsFileSystem: InsightsFileSystem {
     public init(chunkSize: Int = 128 * 1024) { self.chunkSize = max(chunkSize, 1) }
 
     public func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry] {
-        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey]
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey]
         let urls = try FileManager.default.contentsOfDirectory(
             at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
         return urls.map {
             let values = try? $0.resourceValues(forKeys: Set(keys))
             return InsightsDirectoryEntry(url: $0, isDirectory: values?.isDirectory ?? false,
-                                          isSymbolicLink: values?.isSymbolicLink ?? false)
+                                          isSymbolicLink: values?.isSymbolicLink ?? false,
+                                          isRegularFile: values?.isRegularFile ?? false)
         }
     }
 

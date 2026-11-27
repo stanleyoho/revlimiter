@@ -84,10 +84,12 @@ public struct InsightEvent: Equatable, Sendable {
     public var dedupeKey: String?
     /// Output tokens of one request, when the log records them separately from the running total (Codex).
     public var requestOutput: Int?
+    /// True when the log said how many output tokens were reasoning/thinking (0 is a real answer, absent is not).
+    public var reasoningReported: Bool
 
     public init(kind: Kind, timestamp: Date, usage: TokenUsage = .zero, model: String? = nil,
                 project: String? = nil, version: String? = nil, dedupeKey: String? = nil,
-                requestOutput: Int? = nil) {
+                requestOutput: Int? = nil, reasoningReported: Bool = false) {
         self.kind = kind
         self.timestamp = timestamp
         self.usage = usage
@@ -96,6 +98,7 @@ public struct InsightEvent: Equatable, Sendable {
         self.version = version
         self.dedupeKey = dedupeKey
         self.requestOutput = requestOutput
+        self.reasoningReported = reasoningReported
     }
 }
 

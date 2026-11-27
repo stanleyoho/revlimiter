@@ -31,8 +31,6 @@ final class InsightsModel {
 
     init(settings: AppSettings) { self.settings = settings }
 
-    var isEnabled: Bool { settings.insightsEnabled }
-    var isCalculating: Bool { isEnabled && result == nil }
 
     func windowDidOpen() {
         windowOpen = true

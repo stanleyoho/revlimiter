@@ -175,6 +175,32 @@ import Testing
         #expect(report([a, b], source: .codex).fun.longestReplyOutputTokens == .value(300))
     }
 
+    @Test func reasoningShareIgnoresRepliesThatDoNotReportIt() throws {
+        // Only a thinking duration, no output_tokens_details: no reasoning figure at all.
+        let none = ClaudeInsightsParser.parse(lines: [
+            Fixture.claudeAssistant(id: "a", time: "2026-11-26T10:00:00+08:00", output: 100, details: false),
+        ])
+        #expect(report(none).insights.reasoningShare == .noData)
+        // One reply reports 25 of 100; the other reports nothing and must not enter the denominator.
+        let mixed = ClaudeInsightsParser.parse(lines: [
+            Fixture.claudeAssistant(id: "b", time: "2026-11-26T10:00:00+08:00", output: 100, thinking: 25),
+            Fixture.claudeAssistant(id: "c", time: "2026-11-26T10:01:00+08:00", output: 900, details: false),
+        ])
+        #expect(report(mixed).insights.reasoningShare == .value(0.25))
+    }
+
+    @Test func funStatsIgnoreFutureTimestampsAndTieGoesToNewerDay() {
+        let r = report([
+            reply("2026-11-27T09:00:00+08:00", tokens: 100),
+            reply("2026-11-25T09:00:00+08:00", tokens: 100),   // same intensity, older
+            reply("2026-12-20T03:00:00+08:00", tokens: 100_000),   // in the future
+        ])
+        #expect(r.fun.hourHistogram[3] == 0)
+        #expect(r.fun.busiestDay == .value(DayValue(date: Fixture.date("2026-11-27T00:00:00+08:00"), value: 100)))
+        // Mon 23 .. Fri 27 holds both days of the week, so the week total wins; ties elsewhere pick newer.
+        #expect(r.calendar.busiestWeek == .value(DayValue(date: Fixture.date("2026-11-23T00:00:00+08:00"), value: 200)))
+    }
+
     @Test func emptyInputGivesNoDataNotCrash() {
         let r = report([])
         #expect(r.usage.last30Tokens == .noData)

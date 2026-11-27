@@ -64,7 +64,41 @@ import Testing
         let scanner = InsightsScanner(fileSystem: fs, home: Fixture.home, clock: { Fixture.now }, timeZone: Fixture.taipei)
         let result = try #require(scanner.scan(enabled: true))
         #expect(result.reports[.claude]?.usage.last30Tokens.value == 30)   // only "ok" (10 + 20 tokens)
-        #expect(fs.readCalls == 3)   // real claude file, real codex file, gemini history (missing)
+        #expect(fs.readCalls == 2)   // real claude file and real codex file; no Gemini history exists
+    }
+
+    @Test func symlinkedAndNonRegularFilesAreNeverRead() throws {
+        let real = "/Users/example/.claude/projects/p/real.jsonl"
+        let realCodex = "/Users/example/.codex/sessions/2026/rollout-real.jsonl"
+        let fs = FakeInsightsFileSystem(
+            files: [
+                real: [Fixture.claudeAssistant(id: "ok", time: "2026-11-26T10:00:00+08:00")],
+                "/Users/example/.claude/projects/p/link.jsonl": [Fixture.claudeAssistant(id: "bad", time: "2026-11-26T10:00:00+08:00")],
+                realCodex: [Fixture.codexItem("UserMessage", time: "2026-11-26T10:00:00Z")],
+                "/Users/example/.codex/sessions/2026/rollout-link.jsonl": [Fixture.codexItem("UserMessage", time: "2026-11-26T10:00:00Z")],
+                "/Users/example/.gemini/antigravity-cli/history.jsonl": ["{\"timestamp\":1795102412248,\"workspace\":\"/Users/example/g\"}"],
+            ],
+            symlinks: ["/Users/example/.claude/projects/p/link.jsonl",
+                       "/Users/example/.codex/sessions/2026/rollout-link.jsonl",
+                       "/Users/example/.gemini/antigravity-cli/history.jsonl"])
+        let scanner = InsightsScanner(fileSystem: fs, home: Fixture.home, clock: { Fixture.now }, timeZone: Fixture.taipei)
+        let result = try #require(scanner.scan(enabled: true))
+        #expect(fs.readPaths.sorted() == [realCodex, real].sorted())
+        #expect(result.reports[.gemini]?.fun.mostUsedProject == .noData)   // linked history was not read
+    }
+
+    @Test func geminiFileThatFailsHalfWayContributesNothing() throws {
+        let path = "/Users/example/.gemini/antigravity-cli/history.jsonl"
+        let fs = FakeInsightsFileSystem(
+            files: [path: ["{\"timestamp\":1795102412248,\"workspace\":\"/Users/example/g\"}",
+                           "{\"timestamp\":1795102412249,\"workspace\":\"/Users/example/g\"}"]],
+            failAfterFirstLine: [path])
+        let scanner = InsightsScanner(fileSystem: fs, home: Fixture.home, clock: { Fixture.now }, timeZone: Fixture.taipei)
+        let result = try #require(scanner.scan(enabled: true))
+        #expect(fs.readCalls == 1)
+        #expect(result.skippedFiles == 1)
+        #expect(result.reports[.gemini]?.fun.mostUsedProject == .noData)
+        #expect(result.reports[.gemini]?.calendar.activeDaysLast182 == 0)
     }
 
     @Test func enabledScannerReadsTheThreeFolders() throws {
