@@ -6,10 +6,10 @@
 4. T−1：備妥 [英文草稿](posts-en.md)、[繁中草稿](posts-zh-TW.md)與維護者的回覆時段；重看平台規則。
 5. T0：由維護者公開 repo 與 1.0.0 Release。用未登入視窗確認 README、正式 DMG 下載與 First launch 錨點。
 6. T0（T0 後）：依 [repo metadata](repo-metadata.md) 設定描述、topics 與 homepage；其中 `gh repo edit` 需維護者確認後執行。
-7. T0（T0 後）：維護者本人發 GitHub 連結與 `posts-en.md`「Show HN」；提交後貼第一則留言，不動員投票。
+7. T0（T0 後）：維護者本人發 GitHub 連結。參考 `posts-en.md`「Show HN」事實提綱，親自撰寫標題、內文與首則留言；不要貼生成文字，不動員投票。
 8. T+1（T0 後）：維護者本人發 `posts-zh-TW.md`「Threads」及 `posts-en.md`「X」；確認繁中 README 連結可用。
 9. T+3（T0 後）：若當日版規允許，維護者本人發 `posts-en.md`「Reddit」下的「r/SideProject」；版規不明則跳過。
 10. T+7（T0 後）：維護者本人發 `posts-en.md`「Product Hunt」；僅用免費上架，若不符合提交條件就延後。用報告的唯讀指令備份流量與下載數。
-11. T+14（T0 後）：檢查安裝障礙、來源流量與下載變化；awesome 清單未推薦於首月投遞，日後符合收錄條件時用 PR，無須另寫貼文。
+11. T+14（T0 後）：檢查安裝障礙、來源流量與下載變化；首月不投 Open Source Mac Apps（serhii-londar/open-source-mac-os-apps）。日後符合收錄條件，由維護者依其 [CONTRIBUTING](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/CONTRIBUTING.md) 提 PR：「Please ensure your pull request adheres to the following guidelines:」。
 12. T+21（T0 後）：備份第二段流量，整理重複需求與仍未解決的安裝／上游問題。
 13. T+30（T0 後）：重跑成效指標，按報告門檻決定觀察或評估 Pro；仍未確定的上游權限不能帶進付費版。

@@ -4,7 +4,7 @@
 
 - 先在 Show HN 發佈可試用的版本，隔天用 Threads 和 X 分別觸及台灣開發者及英文受眾。再視版規發 r/SideProject，最後排免費 Product Hunt；見「推廣管道」和「發佈時程」。[S18][S20][S21][S22][S23]
 - T−7 先決定哪些上游整合能隨版啟用，T0 才公開連結；首月優先修安裝阻塞，至少每週備份 GitHub 流量。維持 1.0.0 免費、ad-hoc 簽署、不公證，Homebrew 由獨立的自建 tap 工作交付；見「發佈時程」和「成效追蹤」。[S1][S2][S27]
-- 贊助首選 Ko-fi 接台灣 PayPal 商業帳戶，先過收款資格檢查；未就緒可先不掛連結。GitHub Sponsors 目前支援的地區清單未列台灣；見「贊助平台」。[S30][S31][S32][S33]
+- 贊助優先查核 Ko-fi 接台灣 PayPal 商業帳戶的資格；Ko-fi 台灣地區支援未驗證，確認前先不掛連結。GitHub Sponsors 目前支援的地區清單未列台灣；見「贊助平台」。[S30][S31][S32][S33]
 - 建議累積 300 次 DMG 下載、100 星，且有 5 位不同使用者明確表達對同一候選功能的付費意願，才開始評估 Pro；這些是主觀門檻，見「Pro 觸發條件」。下載數不等於人數。[S26][S28]
 - 最大風險是把尚無明確第三方授權的用量讀取方式，誤認為因為免費或唯讀就可公開推廣。公開前逐一確認授權；對有疑慮的整合，以文件化、允許的途徑替代，或停用；見「上游服務條款風險」。[S1][S14][S15][S16][S17]
 
@@ -16,23 +16,25 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | [CodexBar](https://github.com/steipete/CodexBar) | 約 23.5k | 2026-11-21，v0.85.0 | Claude、Codex、Antigravity；另有多個 provider | MIT／免費開源 | 未驗證／未驗證／有，專案 tap | [S3][S4][S5] |
 | [UsageBar · kubilayege](https://github.com/kubilayege/UsageBar) | 2 | 2026-11-26，v1.7.7 | Claude Code、Codex、Cursor、OpenCode；Gemini CLI、Antigravity 為實驗支援 | 授權及價格未驗證 | 未公證／未驗證／未驗證 | [S6][S7] |
-| [usagebar · vineellabs](https://github.com/vineellabs/usagebar) | 1 | 最新 commit 日期未驗證 | Codex、Claude | 授權及價格未驗證 | 未驗證／未驗證／未驗證；README 有本機安裝方式 | [S8] |
-| [UsageBar · idark7](https://github.com/idark7/UsageBar) | 0 | 2026-09-21，v3.0.1 | Claude Code、Codex | MIT／免費開源 | 未驗證／未驗證／有，專案 tap | [S9][S10] |
-| [UsageBar · abdelrahmanmagdii](https://github.com/abdelrahmanmagdii/usage-tracker) | 9 | 2026-11-22，v0.2.6 | Codex、Claude Code、Cursor；完整清單見 README | MIT／免費開源 | 有，見 release／未驗證／未驗證 | [S11][S12] |
+| [usagebar · vineellabs](https://github.com/vineellabs/usagebar) | 1 | 最新 commit 日期未驗證 | Codex、Claude | 授權及價格未驗證 | ad-hoc 簽署，公證未驗證／未上架／Homebrew 未驗證，README 指定從原始碼安裝 | [S8] |
+| [UsageBar · idark7](https://github.com/idark7/UsageBar) | 0 | 2026-09-21，v3.0.1 | Claude Code、Codex | MIT／免費開源 | 未公證，見 README／未驗證／有，專案 tap | [S9][S10] |
+| [UsageBar · abdelrahmanmagdii](https://github.com/abdelrahmanmagdii/usage-tracker) | 9 | 2026-11-22，v0.2.6 | Codex、Claude Code、Cursor、OpenCode、Devin、Antigravity、Gemini CLI | MIT／免費開源 | 有，見 README 及 release／未驗證／有，見 README | [S11][S12] |
+| [QuotaBar](https://github.com/QuotaBar/QuotaBar) | 48 | 2026-11-29，v0.6.8 | Claude、Codex、Gemini、Cursor、Grok、Antigravity 等 | MIT／免費開源 | 有，見 README／未驗證／有，gentpan tap | [S48][S49] |
+| [AgentLimits](https://github.com/Nihondo/AgentLimits) | 73 | 2026-10-31，v1.3.2 | Codex、Claude Code、GitHub Copilot；另有自訂服務 | MIT／免費開源 | 未驗證／未驗證／未驗證 | [S50][S51] |
 | [Revlimiter](https://github.com/stanleyoho/revlimiter) | 未公開，星數未驗證 | 1.0.0 在 CHANGELOG 為 Unreleased；公開 release 日期未驗證 | Claude Code、Codex、Gemini（透過 Antigravity） | MIT／1.0.0 免費 | 未公證／此次以 GitHub 分發／自建 tap 另案，未驗證可安裝 | [S1][S2] |
 
-- **定位為三個特定工具的用量面板。** CodexBar README 與 provider 文件也列出 Antigravity，kubilayege 的 README 也寫有實驗支援；不宜宣稱獨家。idark7 和 vineellabs README 的產品主軸是 Claude 和 Codex，Revlimiter 則明確把透過 Antigravity 取得的 Gemini 用量列為第三項。[S1][S3][S5][S6][S8][S9]
+- **定位為三個特定工具的用量面板。** CodexBar README 與 provider 文件也列出 Antigravity，kubilayege 的 README 也寫有實驗支援；abdelrahmanmagdii 的 UsageBar 同樣支援 Antigravity，且具公證與 Homebrew 安裝，是直接競爭對手。QuotaBar 也列有 Antigravity、公證與 Homebrew；AgentLimits 則以 macOS 小工具呈現 Codex、Claude Code 和 Copilot 用量。[S48][S50] idark7 和 vineellabs README 的產品主軸是 Claude 和 Codex，Revlimiter 則明確把透過 Antigravity 取得的 Gemini 用量列為第三項。[S1][S3][S5][S6][S8][S9][S11][S12]
 - **示範選擇性啟用 Insights 和中文安裝流程。** Revlimiter 的 README 記載 Insights 預設關閉，啟用後才掃描本機日誌，另有繁中 README。CodexBar README 也描述 Agent Sessions 的資料控制；不宜以「只有 Revlimiter 提供本機隱私設定」宣傳。未逐一確認其他產品是否有同等的洞察功能或繁中流程。[S1][S3][S13]
 
 ## 上游服務條款風險
 
 以下是產品與發佈風險評估，**非法律意見**。引文是官方條款節錄；適用約定須依實際帳戶、方案、地區及讀取方式確認。[S14][S15][S16][S17]
 
-**Anthropic：Claude 消費者條款**（https://www.anthropic.com/legal/consumer-terms ）[S14]
+**Anthropic：Claude 消費者條款與 Claude Code 說明**（https://www.anthropic.com/legal/consumer-terms ；https://code.claude.com/docs/en/legal-and-compliance ）[S14][S45]
 
-> Except when you are accessing our Services via an Anthropic API Key or where we otherwise explicitly permit it,
+> Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users. Moreover, developers may not collect, store, or intermediate Claude.ai credentials or session tokens
 
-同一款接續限制以自動或非人類方式存取。README 所載方式是透過本機 Keychain 讀取 Claude Code 登入資料，再呼叫用量端點；未驗證這個用途獲明確允許，亦不應把 Claude Code 登入資料當作條款所稱的 API Key。[S1][S14]
+消費者條款限制未明確允許的自動存取；Claude Code 文件另說 OAuth 供 Claude Code 與 Anthropic 原生程式的正常使用。README 所載整合從本機 Keychain 讀取 Claude Code 登入資料後呼叫用量端點，與上述限制直接相關。除非取得明確書面許可或改用允許的來源，建議停用該路徑。[S1][S14][S45]
 
 **OpenAI：Terms of Use**（https://openai.com/policies/terms-of-use/ ）[S15]
 
@@ -60,10 +62,10 @@ README 所載方式會透過 Codex CLI 登入資料讀取 ChatGPT 用量端點�
 
 | 管道 | 自我推廣規則 | 受眾與適合度 | 建議時機 | 是否推薦 | 來源 |
 | --- | --- | --- | --- | --- | --- |
-| Show HN | 提交自己做、可以試用的作品；標題用 Show HN:，不動員投票、不重貼。標題上限 80，見站內討論（此數字為二手來源）。 | 技術開發者；直接展示可下載作品 | T0 | 是 | [S18][S19] |
+| Show HN | 提交自己做、可以試用的作品；標題用 Show HN:，不動員投票、不重貼。標題上限 80，見站內討論（此數字為二手來源）。 規則：「Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.」[S44] | 技術開發者；直接展示可下載作品 | T0 | 是 | [S18][S19][S44] |
 | Reddit／r/SideProject | 發前讀版規；以開發者身分做一則原創分享，不跨版洗文；若當日版規或帳號限制不允許則跳過 | 獨立開發者；適合交代開發動機 | T+3 | 是，視當日規則 | [S20] |
 | Product Hunt | 直接連可下載頁；官方欄位限制為 tagline 60、description 500 字元。使用免費上架，不請人投票 | 工具採用者；安裝連結確認後再投 | T+7 | 是 | [S21] |
-| X | 遵循 Authenticity 規則，不大量重複發文或操弄互動；使用一般 280 字元貼文 | 英文工具使用者；適合短版介紹 | T+1 | 是 | [S22] |
+| X | 遵循 Authenticity 規則，不大量重複發文或操弄互動；使用一般 280 字元貼文 | 英文工具使用者；適合短版介紹 | T+1 | 是 | [S22][S46] |
 | Open Source Mac Apps 清單 | 以 PR 提交並符合收錄準則；沒有確認符合維護與收錄條件前不投 | 找 macOS 開源工具的受眾 | T+30 後重評 | 否，首月先不投 | [S24] |
 
 ### 台灣中文
@@ -82,7 +84,7 @@ T0 定義為 GitHub repo 公開且 1.0.0 Release 與 DMG 可匿名下載當天�
 2. **T−5**｜macOS：以乾淨帳號走一次下載、checksum、First launch，檢查畫面是否暴露帳號；用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S1]
 3. **T−3**｜Ko-fi／PayPal：查核註冊、合規與提款；未就緒暫不掛連結。用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S32][S33]
 4. **T−1**｜各站：再核對規則、功能文案、發文時段與素材；用 `posts-en.md`「Show HN」、「Reddit」、「Product Hunt」、「X」及 `posts-zh-TW.md`「Threads」。[S1][S18][S20][S21][S22][S23]
-5. **T0**｜GitHub、HN：驗證正式下載、記錄初始數字，維護者本人發 `posts-en.md`「Show HN」；GitHub 設定另依 `repo-metadata.md`「GitHub repo metadata 建議」。[S1][S18][S26][S28]
+5. **T0**｜GitHub、HN：驗證正式下載、記錄初始數字，維護者參考 `posts-en.md`「Show HN」事實提綱，親自撰寫標題、內文與首則留言後發佈；GitHub 設定另依 `repo-metadata.md`「GitHub repo metadata 建議」。[S1][S18][S44][S26][S28]
 6. **T+1**｜Threads、X：維護者本人發 `posts-zh-TW.md`「Threads」和 `posts-en.md`「X」。[S22][S23]
 7. **T+3**｜Reddit：版規確認允許才由維護者本人發 `posts-en.md`「Reddit」的「r/SideProject」，不符合就跳過。[S20]
 8. **T+7**｜Product Hunt、GitHub：維護者本人發 `posts-en.md`「Product Hunt」；備份首週數據，使用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S21][S26][S27]
@@ -104,7 +106,7 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 
 - **觸及和採用代理指標**：T+7 若未達 50 次正式 DMG 下載或 200 次頁面瀏覽，先核對連結、來源與安裝流程；是主觀早期診斷門檻。下載包含重複下載，瀏覽不等於安裝。若 release 換資產，分段保留讀值。[S26][S27]
 - **安裝與上游問題**：相同失敗有 3 位不同使用者回報就優先重現，屬主觀門檻；GitHub Issues 及貼文留言人工歸類，重複留言不重算。[S1][S28]
-- **付費訊號**：每週從 Ko-fi 後台記錄去重贊助者，從公開回饋人工整理相同需求及明確付費意願；贊助與意願分記。T+30 依下節門檻決策。[S28][S32]
+- **付費訊號**：若已開通 Ko-fi，每週從後台記錄去重贊助者，從公開回饋人工整理相同需求及明確付費意願；贊助與意願分記。T+30 依下節門檻決策。[S28][S32]
 
 ## 變現
 
@@ -115,11 +117,11 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 | 平台 | 台灣居民能否收款 | 手續費 | 撥款方式 | 來源 |
 | --- | --- | --- | --- | --- |
 | GitHub Sponsors | 否；以官方支援地區清單判斷，未列台灣。此處只談台灣居民直接加入 | 個人帳戶贊助免 GitHub 費；組織贊助最高 6%（依付款方式） | Stripe 為直接收款途徑，仍須符合資格 | [S30][S31] |
-| Ko-fi | 是，限符合台灣 PayPal 商業收款資格的跨境路徑；不假定本地付本地可用 | 一次性贊助在免費方案可 0% 平台費；其他模式／功能可為 5%，另加 PayPal 費 | 款項直接入 PayPal 或 Stripe；台灣採 PayPal，提款依帳戶規則 | [S32][S33] |
+| Ko-fi | 未驗證；Ko-fi 官方說明可連接 PayPal，但未找到明列台灣創作者資格的原文。台灣 PayPal 不支援以台灣帳戶付款給台灣帳戶，另見 [S47] | 一次性贊助在免費方案可 0% 平台費；其他模式／功能可為 5%，另加 PayPal 費 | 款項直接入 PayPal 或 Stripe；台灣採 PayPal，提款依帳戶規則 | [S32][S33] |
 | Buy Me a Coffee | 否；官方 Stripe 撥款名單未列台灣 | 平台 5%，另有刷卡費及 Stripe 撥款處理費 | Stripe 撥款至銀行帳戶 | [S34][S35] |
 | Open Collective | 未驗證；須指定 fiscal host 並取得其對台灣付款的確認 | host 費及支付處理費依 host；不能用單一費率代表所有方案 | 依 host 核准支出，再由 host 透過 PayPal 或其他支援方式支付 | [S36] |
 
-1.0.0 先選 Ko-fi 的一次性、自願贊助配台灣 PayPal 商業帳戶；現有官方文件可支持這條跨境路徑，且無須為了贊助設計 Pro 權限。先確認帳戶、提款、實際費率與贊助對象限制；連結無法啟用時照常發免費版，先不改走未驗證渠道。[S30][S32][S33][S34][S36]
+1.0.0 將 Ko-fi 的一次性、自願贊助列為首選查核方案。須先向 Ko-fi 確認台灣帳戶能連接、收款並提款，才上架連結；未確認時先發免費版。PayPal 台灣說明：「At the moment, PayPal only supports sending international payments to PayPal accounts registered outside of Taiwan.」這是付款端限制，不能用來證明 Ko-fi 收款資格。[S47][S30][S32][S33][S34][S36]
 
 ### Pro 觸發條件
 
@@ -135,7 +137,7 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 | --- | --- | --- | --- | --- | --- |
 | Gumroad | 是；官方撥款表列 Taiwan／TWD，仍須通過審核 | 直接銷售平台費 10% + US$0.50；Discover 為 30%。另核對付款處理費 | 有，Merchant of Record | 有，License Keys 與驗證 API | [S37][S38][S42] |
 | Paddle | 是；官方賣家排除名單未列台灣，仍須審核 | 標準 5% + US$0.50／交易 | 有，Merchant of Record | 新版內建授權碼未驗證；預算先以自管授權估算 | [S39][S40] |
-| Lemon Squeezy | 不推薦新上線；官方宣告服務退場，台灣新商店實際啟用未驗證 | 歷史牌價與退場期間新案適用費率未核實，不用於預算 | 既有商店有；退場後須重新確認替代平台 | 既有商店有；官方遷移比較說明替代方案差異 | [S41] |
+| Lemon Squeezy | 否，新賣家；官方已停止新註冊，預定 2027-03-31 停止服務 | 歷史牌價與退場期間新案適用費率未核實，不用於預算 | 既有商店有；退場後須重新確認替代平台 | 既有商店有；官方遷移比較說明替代方案差異 | [S41] |
 
 首選先拿 Gumroad 做台灣賣家、授權碼與退款的可行性驗證。Mac App Store 不適合直接沿用現有架構：Apple 要求 sandbox，既有流程依賴讀取其他工具的檔案、Keychain 項目及本機程序資訊；需要先在沙盒建置逐項驗證可用的權限或替代方案，才能判斷是否改走商店。[S1][S37][S42][S43]
 
@@ -145,7 +147,7 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 - Revlimiter 的公開星數、正式版最新下載位置、自建 tap 可用性。驗證方法：T0 匿名開啟 repo 和 release，並在獨立的 tap 驗收實際安裝。[S1][S2][S26]
 - 目前三家針對 README 所寫方式的第三方授權，以及與不同帳戶方案的條款差異。驗證方法：取得帳戶方案適用條款與上游書面確認，並獨立檢查替代介面的使用範圍。[S14][S15][S16][S17]
 - r/SideProject 帳號限制、Threads 規則頁即時全文、Soft_Job 和 Soft & Share 當日自推規則及當前 HN 表單實測上限。驗證方法：發佈前看當日規則、置頂文章及實際送出表單欄位；社團未明確允許就不投。[S18][S19][S20][S23][S25][S29]
-- Ko-fi／PayPal 對特定收款帳戶的最終審核、Open Collective 對台灣個人的指定 host 撥款、Paddle 當前內建授權碼、Lemon Squeezy 退場期間的新案費率及台灣新商店啟用。驗證方法：向支付平台或所選 host 確認帳戶國別及撥款條件；Pro 前在核准帳戶以測試模式核對授權流程及當期費率。[S32][S33][S36][S39][S40][S41]
+- Ko-fi 對台灣創作者的地區資格及 PayPal 對特定收款帳戶的最終審核、Open Collective 對台灣個人的指定 host 撥款、Paddle 當前內建授權碼。驗證方法：向支付平台或所選 host 確認帳戶國別及撥款條件；Pro 前在核准帳戶以測試模式核對授權流程及當期費率。[S32][S33][S36][S39][S40][S41]
 
 ## 來源
 
@@ -192,3 +194,11 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 - [S41] Lemon Squeezy 退場／遷移 — https://docs.lemonsqueezy.com/migration（查詢 2026-12-02）
 - [S42] Gumroad License Keys — https://gumroad.com/help/article/76-license-keys（查詢 2026-12-02）
 - [S43] Apple App Sandbox — https://developer.apple.com/documentation/security/app-sandbox（查詢 2026-12-02）
+- [S44] Hacker News Guidelines — https://news.ycombinator.com/newsguidelines.html（查詢 2026-12-02）
+- [S45] Claude Code Legal and compliance — https://code.claude.com/docs/en/legal-and-compliance（查詢 2026-12-02）
+- [S46] X Counting Characters（一般貼文上限 280；每個 URL 計 23） — https://docs.x.com/fundamentals/counting-characters（查詢 2026-12-02）
+- [S47] PayPal TW How do I send payments? — https://securepayments.paypal.com/tw/cshelp/article/how-do-i-send-payments-help293?locale.x=en_TW（查詢 2026-12-02）
+- [S48] QuotaBar README 與 GitHub 星數 — https://github.com/QuotaBar/QuotaBar（查詢 2026-12-02）
+- [S49] QuotaBar 最新正式 Release — https://github.com/QuotaBar/QuotaBar/releases/latest（查詢 2026-12-02）
+- [S50] AgentLimits README 與 GitHub 星數 — https://github.com/Nihondo/AgentLimits（查詢 2026-12-02）
+- [S51] AgentLimits v1.3.2 — https://github.com/Nihondo/AgentLimits/releases/tag/v1.3.2（查詢 2026-12-02）
