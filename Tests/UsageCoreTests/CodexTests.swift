@@ -118,13 +118,27 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         #expect(found.loggedAt == Date(timeIntervalSince1970: 1_000))
     }
 
-    @Test func fallsBackToLog() async throws {
+    @Test(arguments: ["2026-11-17T02:32:00Z", "2026-11-17T16:00:00Z"])
+    func codexLogFallbackUsesDataTime(currentTime: String) async throws {
         let sessions = try tempDir()
         try write(logLine(percent: 42, timestamp: "2026-11-17T02:30:00Z") + "\n",
                   to: sessions.appendingPathComponent("s.jsonl"), modified: now)
-        let (provider, _) = try makeProvider(status: 500, sessions: sessions)
-        let snap = try await provider.fetch(now: now)
-        #expect(snap.note == "from codex log (02:30)")
+        let http = CodexFakeHTTP()
+        http.status = 500
+        let authDir = try tempDir()
+        let auth = authDir.appendingPathComponent("auth.json")
+        try authJSON.write(to: auth)
+        let timeZone = try #require(TimeZone(secondsFromGMT: 8 * 3600))
+        let zonedProvider = CodexProvider(http: http, authFile: auth, sessionsDir: sessions, timeZone: timeZone)
+        let pollTime = try #require(DateParsing.iso8601(currentTime))
+        let loggedAt = try #require(DateParsing.iso8601("2026-11-17T02:30:00Z"))
+        let snap = try await zonedProvider.fetch(now: pollTime)
+        let nextDay = currentTime == "2026-11-17T16:00:00Z"
+        #expect(snap.note == (nextDay ? "from codex log (11-17 10:30)" : "from codex log (10:30)"))
+        #expect(snap.fetchedAt == loggedAt)
+        var state = ProviderState()
+        state.apply(.success(snap), at: pollTime)
+        #expect(state.isStale(now: pollTime) == nextDay)
         #expect(snap.planBadge == nil)
         #expect(snap.limits[0].percentUsed == 42)
     }
@@ -149,10 +163,24 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         }
     }
 
-    @Test func missingAuthFileIsAuthExpired() async throws {
+    @Test func notSetUpWithLogsUsesPlainNote() async throws {
+        let sessions = try tempDir()
+        try write(logLine(percent: 42, timestamp: "2026-11-17T02:30:00Z") + "\n",
+                  to: sessions.appendingPathComponent("s.jsonl"), modified: now)
         let http = CodexFakeHTTP()
-        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
-        let provider = CodexProvider(http: http, authFile: missing, sessionsDir: missing, timeZone: utc)
+        let provider = CodexProvider(http: http, authFile: sessions.appendingPathComponent("auth.json"),
+                                     sessionsDir: sessions, timeZone: utc)
+        let snap = try await provider.fetch(now: now)
+        #expect(snap.note == "from codex log (11-17 02:30)")
+        #expect(http.requests.isEmpty)
+    }
+
+    @Test func malformedAuthFileStaysAuthExpired() async throws {
+        let dir = try tempDir()
+        let auth = dir.appendingPathComponent("auth.json")
+        try Data("{}".utf8).write(to: auth)
+        let http = CodexFakeHTTP()
+        let provider = CodexProvider(http: http, authFile: auth, sessionsDir: dir, timeZone: utc)
         await #expect(throws: ProviderError.authExpired) { try await provider.fetch(now: now) }
         #expect(http.requests.isEmpty)
     }
@@ -178,7 +206,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         let (provider, http) = try makeProvider(sessions: try tempDir())
         _ = try await provider.fetch(now: now)
         let req = try #require(http.requests.first)
-        #expect(req.value(forHTTPHeaderField: "User-Agent") == "Revlimiter/0.1")
+        #expect(req.value(forHTTPHeaderField: "User-Agent") == "Revlimiter/dev")
     }
 
     @Test func malformedWindowIsFormatChanged() {
@@ -272,14 +300,14 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         #expect(snap.note == nil)
     }
 
-    @Test func unreadableAuthDoesNotBackOff() async throws {
+    @Test func notSetUpWhenAuthFileMissingDoesNotBackOff() async throws {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString)")
         let dir = try tempDir()
         let http = CodexFakeHTTP()
         http.body = weeklyOnly
         let authURL = dir.appendingPathComponent("auth.json")
         let provider = CodexProvider(http: http, authFile: authURL, sessionsDir: missing, timeZone: utc)
-        await #expect(throws: ProviderError.authExpired) { try await provider.fetch(now: now) }
+        await #expect(throws: ProviderError.notSetUp) { try await provider.fetch(now: now) }
         #expect(http.requests.isEmpty)
         try authJSON.write(to: authURL)
         _ = try await provider.fetch(now: now.addingTimeInterval(31))

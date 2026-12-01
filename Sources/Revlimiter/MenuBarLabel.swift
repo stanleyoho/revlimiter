@@ -12,11 +12,24 @@ struct MenuBarLabel: View {
         let hidden = settings.hiddenProviders
         if DisplayModel.showsGlyph(showUsage: settings.showUsageInMenuBar, hidden: hidden) {
             Image(nsImage: MenuBarGlyph.image(template: true))
+                .accessibilityLabel(Text(verbatim: AppIdentity.name))
         } else {
             let items = DisplayModel.menuBarItems(model.store.states, warn: settings.warnThreshold,
                                                   critical: settings.criticalThreshold, now: Date(), hidden: hidden)
             Image(nsImage: Self.makeImage(items))
+                .accessibilityLabel(Text(verbatim: Self.spokenUsage(items)))
         }
+    }
+
+    private static func spokenUsage(_ items: [MenuBarItem]) -> String {
+        guard !items.isEmpty else { return AppIdentity.name }
+        let providers = items.map { item in
+            let percentages = item.text.split(separator: "/").compactMap(Double.init).map {
+                ($0 / 100).formatted(.percent.precision(.fractionLength(0)))
+            }
+            return "\(item.provider.displayName) \(ListFormatter.localizedString(byJoining: percentages))"
+        }
+        return ListFormatter.localizedString(byJoining: providers)
     }
 
     private nonisolated static let dot: CGFloat = 7

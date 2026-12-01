@@ -12,6 +12,16 @@ import Foundation
                          fetchedAt: now, note: nil)
     }
 
+    @Test func staleNoAlertDoesNotConsumeFreshAlert() {
+        var tracker = ThresholdTracker()
+        var snapshot = snap(96, resetsAt: now.addingTimeInterval(3600))
+        snapshot.fetchedAt = now.addingTimeInterval(-121)
+        #expect(tracker.alerts(for: snapshot, thresholds: [80, 95], now: now).isEmpty)
+        #expect(tracker.fired.isEmpty)
+        snapshot.fetchedAt = now.addingTimeInterval(-120)
+        #expect(tracker.alerts(for: snapshot, thresholds: [80, 95], now: now).map(\.threshold) == [95])
+    }
+
     @Test func firesOnce() {
         var t = ThresholdTracker()
         let reset = now.addingTimeInterval(3600)

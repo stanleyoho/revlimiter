@@ -34,10 +34,12 @@ public struct ThresholdTracker: Codable, Equatable {
             return epoch >= cutoff
         }
 
+        guard now.timeIntervalSince(snapshot.fetchedAt) <= ProviderSnapshot.staleAfter else { return [] }
+
         let sorted = Set(thresholds).sorted()
         var result: [ThresholdAlert] = []
         for limit in snapshot.limits {
-            // A passed reset counts as 0% (same rule as the display); a stale snapshot must not fire.
+            // A passed reset counts as 0% (same rule as the display).
             if let reset = limit.resetsAt, reset <= now { continue }
             // Round to the nearest minute so sub-second jitter in the same window's reset time
             // cannot produce a new key (and a duplicate alert).

@@ -51,34 +51,38 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
         let failure: ProviderError
         // attributesOfItem, not URL.resourceValues: the latter caches per URL value.
         let stamp = (try? FileManager.default.attributesOfItem(atPath: authFile.path))?[.modificationDate] as? Date
-        if let waiting = backoff.blocked(now: now, currentAuthStamp: stamp) {
-            failure = waiting
-        } else if let auth = readAuth() {
+        do throws(ProviderError) {
+            let auth = try readAuth()
+            if let waiting = backoff.blocked(now: now, currentAuthStamp: stamp) { throw waiting }
             do {
                 let snapshot = try await fetchFromNetwork(auth: auth, now: now)
                 backoff.succeeded()
                 return snapshot
             } catch {
                 backoff.failed(error, now: now, authStamp: stamp)
-                failure = error
+                throw error
             }
-        } else {
-            // Nothing was sent, so this is not a network failure: no backoff.
-            failure = .authExpired
+        } catch {
+            failure = error
         }
         guard let logged = CodexLogParser.latest(sessionsDir: sessionsDir) else { throw failure }
-        let time = timeText(logged.loggedAt)
+        let time = timeText(logged.loggedAt, now: now)
         let note = failure == .authExpired
             ? String(localized: "Signed out: open codex once to fix. Showing data from the codex log (\(time))")
             : String(localized: "from codex log (\(time))")
         return ProviderSnapshot(provider: .codex, planBadge: nil, limits: logged.limits,
-                                fetchedAt: now, note: note)
+                                fetchedAt: logged.loggedAt, note: note)
     }
 
     /// Re-read every time: codex may have refreshed the token since the last poll.
-    private func readAuth() -> CodexAuth? {
-        guard let raw = try? Data(contentsOf: authFile) else { return nil }
-        return try? CodexAuth.parse(raw)
+    private func readAuth() throws(ProviderError) -> CodexAuth {
+        do {
+            return try CodexAuth.parse(Data(contentsOf: authFile))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            throw .notSetUp
+        } catch {
+            throw .authExpired
+        }
     }
 
     private func fetchFromNetwork(auth: CodexAuth, now: Date) async throws(ProviderError) -> ProviderSnapshot {
@@ -109,11 +113,13 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
                                 fetchedAt: now, note: nil)
     }
 
-    private func timeText(_ date: Date) -> String {
+    private func timeText(_ date: Date, now: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm"
+        formatter.dateFormat = calendar.isDate(date, inSameDayAs: now) ? "HH:mm" : "MM-dd HH:mm"
         return formatter.string(from: date)
     }
 }

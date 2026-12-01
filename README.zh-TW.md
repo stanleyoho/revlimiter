@@ -43,7 +43,7 @@
 | Codex | Codex 用量上限、方案標籤 | Codex CLI 已用 ChatGPT 帳號登入（`~/.codex/auth.json`）。若登入已過期，會退而使用 Codex 工作紀錄（`~/.codex/sessions/`）裡最近一次的數字。 |
 | Gemini（透過 Antigravity） | Antigravity 回報的 Gemini 用量上限、方案標籤 | Antigravity 正在這台 Mac 上執行。Revlimiter 會找到它的本機 language server，並透過 `127.0.0.1` 詢問。 |
 
-沒在使用的服務就不會顯示資料。
+尚未設定的工具在沒有用量資料時會顯示「這台 Mac 尚未設定」。如果 Antigravity 沒有執行，卡片會顯示「開啟 Antigravity 才能讀取」。
 
 ## 安裝
 

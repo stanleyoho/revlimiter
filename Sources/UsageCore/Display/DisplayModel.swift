@@ -30,6 +30,26 @@ public struct PillItem: Equatable, Sendable {
 }
 
 public enum DisplayModel {
+    public static func statusMessage(for error: ProviderError, provider: ProviderID,
+                                     nextAttemptAt: Date?, now: Date) -> String {
+        switch error {
+        case .authExpired:
+            provider == .codex
+                ? String(localized: "Signed out: open codex once to fix")
+                : String(localized: "Signed out: open claude once to fix")
+        case .notSetUp:
+            String(localized: "Not set up on this Mac")
+        case .notRunning:
+            String(localized: "Open Antigravity to read usage")
+        case .formatChanged, .http(404), .http(410):
+            String(localized: "Data format changed; update Revlimiter")
+        case .rateLimited:
+            rateLimitMessage(nextAttemptAt: nextAttemptAt, now: now)
+        case .http, .network:
+            String(localized: "Can't read right now; retrying soon")
+        }
+    }
+
     /// Rate-limit status line; minutes are rounded up, minimum 1.
     public static func rateLimitMessage(nextAttemptAt: Date?, now: Date) -> String {
         guard let nextAttemptAt else { return String(localized: "Can't read right now; retrying soon") }

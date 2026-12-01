@@ -16,6 +16,8 @@ public struct ClaudeProvider: UsageProvider {
         do {
             raw = try runner.run("/usr/bin/security",
                                  ["find-generic-password", "-s", "Claude Code-credentials", "-w"])
+        } catch CommandError.exit(44) {
+            throw .notSetUp
         } catch CommandError.timedOut {
             throw .network("keychain timeout")
         } catch {
