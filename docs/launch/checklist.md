@@ -1,15 +1,15 @@
 # Revlimiter 1.0.0 發佈清單
 
-1. T−7：依[報告](../research/2026-12-02-promotion-monetization.md)的「上游服務條款風險」逐項判斷是否能隨版啟用；必要時停用有疑慮的 provider 並同步修正所有貼文。
+1. T−7 前：依[報告](../research/2026-12-02-promotion-monetization.md)的「上游服務條款風險」決定 Claude Code 整合是否隨版啟用。未取得明確許可或改用官方允許的來源時，停用該路徑，並從所有草稿及 `repo-metadata.md` 移除 Claude Code（含描述、topics 和指令）。同時確認其他整合的發佈條件。
 2. T−5：用乾淨的 macOS 帳號按 README 重跑 DMG 安裝與 First launch；核對 checksum、截圖及隱私說明，不暴露帳號或憑證。
 3. T−3：依報告「贊助平台」查核 Ko-fi／PayPal 資格。未就緒就先不放連結；1.0.0 不賣功能。
 4. T−1：備妥 [英文草稿](posts-en.md)、[繁中草稿](posts-zh-TW.md)與維護者的回覆時段；重看平台規則。
-5. T0：由維護者公開 repo 與 1.0.0 Release。用未登入視窗確認 README、正式 DMG 下載與 First launch 錨點。
+5. T0：由維護者公開 repo 與 1.0.0 Release。用未登入視窗確認 README、正式 DMG 下載與 First launch 錨點。記錄初始數字（DMG 下載、GitHub 流量及星數），供後續比較。
 6. T0（T0 後）：依 [repo metadata](repo-metadata.md) 設定描述、topics 與 homepage；其中 `gh repo edit` 需維護者確認後執行。
 7. T0（T0 後）：維護者本人發 GitHub 連結。參考 `posts-en.md`「Show HN」事實提綱，親自撰寫標題、內文與首則留言；不要貼生成文字，不動員投票。
 8. T+1（T0 後）：維護者本人發 `posts-zh-TW.md`「Threads」及 `posts-en.md`「X」；確認繁中 README 連結可用。
 9. T+3（T0 後）：若當日版規允許，維護者本人發 `posts-en.md`「Reddit」下的「r/SideProject」；版規不明則跳過。
 10. T+7（T0 後）：維護者本人發 `posts-en.md`「Product Hunt」；僅用免費上架，若不符合提交條件就延後。用報告的唯讀指令備份流量與下載數。
-11. T+14（T0 後）：檢查安裝障礙、來源流量與下載變化；首月不投 Open Source Mac Apps（serhii-londar/open-source-mac-os-apps）。日後符合收錄條件，由維護者依其 [CONTRIBUTING](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/CONTRIBUTING.md) 提 PR：「Please ensure your pull request adheres to the following guidelines:」。
+11. T+14（T0 後）：備份流量，檢查安裝障礙、來源流量與下載變化，優先處理重複的安裝阻塞。首月不投 Open Source Mac Apps（serhii-londar/open-source-mac-os-apps）。日後符合收錄條件，由維護者依其 [CONTRIBUTING](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/CONTRIBUTING.md) 提 PR：「Please ensure your pull request adheres to the following guidelines:」。
 12. T+21（T0 後）：備份第二段流量，整理重複需求與仍未解決的安裝／上游問題。
 13. T+30（T0 後）：重跑成效指標，按報告門檻決定觀察或評估 Pro；仍未確定的上游權限不能帶進付費版。

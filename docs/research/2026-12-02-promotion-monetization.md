@@ -6,7 +6,7 @@
 - T−7 先決定哪些上游整合能隨版啟用，T0 才公開連結；首月優先修安裝阻塞，至少每週備份 GitHub 流量。維持 1.0.0 免費、ad-hoc 簽署、不公證，Homebrew 由獨立的自建 tap 工作交付；見「發佈時程」和「成效追蹤」。[S1][S2][S27]
 - 贊助優先查核 Ko-fi 接台灣 PayPal 商業帳戶的資格；Ko-fi 台灣地區支援未驗證，確認前先不掛連結。GitHub Sponsors 目前支援的地區清單未列台灣；見「贊助平台」。[S30][S31][S32][S33]
 - 建議累積 300 次 DMG 下載、100 星，且有 5 位不同使用者明確表達對同一候選功能的付費意願，才開始評估 Pro；這些是主觀門檻，見「Pro 觸發條件」。下載數不等於人數。[S26][S28]
-- 最大風險是把尚無明確第三方授權的用量讀取方式，誤認為因為免費或唯讀就可公開推廣。公開前逐一確認授權；對有疑慮的整合，以文件化、允許的途徑替代，或停用；見「上游服務條款風險」。[S1][S14][S15][S16][S17]
+- 最大風險是 Anthropic 明文禁止第三方開發者代使用者以 Free、Pro、Max 或 Ultra 方案憑證送出請求，與 Revlimiter 目前使用 Claude Code 登入憑證讀取用量的路徑直接衝突。T−7 前決定 Claude Code 整合是否隨版啟用；若停用，從所有草稿與 `repo-metadata.md` 移除 Claude Code（含描述、topics 和指令），見「上游服務條款風險」。[S1][S45]
 
 ## 競品比較
 
@@ -16,10 +16,10 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | [CodexBar](https://github.com/steipete/CodexBar) | 約 23.5k | 2026-11-21，v0.85.0 | Claude、Codex、Antigravity；另有多個 provider | MIT／免費開源 | 未驗證／未驗證／有，專案 tap | [S3][S4][S5] |
 | [UsageBar · kubilayege](https://github.com/kubilayege/UsageBar) | 2 | 2026-11-26，v1.7.7 | Claude Code、Codex、Cursor、OpenCode；Gemini CLI、Antigravity 為實驗支援 | 授權及價格未驗證 | 未公證／未驗證／未驗證 | [S6][S7] |
-| [usagebar · vineellabs](https://github.com/vineellabs/usagebar) | 1 | 最新 commit 日期未驗證 | Codex、Claude | 授權及價格未驗證 | ad-hoc 簽署，公證未驗證／未上架／Homebrew 未驗證，README 指定從原始碼安裝 | [S8] |
+| [usagebar · vineellabs](https://github.com/vineellabs/usagebar) | 1 | 2026-07-19，commit `dc71f4d` | Codex、Claude | 授權及價格未驗證 | ad-hoc 簽署，公證未驗證／未上架（README）／Homebrew 未驗證，README 指定從原始碼安裝 | [S8][S54] |
 | [UsageBar · idark7](https://github.com/idark7/UsageBar) | 0 | 2026-09-21，v3.0.1 | Claude Code、Codex | MIT／免費開源 | 未公證，見 README／未驗證／有，專案 tap | [S9][S10] |
-| [UsageBar · abdelrahmanmagdii](https://github.com/abdelrahmanmagdii/usage-tracker) | 9 | 2026-11-22，v0.2.6 | Codex、Claude Code、Cursor、OpenCode、Devin、Antigravity、Gemini CLI | MIT／免費開源 | 有，見 README 及 release／未驗證／有，見 README | [S11][S12] |
-| [QuotaBar](https://github.com/QuotaBar/QuotaBar) | 48 | 2026-11-29，v0.6.8 | Claude、Codex、Gemini、Cursor、Grok、Antigravity 等 | MIT／免費開源 | 有，見 README／未驗證／有，gentpan tap | [S48][S49] |
+| [UsageBar · abdelrahmanmagdii](https://github.com/abdelrahmanmagdii/usage-tracker) | 9 | 2026-11-22，v0.2.6 | Codex、Claude Code、Cursor、OpenCode、Devin、Antigravity、Gemini CLI | MIT／免費開源 | 有，見 README 及 release／未上架（README）／有，見 README | [S11][S12] |
+| [QuotaBar](https://github.com/QuotaBar/QuotaBar) | 48 | 2026-11-29，v0.6.8 | Claude、Codex、Gemini、Cursor、Grok、Antigravity 等 | MIT／免費開源 | 有，見 README／未上架（README）／有，gentpan tap | [S48][S49] |
 | [AgentLimits](https://github.com/Nihondo/AgentLimits) | 73 | 2026-10-31，v1.3.2 | Codex、Claude Code、GitHub Copilot；另有自訂服務 | MIT／免費開源 | 未驗證／未驗證／未驗證 | [S50][S51] |
 | [Revlimiter](https://github.com/stanleyoho/revlimiter) | 未公開，星數未驗證 | 1.0.0 在 CHANGELOG 為 Unreleased；公開 release 日期未驗證 | Claude Code、Codex、Gemini（透過 Antigravity） | MIT／1.0.0 免費 | 未公證／此次以 GitHub 分發／自建 tap 另案，未驗證可安裝 | [S1][S2] |
 
@@ -34,6 +34,12 @@
 
 > Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users. Moreover, developers may not collect, store, or intermediate Claude.ai credentials or session tokens
 
+[S45]
+
+> Except when you are accessing our Services via an Anthropic API Key or where we otherwise explicitly permit it, to access the Services through automated or non-human means, whether through a bot, script, or otherwise.
+
+[S14]
+
 消費者條款限制未明確允許的自動存取；Claude Code 文件另說 OAuth 供 Claude Code 與 Anthropic 原生程式的正常使用。README 所載整合從本機 Keychain 讀取 Claude Code 登入資料後呼叫用量端點，與上述限制直接相關。除非取得明確書面許可或改用允許的來源，建議停用該路徑。[S1][S14][S45]
 
 **OpenAI：Terms of Use**（https://openai.com/policies/terms-of-use/ ）[S15]
@@ -41,6 +47,8 @@
 > Automatically or programmatically extract data or Output (defined below).
 
 README 所載方式會透過 Codex CLI 登入資料讀取 ChatGPT 用量端點；條文提到 data，不能只因未讀取模型輸出就排除適用。純本機日誌與網路讀取應分開評估，後者未驗證獲授權。[S1][S15]
+
+競品 UsageBar 以官方 Codex App Server 取得用量；是否適用 Revlimiter 未驗證。[S11][S52]
 
 **Google：Antigravity 補充條款與 Google 通用條款**（https://antigravity.google/terms ；https://policies.google.com/terms?hl=en ）[S16][S17]
 
@@ -72,7 +80,7 @@ README 所載方式會透過 Codex CLI 登入資料讀取 ChatGPT 用量端點�
 
 | 管道 | 自我推廣規則 | 受眾與適合度 | 建議時機 | 是否推薦 | 來源 |
 | --- | --- | --- | --- | --- | --- |
-| Threads | 依 Meta 垃圾內容政策，不重複洗文或人為灌互動；當日確認官方頁面 | 台灣開發者及 macOS 使用者；繁中 README 容易接續 | T+1 | 是 | [S23] |
+| Threads | 單篇貼文正文上限 500 字元；依 Meta 垃圾內容政策，不重複洗文或人為灌互動 | 台灣開發者及 macOS 使用者；繁中 README 容易接續 | T+1 | 是 | [S23][S53] |
 | PTT Soft_Job | 以看板置底及板主公告為準；自推產品是否允許未驗證 | 軟體從業者；就業主題與工具發佈不完全相符 | 首月不投 | 否 | [S25] |
 | Facebook Soft & Share 社群 | 以社團管理員的 Rules／置頂為準；目前自推規則未驗證 | 開發者受眾，但社團許可未核實 | 首月不投 | 否 | [S29] |
 
@@ -80,17 +88,17 @@ README 所載方式會透過 Codex CLI 登入資料讀取 ChatGPT 用量端點�
 
 T0 定義為 GitHub repo 公開且 1.0.0 Release 與 DMG 可匿名下載當天。未列出的日期不另發文，維護者處理留言、安裝回報與上游異常。[S1][S2][S18][S21][S26]
 
-1. **T−7**｜本機／GitHub：確認上游條款、停用條件、DMG 與公開範圍；用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S1][S14][S15][S16][S17]
-2. **T−5**｜macOS：以乾淨帳號走一次下載、checksum、First launch，檢查畫面是否暴露帳號；用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S1]
-3. **T−3**｜Ko-fi／PayPal：查核註冊、合規與提款；未就緒暫不掛連結。用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S32][S33]
-4. **T−1**｜各站：再核對規則、功能文案、發文時段與素材；用 `posts-en.md`「Show HN」、「Reddit」、「Product Hunt」、「X」及 `posts-zh-TW.md`「Threads」。[S1][S18][S20][S21][S22][S23]
-5. **T0**｜GitHub、HN：驗證正式下載、記錄初始數字，維護者參考 `posts-en.md`「Show HN」事實提綱，親自撰寫標題、內文與首則留言後發佈；GitHub 設定另依 `repo-metadata.md`「GitHub repo metadata 建議」。[S1][S18][S44][S26][S28]
-6. **T+1**｜Threads、X：維護者本人發 `posts-zh-TW.md`「Threads」和 `posts-en.md`「X」。[S22][S23]
-7. **T+3**｜Reddit：版規確認允許才由維護者本人發 `posts-en.md`「Reddit」的「r/SideProject」，不符合就跳過。[S20]
-8. **T+7**｜Product Hunt、GitHub：維護者本人發 `posts-en.md`「Product Hunt」；備份首週數據，使用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S21][S26][S27]
-9. **T+14**｜GitHub：備份流量，整理安裝和上游問題，優先修重複的阻塞；用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S26][S27]
-10. **T+21**｜GitHub、Ko-fi：再備份流量、核對贊助與去重需求；用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S27][S32]
-11. **T+30**｜GitHub、Ko-fi：備份流量、以門檻做 Pro 評估決策；用 `checklist.md`「Revlimiter 1.0.0 發佈清單」。[S26][S27][S28][S32]
+1. **T−7 前**｜本機／GitHub：決定整合啟用範圍，見 `checklist.md` 第 1 步。[S1][S45]
+2. **T−5**｜macOS：測試安裝與首次啟動，見 `checklist.md` 第 2 步。[S1]
+3. **T−3**｜Ko-fi／PayPal：查核贊助資格，見 `checklist.md` 第 3 步。[S32][S33]
+4. **T−1**｜各發佈平台：檢查 `posts-en.md`「Show HN」、「Reddit」、「Product Hunt」、「X」及 `posts-zh-TW.md`「Threads」，見 `checklist.md` 第 4 步。[S18][S20][S21][S22][S23]
+5. **T0**｜GitHub、HN：公開發行、設定 metadata、發 Show HN；參考 `repo-metadata.md`「GitHub repo metadata 建議」與 `posts-en.md`「Show HN」事實提綱，見 `checklist.md` 第 5–7 步。[S1][S18][S44][S26]
+6. **T+1**｜Threads、X：發 `posts-zh-TW.md`「Threads」和 `posts-en.md`「X」，見 `checklist.md` 第 8 步。[S22][S23]
+7. **T+3**｜Reddit：視版規發 `posts-en.md`「Reddit」下的「r/SideProject」，見 `checklist.md` 第 9 步。[S20]
+8. **T+7**｜Product Hunt、GitHub：發 `posts-en.md`「Product Hunt」並備份數據，見 `checklist.md` 第 10 步。[S21][S26][S27]
+9. **T+14**｜GitHub：檢查安裝與成效，見 `checklist.md` 第 11 步。[S26][S27]
+10. **T+21**｜GitHub：備份流量並整理需求，見 `checklist.md` 第 12 步。[S27]
+11. **T+30**｜GitHub：複查指標並決定是否評估 Pro，見 `checklist.md` 第 13 步。[S26][S27][S28]
 
 ## 成效追蹤
 
@@ -126,7 +134,7 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 ### Pro 觸發條件
 
 - 在 T+30 或其後每月複查，三項同時達標才排評估：正式 1.0.0 DMG 累計至少 **300 次下載**（主觀門檻，建立足以觀察的試用樣本）、repo 至少 **100 星**（主觀門檻，另看公開關注訊號）、至少 **5 位不同使用者明確表示願為同一候選功能付費**（主觀門檻，辨別實際需求是否集中）。星數和下載不是付費意願，贊助不替代第三項。[S26][S28][S32]
-- 候選功能：可匯出且由使用者控制的本機報表、進階本機歷史篩選及自訂用量門檻。這些是待研究方向，沒有宣稱 1.0.0 已提供；優先評估不需新增上游憑證或端點的工作。[S1][S14][S15][S16]
+- 待研究功能：可匯出且由使用者控制的本機報表、進階本機歷史篩選。優先評估不需新增上游憑證或端點的工作。[S1][S14][S15][S16]
 - 開始做 Pro 前：排定 Apple Developer ID 簽署與公證流程；確認任何付費相關整合的上游授權或移除該依賴；確認台灣賣家資格、退款與稅務責任、授權碼與離線行為。這些是未來 Pro 的前置條件，1.0.0 維持原發佈方案。[S14][S15][S16][S37][S39][S42]
 
 ### Pro 收款平台
@@ -143,7 +151,9 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 
 ## 未驗證
 
-- 小型競品的未列授權、分發通路、公證，以及 vineellabs 最近 commit 日期。驗證方法：以 GitHub repo API、commits API、LICENSE、Apple 簽章查驗和正式 App Store／Homebrew 上架資料核對。[S6][S8][S9][S11]
+- 官方 Codex App Server 是否適用 Revlimiter。驗證方法：讀官方文件的帳戶驗證、版本相容性與 `account/rateLimits/read` 說明，確認使用條款及欄位符合目前需求，再用支援的帳戶與 CLI 版本測試。[S1][S52]
+
+- 競品表仍未列明的授權、分發通路和公證狀態。驗證方法：以 GitHub LICENSE、Apple 簽章查驗和正式 App Store／Homebrew 上架資料核對。[S6][S8][S9][S50]
 - Revlimiter 的公開星數、正式版最新下載位置、自建 tap 可用性。驗證方法：T0 匿名開啟 repo 和 release，並在獨立的 tap 驗收實際安裝。[S1][S2][S26]
 - 目前三家針對 README 所寫方式的第三方授權，以及與不同帳戶方案的條款差異。驗證方法：取得帳戶方案適用條款與上游書面確認，並獨立檢查替代介面的使用範圍。[S14][S15][S16][S17]
 - r/SideProject 帳號限制、Threads 規則頁即時全文、Soft_Job 和 Soft & Share 當日自推規則及當前 HN 表單實測上限。驗證方法：發佈前看當日規則、置頂文章及實際送出表單欄位；社團未明確允許就不投。[S18][S19][S20][S23][S25][S29]
@@ -202,3 +212,6 @@ gh issue list --repo stanleyoho/revlimiter --state all --limit 100
 - [S49] QuotaBar 最新正式 Release — https://github.com/QuotaBar/QuotaBar/releases/latest（查詢 2026-12-02）
 - [S50] AgentLimits README 與 GitHub 星數 — https://github.com/Nihondo/AgentLimits（查詢 2026-12-02）
 - [S51] AgentLimits v1.3.2 — https://github.com/Nihondo/AgentLimits/releases/tag/v1.3.2（查詢 2026-12-02）
+- [S52] Codex App Server 官方文件 — https://learn.chatgpt.com/docs/app-server（查詢 2026-12-02）
+- [S53] Meta Threads 官方介紹（貼文正文上限 500 字元） — https://about.fb.com/news/2023/07/introducing-threads-new-app-text-sharing/（查詢 2026-12-02）
+- [S54] vineellabs usagebar 最新 commit（GitHub REST API） — https://api.github.com/repos/vineellabs/usagebar/commits?per_page=1（查詢 2026-12-02）

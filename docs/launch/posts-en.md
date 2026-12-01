@@ -2,7 +2,7 @@
 
 ## Show HN
 
-Title: Show HN: [maintainer writes the title; 80 characters total]
+Title: Show HN: [max 80 chars incl. "Show HN: "]
 
 The title, post body, and first comment must be personally written by the maintainer. Use these notes for preparation only; do not paste them into HN.
 
@@ -16,6 +16,7 @@ The title, post body, and first comment must be personally written by the mainta
 ### r/SideProject
 
 Measured length: title 66 characters; body 453 characters (including line breaks).
+
 Title: I built a macOS menu bar app to see when my AI coding limits reset
 
 I made Revlimiter because I kept switching tools just to check how much usage I had left. It shows usage and reset times for Claude Code, Codex, and Gemini (via Antigravity). It’s free and open source: https://github.com/stanleyoho/revlimiter
