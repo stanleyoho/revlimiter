@@ -19,6 +19,7 @@
 "Weekly · other models" = "Weekly · other models";
 "Couldn't set launch at login: %@" = "Couldn't set launch at login: %@";
 "<%@" = "<%@";
+"stale" = "stale";
 "Not set up on this Mac" = "Not set up on this Mac";
 "Signed out: open claude once to fix" = "Signed out: open claude once to fix";
 "Signed out: open codex once to fix" = "Signed out: open codex once to fix";

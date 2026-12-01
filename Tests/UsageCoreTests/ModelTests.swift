@@ -21,6 +21,20 @@ import Foundation
         #expect(formatted == expected)
     }
 
+    @Test func resetFormatterTruncatesBeforeFormatting() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let locale = Locale(identifier: "en")
+        let cases: [(seconds: Int, expected: String)] = [
+            (3 * 86400 + 2 * 3600 + 59 * 60, "3d 2h"),
+            (86400 + 23 * 3600 + 40 * 60, "1d 23h"),
+            (2 * 3600 + 7 * 60 + 59, "2h 7m"),
+        ]
+        for (seconds, expected) in cases {
+            let reset = now.addingTimeInterval(TimeInterval(seconds))
+            #expect(ResetFormatter.short(from: now, to: reset, locale: locale) == expected, "seconds: \(seconds)")
+        }
+    }
+
     @Test func resetFormatterHandlesMissingAndPastReset() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(-1)) == String(localized: "Reset"))

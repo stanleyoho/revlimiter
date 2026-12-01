@@ -118,6 +118,7 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
         calendar.timeZone = timeZone
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = calendar
         formatter.timeZone = timeZone
         formatter.dateFormat = calendar.isDate(date, inSameDayAs: now) ? "HH:mm" : "MM-dd HH:mm"
         return formatter.string(from: date)

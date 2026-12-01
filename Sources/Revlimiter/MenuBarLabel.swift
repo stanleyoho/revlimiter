@@ -27,9 +27,16 @@ struct MenuBarLabel: View {
             let percentages = item.text.split(separator: "/").compactMap(Double.init).map {
                 ($0 / 100).formatted(.percent.precision(.fractionLength(0)))
             }
-            return "\(item.provider.displayName) \(ListFormatter.localizedString(byJoining: percentages))"
+            var label = item.provider.displayName
+            if !percentages.isEmpty {
+                label += " " + ListFormatter.localizedString(byJoining: percentages)
+            }
+            if item.isStale {
+                label += ", " + String(localized: "stale")
+            }
+            return label
         }
-        return ListFormatter.localizedString(byJoining: providers)
+        return providers.joined(separator: "; ")
     }
 
     private nonisolated static let dot: CGFloat = 7
