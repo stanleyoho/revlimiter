@@ -15,6 +15,22 @@ import Foundation
             lastSuccess: now)
     }
 
+    @Test func statusMessageExplainsUnavailableEndpointsAndMissingSetup() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let cases: [(ProviderError, String)] = [
+            (.http(404), "Data format changed; update Revlimiter"),
+            (.http(410), "Data format changed; update Revlimiter"),
+            (.formatChanged("schema"), "Data format changed; update Revlimiter"),
+            (.http(500), "Can't read right now; retrying soon"),
+            (.network("offline"), "Can't read right now; retrying soon"),
+            (.notSetUp, "Not set up on this Mac")
+        ]
+        for (error, message) in cases {
+            #expect(DisplayModel.statusMessage(for: error, provider: .codex,
+                                               nextAttemptAt: nil, now: now) == message)
+        }
+    }
+
     @Test func rateLimitMessage() {
         #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(61), now: now) == "Rate limited; retrying in about 2 min")
         #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(60), now: now) == "Rate limited; retrying in about 1 min")

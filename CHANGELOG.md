@@ -18,4 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notifications when a limit crosses your warning or critical threshold.
 - Universal app (Apple silicon and Intel) for macOS 14 and later.
 
+### Fixed
+
+- Codex log fallback shows the log's timestamp, dims stale usage, and suppresses threshold notifications for stale data.
+- Claude Code and Codex show “Not set up on this Mac” when credentials are missing and no usage data is available.
+- Reset countdowns use localized time units.
+- VoiceOver can read the menu bar usage summary and identify the Settings and Insights buttons.
+
 [1.0.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.0

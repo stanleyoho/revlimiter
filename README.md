@@ -43,7 +43,7 @@
 | Codex | Codex rate limits, plan badge | Codex CLI signed in with a ChatGPT account (`~/.codex/auth.json`). If the sign-in has expired, it falls back to the last numbers in the Codex session logs (`~/.codex/sessions/`). |
 | Gemini (via Antigravity) | Gemini limits reported by Antigravity, plan badge | Antigravity running on this Mac. Revlimiter finds its local language server and asks it on `127.0.0.1`. |
 
-A provider you do not use simply shows no data.
+A tool that is not set up shows “Not set up on this Mac” when no usage data is available. If Antigravity is not running, its card shows “Open Antigravity to read usage”.
 
 ## Install
 

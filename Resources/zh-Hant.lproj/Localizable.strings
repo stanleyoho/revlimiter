@@ -18,6 +18,9 @@
 "Weekly · all models" = "每週・全部 model";
 "Weekly · other models" = "每週・其他 model";
 "Couldn't set launch at login: %@" = "無法設定開機啟動：%@";
+"<%@" = "<%@";
+"stale" = "資料過時";
+"Not set up on this Mac" = "這台 Mac 尚未設定";
 "Signed out: open claude once to fix" = "登入過期：開一下 claude 就會恢復";
 "Signed out: open codex once to fix" = "登入過期：開一下 codex 就會恢復";
 "Signed out: open codex once to fix. Showing data from the codex log (%@)" = "登入過期：開一下 codex 就會恢復。目前是 codex log（%@）的資料";

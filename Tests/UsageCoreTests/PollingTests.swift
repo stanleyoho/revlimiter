@@ -293,6 +293,18 @@ private final class PollIntervalSpy: @unchecked Sendable {
         #expect((store.states[.claude]?.consecutiveFailures ?? 0) >= 3)
     }
 
+    @MainActor @Test func notSetUpDoesNotGrowBackoff() async throws {
+        let spy = PollIntervalSpy()
+        let fake = PollScriptedProvider([.failure(.network("offline")), .failure(.notSetUp),
+                                         .failure(.notSetUp), .failure(.network("offline"))])
+        let poller = ProviderPoller(providers: [fake], store: UsageStore(), intervalProvider: spy.record)
+        poller.start()
+        defer { poller.stop() }
+        let reached = try await waitUntil { spy.calls.count >= 4 }
+        #expect(reached)
+        #expect(spy.calls.prefix(4).map { $0.0 } == [1, 0, 0, 1])
+    }
+
     @MainActor @Test func localErrorsDoNotInflateLaterBackoff() async throws {
         let spy = PollIntervalSpy()
         let fake = PollScriptedProvider([.failure(.notRunning), .failure(.notRunning), .failure(.notRunning),

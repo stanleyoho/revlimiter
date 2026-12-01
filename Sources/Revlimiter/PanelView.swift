@@ -36,8 +36,11 @@ struct PanelView: View {
                 Button { model.openInsights() } label: { Image(systemName: "chart.bar.xaxis") }
                     .buttonStyle(.borderless)
                     .help(String(localized: "Insights"))
+                    .accessibilityLabel(Text("Insights"))
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless)
+                    .help(String(localized: "Settings"))
+                    .accessibilityLabel(Text("Settings"))
                 Button("Quit") { NSApplication.shared.terminate(nil) }
             }
         }

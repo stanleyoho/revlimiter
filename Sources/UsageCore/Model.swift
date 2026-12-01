@@ -35,9 +35,12 @@ public struct UsageLimit: Equatable, Sendable, Codable {
 }
 
 public struct ProviderSnapshot: Equatable, Sendable, Codable {
+    static let staleAfter: TimeInterval = 120
+
     public var provider: ProviderID
     public var planBadge: String?
     public var limits: [UsageLimit]
+    /// When the usage was observed, which can precede the poll for log data.
     public var fetchedAt: Date
     public var note: String?
 
@@ -54,6 +57,7 @@ public enum ProviderError: Error, Equatable, Sendable {
     case authExpired
     case formatChanged(String)
     case notRunning
+    case notSetUp
     case rateLimited(retryAfter: TimeInterval?)
     case http(Int)
     case network(String)
@@ -73,6 +77,7 @@ public enum Severity: Int, Comparable, Sendable {
 
 public struct ProviderState: Equatable, Sendable {
     public var snapshot: ProviderSnapshot?
+    /// Data timestamp of the last successful snapshot.
     public var lastSuccess: Date?
     public var lastError: ProviderError?
     public var consecutiveFailures: Int
@@ -92,11 +97,11 @@ public struct ProviderState: Equatable, Sendable {
         self.nextAttemptAt = nextAttemptAt
     }
 
-    public mutating func apply(_ result: Result<ProviderSnapshot, ProviderError>, at: Date) {
+    public mutating func apply(_ result: Result<ProviderSnapshot, ProviderError>, at _: Date) {
         switch result {
         case .success(let snap):
             snapshot = snap
-            lastSuccess = at
+            lastSuccess = snap.fetchedAt
             lastError = nil
             consecutiveFailures = 0
             isRestored = false
@@ -109,7 +114,7 @@ public struct ProviderState: Equatable, Sendable {
     public func isStale(now: Date) -> Bool {
         if isRestored { return true }
         guard let lastSuccess else { return true }
-        return now.timeIntervalSince(lastSuccess) > 120
+        return now.timeIntervalSince(lastSuccess) > ProviderSnapshot.staleAfter
     }
 }
 

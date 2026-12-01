@@ -9,14 +9,43 @@ import Foundation
         #expect(Severity.of(95, warn: 80, critical: 95) == .critical)
     }
 
-    @Test func resetFormatter() {
+    @Test(arguments: ["en", "zh-Hant"])
+    func resetFormatterUsesLocalizedUnits(language: String) {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(2 * 3600 + 10 * 60)) == "2h 10m")
-        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(6 * 86400 + 3 * 3600)) == "6d 3h")
-        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(45 * 60)) == "45m")
-        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(30)) == "<1m")
-        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(-1)) == "Reset")
+        let locale = Locale(identifier: language)
+        let expected = language == "en" ? ["3d 2h", "2h 7m", "7m", "<1m"] : ["3天2時", "2時7分", "7分", "<1分"]
+        let seconds: [TimeInterval] = [3 * 86400 + 2 * 3600, 2 * 3600 + 7 * 60, 7 * 60, 30]
+        let formatted = seconds.map {
+            ResetFormatter.short(from: now, to: now.addingTimeInterval($0), locale: locale)
+        }
+        #expect(formatted == expected)
+    }
+
+    @Test func resetFormatterTruncatesBeforeFormatting() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let locale = Locale(identifier: "en")
+        let cases: [(seconds: Int, expected: String)] = [
+            (3 * 86400 + 2 * 3600 + 59 * 60, "3d 2h"),
+            (86400 + 23 * 3600 + 40 * 60, "1d 23h"),
+            (2 * 3600 + 7 * 60 + 59, "2h 7m"),
+        ]
+        for (seconds, expected) in cases {
+            let reset = now.addingTimeInterval(TimeInterval(seconds))
+            #expect(ResetFormatter.short(from: now, to: reset, locale: locale) == expected, "seconds: \(seconds)")
+        }
+    }
+
+    @Test func resetFormatterHandlesMissingAndPastReset() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(ResetFormatter.short(from: now, to: now.addingTimeInterval(-1)) == String(localized: "Reset"))
         #expect(ResetFormatter.short(from: now, to: nil) == "—")
+    }
+
+    @Test func userAgentUsesBundleVersionOrDevelopmentFallback() {
+        #expect(AppIdentity.userAgent(infoDictionary: ["CFBundleShortVersionString": "1.0.0",
+                                                       "CFBundleVersion": "42"]) == "Revlimiter/1.0.0")
+        #expect(AppIdentity.userAgent(infoDictionary: ["CFBundleVersion": "42"]) == "Revlimiter/dev")
+        #expect(AppIdentity.userAgent(infoDictionary: nil) == "Revlimiter/dev")
     }
 
     @Test func iso8601Forms() {

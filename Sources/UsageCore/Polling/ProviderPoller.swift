@@ -38,9 +38,7 @@ public final class ProviderPoller {
         guard tasks.isEmpty else { return }
         for provider in providers {
             tasks.append(Task { [store, intervalProvider, staleAfter] in
-                // Consecutive failures that count toward backoff: local-only ones (notRunning, and
-                // authExpired which also covers HTTP 401/403) never grow it, so the first later
-                // network error does not jump straight to a long backoff.
+                // Setup, sign-in and tool availability errors keep the base polling interval.
                 var backoffFailures = 0
                 // Restored data and a saved next attempt defer the first fetch; otherwise fetch immediately.
                 let startNow = Date()
@@ -65,9 +63,8 @@ public final class ProviderPoller {
                     var rateLimited = false
                     switch result {
                     case .success: backoffFailures = 0
-                    // Local-only probes (no network load): keep polling at the base interval
-                    // so the app recovers quickly once the user reopens the tool / refreshes login.
-                    case .failure(.notRunning), .failure(.authExpired): backoffFailures = 0
+                    case .failure(.notRunning), .failure(.notSetUp), .failure(.authExpired):
+                        backoffFailures = 0
                     case .failure(.rateLimited(let r)): retryAfter = r; rateLimited = true; backoffFailures += 1
                     case .failure: backoffFailures += 1
                     }

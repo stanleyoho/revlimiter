@@ -65,14 +65,9 @@ struct ProviderCardView: View {
 
     private var statusLines: [String] {
         var lines: [String] = []
-        switch state?.lastError {
-        case .authExpired:
-            lines.append(provider == .codex ? String(localized: "Signed out: open codex once to fix") : String(localized: "Signed out: open claude once to fix"))
-        case .notRunning: lines.append(String(localized: "Open Antigravity to read usage"))
-        case .formatChanged: lines.append(String(localized: "Data format changed; update Revlimiter"))
-        case .rateLimited: lines.append(DisplayModel.rateLimitMessage(nextAttemptAt: state?.nextAttemptAt, now: now))
-        case .http, .network: lines.append(String(localized: "Can't read right now; retrying soon"))
-        case nil: break
+        if let error = state?.lastError {
+            lines.append(DisplayModel.statusMessage(for: error, provider: provider,
+                                                    nextAttemptAt: state?.nextAttemptAt, now: now))
         }
         if let state, state.isStale(now: now), let last = state.lastSuccess {
             lines.append(String(localized: "Data from \(Int(now.timeIntervalSince(last)) / 60) min ago"))
