@@ -17,6 +17,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
+enum RevlimiterLauncher {
+    @MainActor
+    static func main() {
+        let lockURL = SnapshotFile.defaultURL.deletingLastPathComponent().appendingPathComponent("instance.lock")
+        switch SingleInstanceLock.acquire(at: lockURL) {
+        case .acquired(let lock):
+            let center = DistributedNotificationCenter.default()
+            let observer = center.addObserver(forName: SingleInstanceLock.reopenNotification,
+                                              object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    writeStderr("Reopen request received")
+                    AppDelegate.onReopen?()
+                }
+            }
+            defer { center.removeObserver(observer) }
+            withExtendedLifetime(lock) { RevlimiterApp.main() }
+        case .heldByAnother:
+            DistributedNotificationCenter.default().postNotificationName(
+                SingleInstanceLock.reopenNotification, object: nil, userInfo: nil, deliverImmediately: true
+            )
+            writeStderr("Revlimiter is already running")
+        case .unavailable:
+            writeStderr("single-instance check skipped")
+            RevlimiterApp.main()
+        }
+    }
+
+    private static func writeStderr(_ message: String) {
+        try? FileHandle.standardError.write(contentsOf: Data((message + "\n").utf8))
+    }
+}
+
 struct RevlimiterApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
