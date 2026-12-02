@@ -9,6 +9,11 @@ final class AppModel {
     let store = UsageStore()
     let settings: AppSettings
     let insights: InsightsModel
+    let runningVersion: String?
+    private(set) var availableUpdate: UpdateRelease?
+    @ObservationIgnored private let updateChecker: UpdateChecker
+    @ObservationIgnored private var updateSchedule: Task<Void, Never>?
+    @ObservationIgnored private var isPostingUpdate = false
     @ObservationIgnored private let insightsWindow = InsightsWindowController()
     @ObservationIgnored private let snapshotFile = SnapshotFile(url: SnapshotFile.defaultURL)
     @ObservationIgnored private let notifier = Notifier()
@@ -37,6 +42,13 @@ final class AppModel {
 
         let runner = ProcessCommandRunner()
         let http = URLSessionHTTPClient()
+        let updateChecker = UpdateChecker(
+            runningVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+            client: http
+        )
+        self.updateChecker = updateChecker
+        runningVersion = updateChecker.runningVersion
+        availableUpdate = updateChecker.visibleRelease
         let localHTTP = LocalhostTrustingHTTPClient()
         let codexDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
         let providers: [any UsageProvider] = [
@@ -54,6 +66,13 @@ final class AppModel {
             UNUserNotificationCenter.current().delegate = notificationDelegate
         }
         notifier.requestAuthorization()
+        settings.onCheckForUpdatesChange = { [weak self] in self?.updatePreferenceChanged() }
+        updateSchedule = Task { [weak self] in
+            while !Task.isCancelled, self != nil {
+                await self?.refreshUpdate()
+                do { try await Task.sleep(for: .seconds(30 * 60)) } catch { return }
+            }
+        }
         appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
             Task { @MainActor in self?.appearanceTick += 1 }
         }
@@ -69,7 +88,33 @@ final class AppModel {
         AppDelegate.onReopen = { [weak self] in self?.settings.showFloatingPill = true }
     }
 
+    deinit { updateSchedule?.cancel() }
+
     func openInsights() { insightsWindow.show(model: self) }
+
+    func hideUpdate() {
+        updateChecker.dismissVisibleRelease()
+        availableUpdate = updateChecker.visibleRelease
+    }
+
+    private func updatePreferenceChanged() {
+        availableUpdate = updateChecker.visibleRelease
+        guard settings.checkForUpdates else { return }
+        Task { [weak self] in await self?.refreshUpdate() }
+    }
+
+    private func refreshUpdate() async {
+        let notification = await updateChecker.checkIfDue()
+        availableUpdate = updateChecker.visibleRelease
+        guard let notification, !isPostingUpdate else { return }
+        isPostingUpdate = true
+        Task { [weak self] in
+            guard let self else { return }
+            defer { isPostingUpdate = false }
+            let posted = try? await notifier.postUpdate(notification) { self.settings.checkForUpdates }
+            if posted == true { updateChecker.markNotified(notification.version) }
+        }
+    }
 
     /// Saves snapshots plus next-attempt times so a restart honours backoff. Non-fatal.
     private func persist() {
@@ -94,5 +139,13 @@ final class AppModel {
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound, .list]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let value = response.notification.request.content.userInfo[Notifier.updateReleaseURLKey] as? String else { return }
+        await MainActor.run {
+            if let url = UpdateChecker.validatedReleaseURL(value) { NSWorkspace.shared.open(url) }
+        }
     }
 }

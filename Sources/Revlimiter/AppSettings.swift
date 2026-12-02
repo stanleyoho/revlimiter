@@ -48,6 +48,13 @@ final class AppSettings {
     }
     /// Set by AppModel so turning the switch off clears the in-memory results at once.
     @ObservationIgnored var onInsightsEnabledChange: (() -> Void)?
+    var checkForUpdates: Bool {
+        didSet {
+            defaults.set(checkForUpdates, forKey: UpdateChecker.enabledKey)
+            if checkForUpdates != oldValue { onCheckForUpdatesChange?() }
+        }
+    }
+    @ObservationIgnored var onCheckForUpdatesChange: (() -> Void)?
     private(set) var launchAtLogin: Bool
     private(set) var launchError: String?
 
@@ -61,6 +68,7 @@ final class AppSettings {
         showFloatingPill = defaults.object(forKey: "showFloatingPill") as? Bool ?? true
         showUsageInMenuBar = defaults.object(forKey: "showUsageInMenuBar") as? Bool ?? true
         insightsEnabled = InsightsPreference.isEnabled(defaults)
+        checkForUpdates = UpdateChecker.isEnabled(in: defaults)
         hiddenProviders = Set((defaults.stringArray(forKey: "hiddenProviders") ?? []).compactMap(ProviderID.init(rawValue:)))
         if let x = defaults.object(forKey: "pillTopRightX") as? Double,
            let y = defaults.object(forKey: "pillTopRightY") as? Double {

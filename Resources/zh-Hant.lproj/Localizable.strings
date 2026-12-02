@@ -95,3 +95,13 @@
 "You can turn this off any time in Settings." = "你隨時可以在設定中關閉。";
 "Turn on Insights" = "開啟洞察";
 "Reads your Claude Code, Codex and Gemini logs on this Mac to show usage history. Nothing is uploaded or saved." = "讀取這台 Mac 上 Claude Code、Codex 和 Gemini 的紀錄來顯示使用歷史，不會上傳或儲存。";
+
+/* Update checks */
+"Check for updates automatically" = "自動檢查更新";
+"Checks GitHub (%@) once a day for updates." = "每天向 GitHub（%@）檢查一次更新。";
+"Version %@" = "版本 %@";
+"dev" = "dev";
+"Revlimiter %@ is available" = "Revlimiter %@ 已推出";
+"Download" = "下載";
+"Hide" = "隱藏";
+"Click to open the download page" = "按一下開啟下載頁面";

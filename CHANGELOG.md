@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - First public release.
+- Daily update checks through GitHub Releases with a panel download link, one notification per new version, and a version display and opt-out in Settings.
 - Insights window (off until you turn it on): per-agent usage history and habits for Claude Code, Codex and Gemini (Antigravity), with Usage, Calendar, Insights and Fun stats tabs. It reads your local agent logs on this Mac only, keeps results in memory and uploads nothing.
 - Settings to hide usage in the menu bar or turn off individual services.
 - English and Traditional Chinese interface, following your macOS language.

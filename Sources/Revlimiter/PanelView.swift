@@ -9,7 +9,7 @@ struct PanelView: View {
     var body: some View {
         Group {
             if showSettings {
-                SettingsView(settings: model.settings) { showSettings = false }
+                SettingsView(settings: model.settings, runningVersion: model.runningVersion) { showSettings = false }
             } else {
                 // Per-second ticks run only while the panel is on screen.
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -24,6 +24,15 @@ struct PanelView: View {
         let states = model.store.states
         let latest = states.values.compactMap(\.lastSuccess).max()
         return VStack(spacing: 10) {
+            if let release = model.availableUpdate {
+                HStack {
+                    Text(Notifier.updateTitle(for: release))
+                        .font(.caption)
+                    Spacer()
+                    Button("Download") { NSWorkspace.shared.open(release.url) }
+                    Button("Hide") { model.hideUpdate() }
+                }
+            }
             ForEach(ProviderID.allCases, id: \.self) { id in
                 ProviderCardView(provider: id, state: states[id], now: now,
                                  warn: model.settings.warnThreshold,

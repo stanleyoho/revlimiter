@@ -119,6 +119,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 - `api.anthropic.com`（`/api/oauth/usage`），取得 Claude Code 用量。
 - `chatgpt.com`（`/backend-api/wham/usage`），取得 Codex 用量。
 - `127.0.0.1`，也就是 Antigravity 的本機 language server，取得 Gemini 用量。
+- `api.github.com`（`/repos/stanleyoho/revlimiter/releases/latest`），每天檢查一次更新，可在設定中關閉。
 
 **讀取的內容：**
 
@@ -132,7 +133,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 **寫入的內容：**
 
 - `~/Library/Application Support/Revlimiter/snapshots.json`：用量數字、標籤、重置時間與時間戳記。
-- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定與警示狀態。
+- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定、警示狀態及更新檢查狀態（`checkForUpdates`、`updateLastCheck`、`updateLatestVersion`、`updateLatestURL`、`updateDismissedVersion`、`updateNotifiedVersion`）。
 
 另外會發送本機通知。
 
@@ -142,7 +143,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 ## 更新與解除安裝
 
-**更新：** 下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，替換應用程式中的 app。目前不會自動更新。
+**更新：** Revlimiter 預設每天向 GitHub Releases 檢查一次更新。發現新版時，面板會顯示下載按鈕，且每個新版只會發送一次 macOS 通知。請手動安裝，下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，再替換「應用程式」中的 app。你可以在設定中關閉更新檢查。
 
 **解除安裝：**
 

@@ -119,6 +119,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 - `api.anthropic.com` (`/api/oauth/usage`) for Claude Code usage.
 - `chatgpt.com` (`/backend-api/wham/usage`) for Codex usage.
 - `127.0.0.1`, Antigravity's local language server, for Gemini usage.
+- `api.github.com` (`/repos/stanleyoho/revlimiter/releases/latest`) once a day for update checks. You can turn this off in Settings.
 
 **What it reads:**
 
@@ -132,7 +133,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 **What it writes:**
 
 - `~/Library/Application Support/Revlimiter/snapshots.json`: usage numbers, labels, reset times and timestamps.
-- Its own UserDefaults: thresholds, pill position, menu bar visibility and alert state.
+- Its own UserDefaults: thresholds, pill position, menu bar visibility, alert state and update check state (`checkForUpdates`, `updateLastCheck`, `updateLatestVersion`, `updateLatestURL`, `updateDismissedVersion`, `updateNotifiedVersion`).
 
 It also posts local notifications.
 
@@ -142,7 +143,7 @@ It does not request Accessibility, Screen Recording or Full Disk Access. To repo
 
 ## Update & uninstall
 
-**Update:** download the new `Revlimiter-<version>.dmg`, quit Revlimiter, and replace the app in Applications. Updates are not automatic.
+**Update:** Revlimiter checks GitHub Releases once a day by default. When a new version is available, it shows a Download button in the panel and sends one macOS notification per new version. To install it manually, download the new `Revlimiter-<version>.dmg`, quit Revlimiter and replace the app in Applications. You can turn off update checks in Settings.
 
 **Uninstall:**
 
