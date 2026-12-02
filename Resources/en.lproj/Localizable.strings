@@ -95,3 +95,13 @@
 "You can turn this off any time in Settings." = "You can turn this off any time in Settings.";
 "Turn on Insights" = "Turn on Insights";
 "Reads your Claude Code, Codex and Gemini logs on this Mac to show usage history. Nothing is uploaded or saved." = "Reads your Claude Code, Codex and Gemini logs on this Mac to show usage history. Nothing is uploaded or saved.";
+
+/* Update checks */
+"Check for updates automatically" = "Check for updates automatically";
+"Checks %@ once a day for updates." = "Checks %@ once a day for updates.";
+"Version %@" = "Version %@";
+"dev" = "dev";
+"Revlimiter %@ is available" = "Revlimiter %@ is available";
+"Download" = "Download";
+"Hide" = "Hide";
+"Click to open the download page" = "Click to open the download page";

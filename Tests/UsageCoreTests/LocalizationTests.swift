@@ -39,6 +39,25 @@ import Testing
         }
     }
 
+    @Test func updateCheckStringKeysExistInBothLanguages() throws {
+        let keys = [
+            "Check for updates automatically",
+            "Checks %@ once a day for updates.",
+            "Version %@",
+            "dev",
+            "Revlimiter %@ is available",
+            "Download",
+            "Hide",
+            "Click to open the download page",
+        ]
+        for language in ["en", "zh-Hant"] {
+            let table = try Self.table(language)
+            for key in keys {
+                #expect(table[key] != nil, "missing \(language) key: \(key)")
+            }
+        }
+    }
+
     /// Every string the Insights views look up with `L("…")` / `LF("…")` exists in both languages.
     @Test func insightsStringKeysExistInBothLanguages() throws {
         let en = try Self.table("en"), zh = try Self.table("zh-Hant")

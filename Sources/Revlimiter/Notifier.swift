@@ -4,6 +4,8 @@ import UsageCore
 
 @MainActor
 final class Notifier {
+    nonisolated static let updateReleaseURLKey = "updateReleaseURL"
+
     /// UNUserNotificationCenter traps when not running from an .app bundle (e.g. `swift run`).
     private var center: UNUserNotificationCenter? {
         Bundle.main.bundleURL.pathExtension == "app" ? UNUserNotificationCenter.current() : nil
@@ -20,6 +22,20 @@ final class Notifier {
         content.body = Self.body(for: alert, now: now)
         content.sound = .default
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    }
+
+    func postUpdate(_ release: UpdateRelease) {
+        guard let center else { return }
+        let content = UNMutableNotificationContent()
+        content.title = Self.updateTitle(for: release)
+        content.body = String(localized: "Click to open the download page")
+        content.sound = .default
+        content.userInfo = [Self.updateReleaseURLKey: release.url.absoluteString]
+        center.add(UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil))
+    }
+
+    static func updateTitle(for release: UpdateRelease) -> String {
+        String(localized: "Revlimiter \(release.version) is available")
     }
 
     static func title(for alert: ThresholdAlert) -> String {

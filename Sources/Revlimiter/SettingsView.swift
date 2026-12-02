@@ -3,6 +3,7 @@ import UsageCore
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings
+    let runningVersion: String?
     let close: () -> Void
 
     var body: some View {
@@ -30,6 +31,12 @@ struct SettingsView: View {
             Toggle("Turn on Insights", isOn: $settings.insightsEnabled)
             Text("Reads your Claude Code, Codex and Gemini logs on this Mac to show usage history. Nothing is uploaded or saved.")
                 .font(.caption).foregroundStyle(.secondary)
+            Divider()
+            Toggle("Check for updates automatically", isOn: $settings.checkForUpdates)
+            Text("Checks \(UpdateChecker.requestHost) once a day for updates.")
+                .font(.caption).foregroundStyle(.secondary)
+            let version = runningVersion ?? String(localized: "dev")
+            Text("Version \(version)").font(.caption).foregroundStyle(.secondary)
             Divider()
             Text("Menu bar").font(.subheadline.bold())
             Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
