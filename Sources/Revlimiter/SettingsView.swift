@@ -33,7 +33,7 @@ struct SettingsView: View {
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
             Toggle("Check for updates automatically", isOn: $settings.checkForUpdates)
-            Text("Checks \(UpdateChecker.requestHost) once a day for updates.")
+            Text("Checks GitHub (\(UpdateChecker.requestHost)) once a day for updates.")
                 .font(.caption).foregroundStyle(.secondary)
             let version = runningVersion ?? String(localized: "dev")
             Text("Version \(version)").font(.caption).foregroundStyle(.secondary)

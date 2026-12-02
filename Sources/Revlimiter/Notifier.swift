@@ -24,14 +24,21 @@ final class Notifier {
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
 
-    func postUpdate(_ release: UpdateRelease) {
-        guard let center else { return }
+    func postUpdate(_ release: UpdateRelease, isEnabled: () -> Bool) async throws -> Bool {
+        guard let center else { return false }
+        var status = await center.notificationSettings().authorizationStatus
+        if status == .notDetermined {
+            _ = try await center.requestAuthorization(options: [.alert, .sound])
+            status = await center.notificationSettings().authorizationStatus
+        }
+        guard (status == .authorized || status == .provisional), isEnabled() else { return false }
         let content = UNMutableNotificationContent()
         content.title = Self.updateTitle(for: release)
         content.body = String(localized: "Click to open the download page")
         content.sound = .default
         content.userInfo = [Self.updateReleaseURLKey: release.url.absoluteString]
-        center.add(UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil))
+        try await center.add(UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil))
+        return true
     }
 
     static func updateTitle(for release: UpdateRelease) -> String {

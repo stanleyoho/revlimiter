@@ -42,7 +42,7 @@ import Testing
     @Test func updateCheckStringKeysExistInBothLanguages() throws {
         let keys = [
             "Check for updates automatically",
-            "Checks %@ once a day for updates.",
+            "Checks GitHub (%@) once a day for updates.",
             "Version %@",
             "dev",
             "Revlimiter %@ is available",

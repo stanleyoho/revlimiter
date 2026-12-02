@@ -82,8 +82,13 @@ public final class UpdateChecker {
         defaults.set(version.description, forKey: Self.latestVersionKey)
         defaults.set(url.absoluteString, forKey: Self.latestURLKey)
         guard isNewer(version, thanStoredVersionForKey: Self.notifiedVersionKey) else { return nil }
-        defaults.set(version.description, forKey: Self.notifiedVersionKey)
         return UpdateRelease(version: version.description, url: url)
+    }
+
+    public func markNotified(_ version: String) {
+        guard let version = ReleaseVersion(version),
+              isNewer(version, thanStoredVersionForKey: Self.notifiedVersionKey) else { return }
+        defaults.set(version.description, forKey: Self.notifiedVersionKey)
     }
 
     public static func validatedReleaseURL(_ value: String?) -> URL? {

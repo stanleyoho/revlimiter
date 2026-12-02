@@ -13,6 +13,7 @@ final class AppModel {
     private(set) var availableUpdate: UpdateRelease?
     @ObservationIgnored private let updateChecker: UpdateChecker
     @ObservationIgnored private var updateSchedule: Task<Void, Never>?
+    @ObservationIgnored private var isPostingUpdate = false
     @ObservationIgnored private let insightsWindow = InsightsWindowController()
     @ObservationIgnored private let snapshotFile = SnapshotFile(url: SnapshotFile.defaultURL)
     @ObservationIgnored private let notifier = Notifier()
@@ -105,7 +106,14 @@ final class AppModel {
     private func refreshUpdate() async {
         let notification = await updateChecker.checkIfDue()
         availableUpdate = updateChecker.visibleRelease
-        if let notification { notifier.postUpdate(notification) }
+        guard let notification, !isPostingUpdate else { return }
+        isPostingUpdate = true
+        Task { [weak self] in
+            guard let self else { return }
+            defer { isPostingUpdate = false }
+            let posted = try? await notifier.postUpdate(notification) { self.settings.checkForUpdates }
+            if posted == true { updateChecker.markNotified(notification.version) }
+        }
     }
 
     /// Saves snapshots plus next-attempt times so a restart honours backoff. Non-fatal.

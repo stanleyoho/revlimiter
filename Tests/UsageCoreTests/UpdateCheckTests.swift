@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import UsageCore
 
-@Suite @MainActor
+@Suite(.serialized) @MainActor
 struct UpdateCheckTests {
     private static let releaseRoot = "https://github.com/stanleyoho/revlimiter/releases/"
     private static let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -18,7 +18,7 @@ struct UpdateCheckTests {
             #expect(defaults.object(forKey: "updateLastCheck") as? Date == Self.now)
             #expect(defaults.string(forKey: "updateLatestVersion") == "1.10.0")
             #expect(defaults.string(forKey: "updateLatestURL") == Self.releaseRoot + "tag/v1.10.0")
-            #expect(defaults.string(forKey: "updateNotifiedVersion") == "1.10.0")
+            #expect(defaults.object(forKey: "updateNotifiedVersion") == nil)
             let requests = await client.requests
             #expect(requests.count == 1)
             let request = try #require(requests.first)
@@ -136,6 +136,31 @@ struct UpdateCheckTests {
         }
     }
 
+    @Test func disablingDuringSendDiscardsResponse() async throws {
+        try await withChecker(body: Self.release()) { checker, defaults, client in
+            await client.setOnSend { defaults.set(false, forKey: "checkForUpdates") }
+            #expect(await checker.checkIfDue(now: Self.now) == nil)
+            #expect(await client.requests.count == 1)
+            #expect(defaults.object(forKey: "updateLastCheck") as? Date == Self.now)
+            #expect(defaults.object(forKey: "updateLatestVersion") == nil)
+        }
+    }
+
+    @Test func notificationRemainsEligibleUntilMarked() async throws {
+        try await withChecker(body: Self.release()) { checker, defaults, client in
+            #expect(await checker.checkIfDue(now: Self.now)?.version == "1.2.0")
+            #expect(defaults.object(forKey: "updateNotifiedVersion") == nil)
+            #expect(await checker.checkIfDue(now: Self.now.addingTimeInterval(Self.day))?.version == "1.2.0")
+
+            checker.markNotified("1.2.0")
+            #expect(defaults.string(forKey: "updateNotifiedVersion") == "1.2.0")
+            #expect(await checker.checkIfDue(now: Self.now.addingTimeInterval(2 * Self.day)) == nil)
+
+            await client.setBody(Self.release("1.3.0"))
+            #expect(await checker.checkIfDue(now: Self.now.addingTimeInterval(3 * Self.day))?.version == "1.3.0")
+        }
+    }
+
     @Test func clockRollbackMakesCheckDue() async throws {
         try await withChecker(body: Self.release()) { checker, defaults, client in
             defaults.set(Self.now.addingTimeInterval(1), forKey: "updateLastCheck")
@@ -158,6 +183,7 @@ struct UpdateCheckTests {
     @Test func dismissalPersistsUntilNewerReleaseAndNotificationsAreDeduplicated() async throws {
         try await withChecker(body: Self.release()) { checker, defaults, client in
             #expect(await checker.checkIfDue(now: Self.now)?.version == "1.2.0")
+            checker.markNotified("1.2.0")
             checker.dismissVisibleRelease()
             #expect(defaults.string(forKey: "updateDismissedVersion") == "1.2.0")
             let restarted = UpdateChecker(runningVersion: "1.0.0", defaults: defaults, client: client)
@@ -169,6 +195,7 @@ struct UpdateCheckTests {
             await client.setBody(Self.release("1.3.0"))
             #expect(await restarted.checkIfDue(now: Self.now.addingTimeInterval(2 * Self.day))?.version == "1.3.0")
             #expect(restarted.visibleRelease?.version == "1.3.0")
+            restarted.markNotified("1.3.0")
             #expect(defaults.string(forKey: "updateNotifiedVersion") == "1.3.0")
 
             await client.setBody(Self.release("v1.1.0"))
@@ -205,10 +232,12 @@ struct UpdateCheckTests {
 
     private func withChecker(
         running: String? = "1.0.0", status: Int = 200, body: String = "", error: URLError.Code? = nil,
+        function: String = #function,
         _ test: @MainActor (UpdateChecker, UserDefaults, FakeUpdateHTTPClient) async throws -> Void
     ) async throws {
-        let suite = "UpdateCheckTests.\(UUID().uuidString)"
+        let suite = "UpdateCheckTests.\(function)"
         let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
         let client = FakeUpdateHTTPClient(status: status, body: body, error: error)
         let checker = UpdateChecker(runningVersion: running, defaults: defaults, client: client)
@@ -220,6 +249,7 @@ private actor FakeUpdateHTTPClient: HTTPClient {
     private let status: Int
     private var body: String
     private let error: URLError.Code?
+    private var onSend: (@MainActor @Sendable () -> Void)?
     private(set) var requests: [URLRequest] = []
 
     init(status: Int, body: String, error: URLError.Code?) {
@@ -230,8 +260,11 @@ private actor FakeUpdateHTTPClient: HTTPClient {
 
     func setBody(_ body: String) { self.body = body }
 
+    func setOnSend(_ action: @escaping @MainActor @Sendable () -> Void) { onSend = action }
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         requests.append(request)
+        await onSend?()
         if let error { throw URLError(error) }
         let url = try #require(request.url)
         let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))

@@ -98,7 +98,7 @@
 
 /* Update checks */
 "Check for updates automatically" = "自動檢查更新";
-"Checks %@ once a day for updates." = "每天向 %@ 檢查一次更新。";
+"Checks GitHub (%@) once a day for updates." = "每天向 GitHub（%@）檢查一次更新。";
 "Version %@" = "版本 %@";
 "dev" = "dev";
 "Revlimiter %@ is available" = "Revlimiter %@ 已推出";

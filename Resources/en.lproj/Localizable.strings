@@ -98,7 +98,7 @@
 
 /* Update checks */
 "Check for updates automatically" = "Check for updates automatically";
-"Checks %@ once a day for updates." = "Checks %@ once a day for updates.";
+"Checks GitHub (%@) once a day for updates." = "Checks GitHub (%@) once a day for updates.";
 "Version %@" = "Version %@";
 "dev" = "dev";
 "Revlimiter %@ is available" = "Revlimiter %@ is available";
