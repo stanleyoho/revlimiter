@@ -49,7 +49,10 @@ A tool that is not set up shows “Not set up on this Mac” when no usage data 
 
 **Homebrew**
 
+Homebrew requires you to trust third-party taps. Run the trust command once, then install Revlimiter.
+
 ```sh
+brew trust stanleyoho/tap
 brew install --cask stanleyoho/tap/revlimiter
 ```
 

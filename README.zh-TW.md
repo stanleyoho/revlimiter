@@ -49,7 +49,10 @@
 
 **Homebrew**
 
+Homebrew 要求先信任第三方 tap。信任指令只需執行一次，接著即可安裝 Revlimiter。
+
 ```sh
+brew trust stanleyoho/tap
 brew install --cask stanleyoho/tap/revlimiter
 ```
 
