@@ -17,7 +17,7 @@ jobs:
   test:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Swift version
         run: swift --version
@@ -27,3 +27,6 @@ jobs:
 
       - name: Test
         run: swift test
+
+      - name: Test Homebrew cask publishing
+        run: scripts/test-cask.sh

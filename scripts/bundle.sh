@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# Usage: scripts/bundle.sh [--universal] [--version <X.Y.Z|X.Y.Z-rc.N>]
+# Usage: scripts/bundle.sh [--universal] [--version <X.Y.Z|X.Y.Z-rc.N>] [--build <N>]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 UNIVERSAL=0
 VERSION=""
+BUILD_NUMBER=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --universal) UNIVERSAL=1; shift ;;
         --version)
             if [ $# -lt 2 ] || [ -z "$2" ]; then echo "error: --version needs a value" >&2; exit 1; fi
             VERSION="$2"; shift 2 ;;
+        --build)
+            if [ $# -lt 2 ] || ! [[ "$2" =~ ^[1-9][0-9]{0,8}$ ]]; then
+                echo "error: --build needs a positive integer of up to 9 digits" >&2
+                exit 1
+            fi
+            BUILD_NUMBER="$2"; shift 2 ;;
         *) echo "error: unknown argument '$1'" >&2; exit 1 ;;
     esac
 done
@@ -46,7 +53,10 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -n "$VERSION" ]; then
     BASE_VERSION="${VERSION%%-*}"
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $BASE_VERSION" "$APP/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BASE_VERSION" "$APP/Contents/Info.plist"
+    BUILD_NUMBER="${BUILD_NUMBER:-$BASE_VERSION}"
+fi
+if [ -n "$BUILD_NUMBER" ]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Contents/Info.plist"
 fi
 
 codesign --force --sign - "$APP"

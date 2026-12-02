@@ -47,6 +47,16 @@ A tool that is not set up shows “Not set up on this Mac” when no usage data 
 
 ## Install
 
+**Homebrew**
+
+```sh
+brew install --cask stanleyoho/tap/revlimiter
+```
+
+Complete the one-time steps in [First launch](#first-launch) after installing.
+
+**DMG**
+
 1. Go to the [latest release](https://github.com/stanleyoho/revlimiter/releases/latest) and download `Revlimiter-<version>.dmg`, for example `Revlimiter-1.0.0.dmg` (macOS 14 or later, Apple silicon or Intel).
 2. Open the dmg and drag Revlimiter to **Applications**.
 3. Do the one-time steps in [First launch](#first-launch).
@@ -143,9 +153,14 @@ It does not request Accessibility, Screen Recording or Full Disk Access. To repo
 
 ## Update & uninstall
 
-**Update:** Revlimiter checks GitHub Releases once a day by default. When a new version is available, it shows a Download button in the panel and sends one macOS notification per new version. To install it manually, download the new `Revlimiter-<version>.dmg`, quit Revlimiter and replace the app in Applications. You can turn off update checks in Settings.
+**Update:** Revlimiter checks GitHub Releases once a day by default. When a new version is available, the panel's Download button opens the release page, and Revlimiter sends one macOS notification per new version. You can turn off update checks in Settings.
 
-**Uninstall:**
+- **Homebrew** — Run `brew upgrade --cask revlimiter`.
+- **DMG** — Download the new `Revlimiter-<version>.dmg`, quit Revlimiter and replace the app in Applications.
+
+**Uninstall with Homebrew** — Run `brew uninstall --cask revlimiter`. To also remove Revlimiter's data and settings, run `brew uninstall --zap --cask revlimiter` instead.
+
+**Uninstall a DMG installation**
 
 1. Quit Revlimiter.
 2. Delete `Revlimiter.app` from Applications.
