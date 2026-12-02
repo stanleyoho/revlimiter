@@ -11,11 +11,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Swift version
         run: swift --version
@@ -45,7 +49,7 @@ jobs:
       - name: Package
         env:
           VERSION: ${{ steps.ver.outputs.version }}
-        run: scripts/package.sh --version "$VERSION"
+        run: scripts/package.sh --version "$VERSION" --build "$GITHUB_RUN_NUMBER"
 
       # Route A (Apple Developer ID) placeholder: when a paid account exists,
       # import the signing certificate, re-sign Revlimiter.app, and notarize +
@@ -57,7 +61,7 @@ jobs:
       # Published immediately (no draft). Explicit file list (no globs) so a
       # missing asset fails the job visibly.
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           draft: false
           prerelease: ${{ steps.ver.outputs.prerelease }}
@@ -68,3 +72,13 @@ jobs:
           files: |
             dist/Revlimiter-${{ steps.ver.outputs.version }}.dmg
             dist/Revlimiter-${{ steps.ver.outputs.version }}.dmg.sha256
+
+      - name: Update Homebrew tap
+        if: steps.ver.outputs.prerelease == 'false'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+        run: |
+          scripts/publish-cask.sh --version "$VERSION" \
+            --sha256-file "dist/Revlimiter-$VERSION.dmg.sha256" \
+            --tap-remote git@github.com:stanleyoho/homebrew-tap.git

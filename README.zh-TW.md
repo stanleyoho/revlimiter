@@ -47,6 +47,19 @@
 
 ## 安裝
 
+**Homebrew**
+
+Homebrew 要求先信任第三方 tap。信任指令只需執行一次，接著即可安裝 Revlimiter。
+
+```sh
+brew trust stanleyoho/tap
+brew install --cask stanleyoho/tap/revlimiter
+```
+
+安裝後仍需完成[第一次開啟](#第一次開啟)的一次性步驟。
+
+**DMG**
+
 1. 前往[最新 Release](https://github.com/stanleyoho/revlimiter/releases/latest)，下載 `Revlimiter-<版本>.dmg`，例如 `Revlimiter-1.0.0.dmg`（macOS 14 以上，Apple 晶片或 Intel 皆可）。
 2. 開啟 dmg，把 Revlimiter 拖進**應用程式**。
 3. 完成[第一次開啟](#第一次開啟)的一次性步驟。
@@ -143,9 +156,14 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 ## 更新與解除安裝
 
-**更新：** Revlimiter 預設每天向 GitHub Releases 檢查一次更新。發現新版時，面板會顯示下載按鈕，且每個新版只會發送一次 macOS 通知。請手動安裝，下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，再替換「應用程式」中的 app。你可以在設定中關閉更新檢查。
+**更新** — Revlimiter 預設每天向 GitHub Releases 檢查一次更新。發現新版時，面板會顯示可開啟 Release 頁面的下載按鈕，且每個新版只會發送一次 macOS 通知。你可以在設定中關閉更新檢查。
 
-**解除安裝：**
+- **Homebrew** — 執行 `brew upgrade --cask revlimiter`。
+- **DMG** — 下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，再替換「應用程式」中的 app。
+
+**用 Homebrew 解除安裝** — 執行 `brew uninstall --cask revlimiter`。若也要移除 Revlimiter 的資料與設定，請改用 `brew uninstall --zap --cask revlimiter`。
+
+**解除安裝透過 DMG 安裝的 app**
 
 1. 結束 Revlimiter。
 2. 從應用程式刪除 `Revlimiter.app`。
