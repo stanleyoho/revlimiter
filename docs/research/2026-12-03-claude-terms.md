@@ -51,7 +51,7 @@ OAuth 用於 Claude Code 和 Anthropic 原生程式的正常使用。文件另�
 | --- | --- |
 | CodexBar v0.85.0 | macOS App 的自動來源依序嘗試 OAuth、原生 Claude Code CLI（PTY 擷取 `/usage`）及網頁來源。OAuth 重用 Claude Code 登入；網頁來源使用瀏覽器匯入或使用者提供的 session cookie，以取得期間與重置資訊。本機 JSONL 另外估算 token 與 API 成本，不用來計算訂閱消耗百分比。2026-11 的 PR #5082 調整 OAuth Keychain 預檢與代為更新憑證的觸發時機以處理反覆提示，該版仍提供 OAuth。未找到此變更由條款更新或 Anthropic 要求所致。[S20][S21][S22] |
 | QuotaBar（`mcmakdonal/QuotaBar`） | README 說明使用本機 Claude Code 憑證，檔案不可用時採 Keychain，向 Anthropic 用量端點查詢。未找到因條款而修改 Claude 路徑的證據。[S23] |
-| Clawd on Desk（桌面硬體搭配本機工具） | 專案指南描述預設關閉的 Claude Code 用量來源。使用者開啟後，官方 statusline 腳本將額度與 context 資料透過 loopback 送給應用程式。指南說明這條路徑無須 token、cookie 或額外 Anthropic 查詢，並主動放棄未文件化端點與逐模型額度。未找到這是因收到執法要求。[S24] |
+| Clawd on Desk（桌面硬體搭配本機工具） | 專案指南描述預設關閉的 Claude Code 用量來源。使用者開啟後，Clawd 自己的腳本透過 Claude Code 官方 statusline 介面取得額度與 context 資料，再以 loopback 送給應用程式。指南說明這條路徑無須 token、cookie 或額外 Anthropic 查詢，並主動放棄未文件化端點與逐模型額度。未找到這是因收到執法要求。[S24] |
 | Claude Usage Bar（SwiftBar 外掛） | 維護者版本紀錄顯示，先用本機 `ccusage`，再改 OAuth 端點，後因端點限流更換來源。v0.5 採用原生 CLI 未文件化的 `get_usage` 控制請求，維護者稱可讀五小時、七天及逐模型額度，並免除模型推論及 Keychain 讀取。README 驗證版為 2.1.220，本次未驗證此介面在 2.1.334 的行為。專案所述改法原因是限流及資料需求，未找到條款變更或停用要求的紀錄。[S30] |
 
 ## 替代路徑
@@ -61,20 +61,20 @@ OAuth 用於 Claude Code 和 Anthropic 原生程式的正常使用。文件另�
 - **條款依據**：使用者啟用後在本機處理資料，這個設計沒有代用戶憑證或對 Anthropic 發出請求，因此較少涉及 [S1][S2] 的憑證與自動存取限制。官方文件未承諾 JSONL 是穩定的配額介面。[S4][S7]
 - **能拿到什麼**：可算本機記錄中的時間、模型與 token。無法可靠取得方案上限百分比、服務端重置時間或跨裝置／Claude 網頁的完整用量。重複記錄、漏記、不同模型與快取的計量差異都會影響推估。沒有官方分母與對齊的對照數列，百分點誤差無法量化。
 - **實測或未驗證**：附錄 A 的 58,469 筆抽樣中，12,921 筆含模型及 token usage，配額欄位命中 0 筆。後續可把去重後 token 走勢與同一方案、同一時間窗的官方 `/usage` 多時點對照，所量出的誤差僅適用於該樣本。
-- **實作代價**：低至中。沿用 `Sources/UsageCore/Insights/InsightsScanner.swift:76` 與 `Sources/UsageCore/Insights/InsightsParsers.swift:66`，明確標為本機 token 歷史，避免沿用百分比 UI。
+- **實作代價**：低至中。沿用 `Sources/UsageCore/Insights/InsightsScanner.swift:76` 與 `Sources/UsageCore/Insights/InsightsParsers.swift:51`，明確標為本機 token 歷史，避免沿用百分比 UI。
 
-### b. 官方 statusline JSON（2.1.334）
+### b. 官方 statusline JSON（靜態檢查 2.1.334）
 
 - **條款依據**：由使用者配置 Anthropic 官方的 statusline 腳本介面，只擷取 CLI 已提供的欄位。這條路徑不需 Revlimiter 讀取權杖或直接向 Anthropic 發請求。公開文件描述腳本介面，將輸出長期保存在獨立 App 的具體用途仍可向官方確認。[S1][S4][S5]
 - **能拿到什麼**：五小時及七天視窗各有 `used_percentage` 與 Unix 秒 `resets_at`。文件指 claude.ai Pro、Max、Ultra 或支援 spend limit 的 Claude apps gateway 才可能有 `rate_limits`，且須等 session 第一次 API 回應。各視窗可獨立缺席、到期剔除。無文件化逐模型週限額或訂閱方案標籤。Gateway 的 `spend_limit` 有自己的語意，context 百分比則是上下文容量。[S4][S5]
-- **實測或未驗證**：附錄 B 直接檢查既有 2.1.334 安裝，確認兩個視窗的欄位與條件發送，未擷取登入帳號的實際 stdin。可在隔離工作樹以單次 `--settings` 配置只輸出欄位存在性及相對重置時間的腳本，觀察正常使用首個 API 回應前後、視窗到期與缺欄。
+- **實測或未驗證**：PATH 的預設版本是 2.1.335，附錄 B 使用既有的 2.1.334 二進位做靜態檢查，確認兩個視窗的欄位與條件發送。登入帳號的實際 stdin 未驗證。可在隔離工作樹以單次 `--settings` 配置只輸出欄位存在性及相對重置時間的腳本，觀察正常使用首個 API 回應前後、視窗到期與缺欄。
 - **實作代價**：中。須處理 opt-in、既有自訂 statusline、快照寫入原子性與多個 session 更新順序。只存允許的限額欄位與樣本時間，處理啟動時未有快照及過期顯示。禁止把缺值呈現為 0%，也不為更新快照在背景喚起 CLI。
 
 ### c. Claude Code 內建 /usage 與 CLI 輸出
 
 - **條款依據**：由使用者手動在未修改、原生登入的 CLI 執行 `/usage` 是官方文件描述的操作。若 App 自行啟動同一 CLI 並透過 PTY 或 print mode 擷取，是否仍屬此用途下的正常使用、可否定時執行，公開文件未明確允許。使用自己的登入、執行未修改的 CLI、遵守產品整合要求及是否代為自動觸發，都須一併確認。[S1][S2][S6][S18]
-- **能拿到什麼**：官方互動 `/usage` 提供方案限額、session 成本與活動資訊，方案與帳號狀態影響可見內容。2.1.334 靜態證據顯示非互動可呈現 session／全模型週／適用的逐模型窗口、% 與重置時間。未確認可依賴的機器可讀契約，`--output-format json` 的存在也不足以保證 quota schema。[S6][S10]
-- **實測或未驗證**：附錄 C 的 help 與安裝檔查核。隔離沙盒無法啟用，未執行未隔離的 `claude -p /usage`。後續可用授權測試帳號，在隔離環境確認 CLI 副作用後，手動觸發比較互動／print 的輸出、退出碼、終端語系與缺欄情形。定期擷取要先取得 Anthropic 書面說明。
+- **能拿到什麼**：官方文件描述互動 `/usage` 可查看方案限額、session 成本及活動資訊，具體欄位依方案與帳號狀態而異。主線以 2.1.335 實測 print mode，只取得用量組成、請求與 session 統計及各項占比，沒有五小時／週上限百分比或重置時間。未確認有可供外部程式依賴的機器可讀配額格式。[S6][S10]
+- **實測或未驗證**：附錄 C 記錄主線的 2.1.335 `claude -p "/usage"` 實測。指令以 0 結束，輸出 25 行，配額關鍵字掃描 rc=1。2.1.334 的靜態字串無法證明 print mode 會輸出配額。互動 `/usage` 的 PTY 擷取仍未驗證，可在確認 CLI 副作用後，用獲授權測試帳號於隔離環境手動觸發，確認可見欄位、語系及缺欄情形。定期擷取要先取得 Anthropic 書面說明。
 - **實作代價**：中至高。需有 CLI 安裝與登入前置條件，處理超時、登入提示、終端樣式、版本及語系變動。失敗應顯示不可用，避免常駐自動重試。
 
 ### d. Claude Code hooks／OpenTelemetry
@@ -149,7 +149,7 @@ usage_rows=12921
 quota_field_rows=0
 ```
 
-### B. 2.1.334 statusline 的靜態檢查
+### B. PATH 預設 2.1.335，statusline 靜態檢查使用 2.1.334
 
 PATH 預設為 2.1.335。另有既存 2.1.334 安裝，以下是兩版 `--version` 與從 2.1.334 二進位擷取的 statusline 節錄。五小時與七天物件均含 `used_percentage` 和 `resets_at`，程式以 `resets_at * 1000` 轉為毫秒比較。這次未啟動帶設定的互動 session；官方描述與靜態輸出一致，實際帳號取值待驗證。[S4][S5]
 
@@ -161,24 +161,27 @@ PATH 預設為 2.1.335。另有既存 2.1.334 安裝，以下是兩版 `--versio
 .rate_limits.seven_day.used_percentage
 ```
 
-### C. 2.1.334 /usage 檢查
+### C. /usage 實測與版本差異
 
-`--help`、`usage --help`、`/usage --help` 都以 0 結束，顯示同一個頂層 usage，`Commands:` 沒列 `usage`。然而已安裝二進位有互動及非互動的內建斜線指令註冊。非互動也有純文字 renderer 的靜態證據，標籤依方案分支。以下是去識別化的輸出節錄。
+2.1.334 的 `--help`、`usage --help`、`/usage --help` 都以 0 結束，顯示同一個頂層 usage，`Commands:` 沒列 `usage`。二進位內可見 `/usage` 註冊，這只證明指令定義存在。
 
 ```text
 Usage: claude [options] [command] [prompt]
 type:"local-jsx",name:"usage"
 type:"local",name:"usage",aliases:["cost","stats"],supportsNonInteractive:!0
-Current session
-Current week (all models)
-Current week (Sonnet only)
-% used
-resets
-type:"text"
-sandbox-exec: sandbox_apply: Operation not permitted
 ```
 
-沙盒錯誤來自額外隔離環境執行 `/usr/bin/true` 的前置檢查（exit 71）。未啟動只讀指令的未隔離 print mode，因此沒有訂閱帳號的執行期輸出。
+2026-12-03 主線用 PATH 預設版 `2.1.335 (Claude Code)` 執行 `claude -p "/usage"`，rc=0，輸出 25 行。除了下列結構，輸出也列出 Top skills／subagents／plugins／MCP servers 占比。以下節錄已去識別化。
+
+```text
+What's contributing to your usage?
+Last 24h · <N> requests · <N> sessions
+Last 7d · …
+82%  Start fresh when you switch tasks · run /clear
+grep -niE 'reset|limit|week|5-hour|session.*%|used' → rc=1，無命中
+```
+
+這次 print mode 輸出沒有五小時／週上限百分比或重置時間。互動 `/usage` 的 PTY 擷取仍未驗證。
 
 ## 來源
 
