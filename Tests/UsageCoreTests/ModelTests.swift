@@ -3,6 +3,11 @@ import Foundation
 @testable import UsageCore
 
 @Suite struct ModelTests {
+    @Test func onlySupportedLimitsProvidersAreRecognized() {
+        #expect(ProviderID(rawValue: "claude") == nil)
+        #expect(ProviderID.allCases == [.codex, .antigravity])
+    }
+
     @Test func severityBoundaries() {
         #expect(Severity.of(79.9, warn: 80, critical: 95) == .normal)
         #expect(Severity.of(80, warn: 80, critical: 95) == .warning)
@@ -56,7 +61,7 @@ import Foundation
     }
 
     private func snapshot(at t: Date) -> ProviderSnapshot {
-        ProviderSnapshot(provider: .claude, planBadge: nil, limits: [], fetchedAt: t, note: nil)
+        ProviderSnapshot(provider: .codex, planBadge: nil, limits: [], fetchedAt: t, note: nil)
     }
 
     @Test func stateApply() {

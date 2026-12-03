@@ -52,7 +52,6 @@ final class AppModel {
         let localHTTP = LocalhostTrustingHTTPClient()
         let codexDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
         let providers: [any UsageProvider] = [
-            ClaudeProvider(runner: runner, http: http),
             CodexProvider(http: http,
                           authFile: codexDir.appendingPathComponent("auth.json"),
                           sessionsDir: codexDir.appendingPathComponent("sessions")),

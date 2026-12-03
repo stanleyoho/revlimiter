@@ -3,6 +3,12 @@ import Testing
 @testable import UsageCore
 
 @Suite struct InsightsAvailabilityTests {
+    @Test func limitsProvidersMatchSupportedSources() {
+        #expect(InsightsSource.claude.limitsProvider == nil)
+        #expect(InsightsSource.codex.limitsProvider == .codex)
+        #expect(InsightsSource.gemini.limitsProvider == .antigravity)
+    }
+
     private func report(_ source: InsightsSource, _ events: [InsightEvent]) -> InsightsReport {
         InsightsAggregator(timeZone: Fixture.taipei).report(source: source, events: events, now: Fixture.now)
     }

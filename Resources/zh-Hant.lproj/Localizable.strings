@@ -21,7 +21,6 @@
 "<%@" = "<%@";
 "stale" = "資料過時";
 "Not set up on this Mac" = "這台 Mac 尚未設定";
-"Signed out: open claude once to fix" = "登入過期：開一下 claude 就會恢復";
 "Signed out: open codex once to fix" = "登入過期：開一下 codex 就會恢復";
 "Signed out: open codex once to fix. Showing data from the codex log (%@)" = "登入過期：開一下 codex 就會恢復。目前是 codex log（%@）的資料";
 "Quit" = "結束";

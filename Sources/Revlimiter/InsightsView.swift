@@ -54,7 +54,7 @@ private struct InsightsContent: View {
             VStack(spacing: 10) {
                 Picker("", selection: $insights.source) {
                     ForEach(InsightsSource.allCases, id: \.self) { source in
-                        Text(verbatim: source.providerID.displayName).tag(source)
+                        Text(verbatim: source.displayName).tag(source)
                     }
                 }
                 .pickerStyle(.segmented).labelsHidden()
@@ -126,7 +126,7 @@ struct StatCard: View {
         switch metric {
         case .value(let v): text = format(v)
         case .noData: text = "–"
-        case .notProvided: text = nil; notProvidedBy = source.providerID.displayName
+        case .notProvided: text = nil; notProvidedBy = source.displayName
         }
     }
 
@@ -189,7 +189,7 @@ struct HBarRow: View {
 struct NotProvidedNote: View {
     let source: InsightsSource
     var body: some View {
-        Text(LF("Not provided by %@", source.providerID.displayName))
+        Text(LF("Not provided by %@", source.displayName))
             .font(.callout).foregroundStyle(.secondary)
             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))

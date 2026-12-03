@@ -1,11 +1,10 @@
 import Foundation
 
 public enum ProviderID: String, CaseIterable, Sendable, Codable {
-    case claude, codex, antigravity
+    case codex, antigravity
 
     public var displayName: String {
         switch self {
-        case .claude: "Claude Code"
         case .codex: "Codex"
         case .antigravity: String(localized: "Gemini (Antigravity)")
         }
@@ -20,7 +19,7 @@ public struct UsageLimit: Equatable, Sendable, Codable {
     public var group: LimitGroup
     public var percentUsed: Double
     public var resetsAt: Date?
-    /// Model name of a model-specific sub-limit (e.g. "Fable"; "Other models" when the response names none), shown in the "Model-specific" section. nil = not a sub-limit; Antigravity's per-model rows stay nil on purpose.
+    /// Model name for the "Model-specific" section. Antigravity's per-model rows leave this nil.
     public var model: String?
 
     public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?,

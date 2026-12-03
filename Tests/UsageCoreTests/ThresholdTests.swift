@@ -6,7 +6,7 @@ import Foundation
     let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     func snap(_ percent: Double, resetsAt: Date?, id: String = "five_hour") -> ProviderSnapshot {
-        ProviderSnapshot(provider: .claude, planBadge: nil,
+        ProviderSnapshot(provider: .codex, planBadge: nil,
                          limits: [UsageLimit(id: id, label: "5-hour", group: .session,
                                              percentUsed: percent, resetsAt: resetsAt)],
                          fetchedAt: now, note: nil)
@@ -30,7 +30,7 @@ import Foundation
         #expect(first.first?.threshold == 80)
         #expect(first.first?.percent == 92)
         #expect(first.first?.limitLabel == "5-hour")
-        #expect(first.first?.provider == .claude)
+        #expect(first.first?.provider == .codex)
         #expect(first.first?.resetsAt == reset)
         #expect(t.alerts(for: snap(92, resetsAt: reset), thresholds: [80, 95], now: now).isEmpty)
     }
@@ -92,10 +92,23 @@ import Foundation
         var t = ThresholdTracker()
         #expect(t.alerts(for: snap(79.9, resetsAt: nil), thresholds: [80, 95], now: now).isEmpty)
         #expect(t.alerts(for: snap(85, resetsAt: nil), thresholds: [80, 95], now: now).count == 1)
-        #expect(t.fired == ["claude|five_hour|none|80"])
+        #expect(t.fired == ["codex|five_hour|none|80"])
         let later = now.addingTimeInterval(10 * 86400)
         _ = t.alerts(for: snap(10, resetsAt: nil), thresholds: [80, 95], now: later)
-        #expect(t.fired == ["claude|five_hour|none|80"])
+        #expect(t.fired == ["codex|five_hour|none|80"])
+    }
+
+    @Test func legacyClaudeAlertKeyDoesNotPreventCodexAlert() throws {
+        let legacyKey = "claude|five_hour|1800003600|80"
+        let json = #"{"fired":["claude|five_hour|1800003600|80"]}"#
+        var tracker = try JSONDecoder().decode(ThresholdTracker.self, from: Data(json.utf8))
+        #expect(tracker.fired == [legacyKey])
+        let snapshot = snap(85, resetsAt: now.addingTimeInterval(3600))
+        let alerts = tracker.alerts(for: snapshot, thresholds: [80], now: now)
+        #expect(alerts.map(\.provider) == [.codex])
+        #expect(alerts.map(\.threshold) == [80])
+        #expect(tracker.fired.contains(legacyKey))
+        #expect(tracker.alerts(for: snapshot, thresholds: [80], now: now).isEmpty)
     }
 
     @Test func roundTripsThroughJSON() throws {

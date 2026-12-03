@@ -15,17 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Insights window (off until you turn it on): per-agent usage history and habits for Claude Code, Codex and Gemini (Antigravity), with Usage, Calendar, Insights and Fun stats tabs. It reads your local agent logs on this Mac only, keeps results in memory and uploads nothing.
 - Settings to hide usage in the menu bar or turn off individual services.
 - English and Traditional Chinese interface, following your macOS language.
-- Menu bar summary of your Claude Code, Codex and Gemini (Antigravity) usage; click it for each limit and when it resets.
+- Menu bar summary of your Codex and Gemini (Antigravity) usage; click it for each limit and when it resets.
 - Floating pill showing each provider's brand icon and highest usage percentage; drag it anywhere, click it for a detail panel.
-- Notifications when a limit crosses your warning or critical threshold.
+- Notifications when a Codex or Gemini limit crosses your warning or critical threshold.
 - Universal app (Apple silicon and Intel) for macOS 14 and later.
 
 ### Fixed
 
 - Revlimiter runs as a single instance per user. Opening another copy brings back the running app’s floating pill.
 - Codex log fallback shows the log's timestamp, dims stale usage, and suppresses threshold notifications for stale data.
-- Claude Code and Codex show “Not set up on this Mac” when credentials are missing and no usage data is available.
+- Codex shows “Not set up on this Mac” when credentials are missing and no usage data is available.
 - Reset countdowns use localized time units.
 - VoiceOver can read the menu bar usage summary and identify the Settings and Insights buttons.
+
+### Removed
+
+- Claude Code usage limits shown in v1.0.0-rc.1. Insights still reads local Claude Code logs when enabled.
 
 [1.0.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.0
