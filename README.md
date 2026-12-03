@@ -169,7 +169,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## FAQ
 
 **Which AI tools are supported?**
-Revlimiter shows usage limits for Codex CLI (signed in with a ChatGPT account) and Gemini (through Antigravity running on this Mac).
+Revlimiter shows usage limits for Codex CLI (signed in with a ChatGPT account) and Gemini (through Antigravity running on this Mac). Gemini CLI and other tools are not supported.
 
 **Which language does the interface use?**
 Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.

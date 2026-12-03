@@ -169,7 +169,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## 常見問題
 
 **支援哪些 AI 工具？**
-用量上限支援 Codex CLI（以 ChatGPT 帳號登入）與 Gemini（需在這台 Mac 上執行 Antigravity）。
+用量上限支援 Codex CLI（以 ChatGPT 帳號登入）與 Gemini（需在這台 Mac 上執行 Antigravity）。不支援 Gemini CLI 與其他工具。
 
 **介面語言是怎麼決定的？**
 Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。

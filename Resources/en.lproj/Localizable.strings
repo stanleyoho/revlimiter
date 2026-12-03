@@ -14,9 +14,6 @@
 "Can't read right now; retrying soon" = "Can't read right now; retrying soon";
 "Updated %@" = "Updated %@";
 "Weekly" = "Weekly";
-"Weekly · %@" = "Weekly · %@";
-"Weekly · all models" = "Weekly · all models";
-"Weekly · other models" = "Weekly · other models";
 "Couldn't set launch at login: %@" = "Couldn't set launch at login: %@";
 "<%@" = "<%@";
 "stale" = "stale";

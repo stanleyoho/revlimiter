@@ -15,7 +15,7 @@ The title, post body, and first comment must be personally written by the mainta
 
 ### r/SideProject
 
-Measured length: title 66 characters; body 453 characters (including line breaks).
+Measured length: title 66 characters; body 439 characters (including line breaks).
 
 Title: I built a macOS menu bar app to see when my AI coding limits reset
 
@@ -27,7 +27,7 @@ Revlimiter is independent and not affiliated with Anthropic, OpenAI, or Google.
 
 ## Product Hunt
 
-Measured length: tagline 45/60; description 236/500.
+Measured length: tagline 45/60; description 222/500.
 
 Tagline: AI coding usage limits in your macOS menu bar
 
@@ -37,6 +37,6 @@ Product URL: https://github.com/stanleyoho/revlimiter
 
 ## X
 
-Weighted length: 249/280 (URL counts as 23).
+Weighted length: 236/280 (URL counts as 23).
 
 Revlimiter shows usage and resets for Codex and Gemini (via Antigravity) in the macOS menu bar. Free and open source. Not Apple-notarized; see README First launch. Not affiliated with Anthropic, OpenAI or Google. https://github.com/stanleyoho/revlimiter
