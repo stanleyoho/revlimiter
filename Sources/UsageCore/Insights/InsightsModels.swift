@@ -4,9 +4,17 @@ import Foundation
 public enum InsightsSource: String, CaseIterable, Sendable, Hashable {
     case claude, codex, gemini
 
-    public var providerID: ProviderID {
+    public var displayName: String {
         switch self {
-        case .claude: .claude
+        case .claude: "Claude Code"
+        case .codex: ProviderID.codex.displayName
+        case .gemini: ProviderID.antigravity.displayName
+        }
+    }
+
+    public var limitsProvider: ProviderID? {
+        switch self {
+        case .claude: nil
         case .codex: .codex
         case .gemini: .antigravity
         }
@@ -14,7 +22,6 @@ public enum InsightsSource: String, CaseIterable, Sendable, Hashable {
 
     public init(_ provider: ProviderID) {
         switch provider {
-        case .claude: self = .claude
         case .codex: self = .codex
         case .antigravity: self = .gemini
         }

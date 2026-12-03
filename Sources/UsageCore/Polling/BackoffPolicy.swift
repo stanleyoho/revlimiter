@@ -1,8 +1,8 @@
 import Foundation
 
 public enum BackoffPolicy {
-    public static func baseInterval(for id: ProviderID) -> TimeInterval {
-        id == .claude ? 60 : 30
+    public static func baseInterval(for _: ProviderID) -> TimeInterval {
+        30
     }
 
     public static func interval(afterFailures n: Int, retryAfter: TimeInterval?, base: TimeInterval = 30) -> TimeInterval {

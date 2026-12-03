@@ -14,14 +14,10 @@
 "Can't read right now; retrying soon" = "Can't read right now; retrying soon";
 "Updated %@" = "Updated %@";
 "Weekly" = "Weekly";
-"Weekly · %@" = "Weekly · %@";
-"Weekly · all models" = "Weekly · all models";
-"Weekly · other models" = "Weekly · other models";
 "Couldn't set launch at login: %@" = "Couldn't set launch at login: %@";
 "<%@" = "<%@";
 "stale" = "stale";
 "Not set up on this Mac" = "Not set up on this Mac";
-"Signed out: open claude once to fix" = "Signed out: open claude once to fix";
 "Signed out: open codex once to fix" = "Signed out: open codex once to fix";
 "Signed out: open codex once to fix. Showing data from the codex log (%@)" = "Signed out: open codex once to fix. Showing data from the codex log (%@)";
 "Quit" = "Quit";

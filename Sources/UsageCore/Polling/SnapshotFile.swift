@@ -7,6 +7,29 @@ public struct SnapshotFile: Sendable {
         var snapshots: [ProviderSnapshot]
         /// Optional: files written before this field existed still load. Keyed by ProviderID raw value.
         var nextAttempts: [String: Date]?
+
+        private enum CodingKeys: String, CodingKey { case version, snapshots, nextAttempts }
+
+        init(version: Int, snapshots: [ProviderSnapshot], nextAttempts: [String: Date]?) {
+            self.version = version
+            self.snapshots = snapshots
+            self.nextAttempts = nextAttempts
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            version = try container.decode(Int.self, forKey: .version)
+            nextAttempts = try container.decodeIfPresent([String: Date].self, forKey: .nextAttempts)
+            var elements = try container.nestedUnkeyedContainer(forKey: .snapshots)
+            snapshots = []
+            while !elements.isAtEnd {
+                // Take the next element before decoding so a retired provider or malformed row cannot block the rest.
+                let element = try elements.superDecoder()
+                if let snapshot = try? ProviderSnapshot(from: element) {
+                    snapshots.append(snapshot)
+                }
+            }
+        }
     }
 
     private static let currentVersion = 1

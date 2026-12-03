@@ -30,13 +30,11 @@ public struct PillItem: Equatable, Sendable {
 }
 
 public enum DisplayModel {
-    public static func statusMessage(for error: ProviderError, provider: ProviderID,
+    public static func statusMessage(for error: ProviderError, provider _: ProviderID,
                                      nextAttemptAt: Date?, now: Date) -> String {
         switch error {
         case .authExpired:
-            provider == .codex
-                ? String(localized: "Signed out: open codex once to fix")
-                : String(localized: "Signed out: open claude once to fix")
+            String(localized: "Signed out: open codex once to fix")
         case .notSetUp:
             String(localized: "Not set up on this Mac")
         case .notRunning:

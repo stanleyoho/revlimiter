@@ -6,7 +6,7 @@
 - T−7 先決定哪些上游整合能隨版啟用，T0 才公開連結；首月優先修安裝阻塞，至少每週備份 GitHub 流量。維持 1.0.0 免費、ad-hoc 簽署、不公證，Homebrew 由獨立的自建 tap 工作交付；見「發佈時程」和「成效追蹤」。[S1][S2][S27]
 - 贊助優先查核 Ko-fi 接台灣 PayPal 商業帳戶的資格；Ko-fi 台灣地區支援未驗證，確認前先不掛連結。GitHub Sponsors 目前支援的地區清單未列台灣；見「贊助平台」。[S30][S31][S32][S33]
 - 建議累積 300 次 DMG 下載、100 星，且有 5 位不同使用者明確表達對同一候選功能的付費意願，才開始評估 Pro；這些是主觀門檻，見「Pro 觸發條件」。下載數不等於人數。[S26][S28]
-- 最大風險是 Anthropic 明文禁止第三方開發者代使用者以 Free、Pro、Max 或 Ultra 方案憑證送出請求，與 Revlimiter 目前使用 Claude Code 登入憑證讀取用量的路徑直接衝突。T−7 前決定 Claude Code 整合是否隨版啟用；若停用，從所有草稿與 `repo-metadata.md` 移除 Claude Code（含描述、topics 和指令），見「上游服務條款風險」。[S1][S45]
+- **決策前分析。** 最大風險是 Anthropic 明文禁止第三方開發者代使用者以 Free、Pro、Max 或 Ultra 方案憑證送出請求，與 Revlimiter 目前使用 Claude Code 登入憑證讀取用量的路徑直接衝突。T−7 前決定 Claude Code 整合是否隨版啟用；若停用，從所有草稿與 `repo-metadata.md` 移除 Claude Code（含描述、topics 和指令），見「上游服務條款風險」。[S1][S45] 2026-12-03 決定 1.0.0 移除 Claude Code 用量上限，洞察保留本機 Claude Code 紀錄。[決策來源](2026-12-03-claude-terms.md)
 
 ## 競品比較
 
@@ -21,7 +21,7 @@
 | [UsageBar · abdelrahmanmagdii](https://github.com/abdelrahmanmagdii/usage-tracker) | 9 | 2026-11-22，v0.2.6 | Codex、Claude Code、Cursor、OpenCode、Devin、Antigravity、Gemini CLI | MIT／免費開源 | 有，見 README 及 release／未上架（README）／有，見 README | [S11][S12] |
 | [QuotaBar](https://github.com/QuotaBar/QuotaBar) | 48 | 2026-11-29，v0.6.8 | Claude、Codex、Gemini、Cursor、Grok、Antigravity 等 | MIT／免費開源 | 有，見 README／未上架（README）／有，gentpan tap | [S48][S49] |
 | [AgentLimits](https://github.com/Nihondo/AgentLimits) | 73 | 2026-10-31，v1.3.2 | Codex、Claude Code、GitHub Copilot；另有自訂服務 | MIT／免費開源 | 未驗證／未驗證／未驗證 | [S50][S51] |
-| [Revlimiter](https://github.com/stanleyoho/revlimiter) | 未公開，星數未驗證 | 1.0.0 在 CHANGELOG 為 Unreleased；公開 release 日期未驗證 | Claude Code、Codex、Gemini（透過 Antigravity） | MIT／1.0.0 免費 | 未公證／此次以 GitHub 分發／自建 tap 另案，未驗證可安裝 | [S1][S2] |
+| [Revlimiter](https://github.com/stanleyoho/revlimiter) | 未公開，星數未驗證 | 1.0.0 在 CHANGELOG 為 Unreleased；公開 release 日期未驗證 | 決策前：Claude Code、Codex、Gemini（透過 Antigravity）。2026-12-03 決定 1.0.0 移除 Claude Code 用量上限，洞察保留本機 Claude Code 紀錄。[決策來源](2026-12-03-claude-terms.md) | MIT／1.0.0 免費 | 未公證／此次以 GitHub 分發／自建 tap 另案，未驗證可安裝 | [S1][S2] |
 
 - **定位為三個特定工具的用量面板。** CodexBar README 與 provider 文件也列出 Antigravity，kubilayege 的 README 也寫有實驗支援；abdelrahmanmagdii 的 UsageBar 同樣支援 Antigravity，且具公證與 Homebrew 安裝，是直接競爭對手。QuotaBar 也列有 Antigravity、公證與 Homebrew；AgentLimits 則以 macOS 小工具呈現 Codex、Claude Code 和 Copilot 用量。[S48][S50] idark7 和 vineellabs README 的產品主軸是 Claude 和 Codex，Revlimiter 則明確把透過 Antigravity 取得的 Gemini 用量列為第三項。[S1][S3][S5][S6][S8][S9][S11][S12]
 - **示範選擇性啟用 Insights 和中文安裝流程。** Revlimiter 的 README 記載 Insights 預設關閉，啟用後才掃描本機日誌，另有繁中 README。CodexBar README 也描述 Agent Sessions 的資料控制；不宜以「只有 Revlimiter 提供本機隱私設定」宣傳。未逐一確認其他產品是否有同等的洞察功能或繁中流程。[S1][S3][S13]
@@ -40,7 +40,7 @@
 
 [S14]
 
-消費者條款限制未明確允許的自動存取；Claude Code 文件另說 OAuth 供 Claude Code 與 Anthropic 原生程式的正常使用。README 所載整合從本機 Keychain 讀取 Claude Code 登入資料後呼叫用量端點，與上述限制直接相關。除非取得明確書面許可或改用允許的來源，建議停用該路徑。[S1][S14][S45]
+**決策前分析。** 消費者條款限制未明確允許的自動存取；Claude Code 文件另說 OAuth 供 Claude Code 與 Anthropic 原生程式的正常使用。README 所載整合從本機 Keychain 讀取 Claude Code 登入資料後呼叫用量端點，與上述限制直接相關。除非取得明確書面許可或改用允許的來源，建議停用該路徑。[S1][S14][S45] 2026-12-03 決定 1.0.0 移除 Claude Code 用量上限，洞察保留本機 Claude Code 紀錄。[決策來源](2026-12-03-claude-terms.md)
 
 **OpenAI：Terms of Use**（https://openai.com/policies/terms-of-use/ ）[S15]
 
@@ -92,13 +92,13 @@ T0 定義為 GitHub repo 公開且 1.0.0 Release 與 DMG 可匿名下載當天�
 2. **T−5**｜macOS：測試安裝與首次啟動，見 `checklist.md` 第 2 步。[S1]
 3. **T−3**｜Ko-fi／PayPal：查核贊助資格，見 `checklist.md` 第 3 步。[S32][S33]
 4. **T−1**｜各發佈平台：檢查 `posts-en.md`「Show HN」、「Reddit」、「Product Hunt」、「X」及 `posts-zh-TW.md`「Threads」，見 `checklist.md` 第 4 步。[S18][S20][S21][S22][S23]
-5. **T0**｜GitHub、HN：公開發行、設定 metadata、發 Show HN；參考 `repo-metadata.md`「GitHub repo metadata 建議」與 `posts-en.md`「Show HN」事實提綱，見 `checklist.md` 第 5–7 步。[S1][S18][S44][S26]
-6. **T+1**｜Threads、X：發 `posts-zh-TW.md`「Threads」和 `posts-en.md`「X」，見 `checklist.md` 第 8 步。[S22][S23]
-7. **T+3**｜Reddit：視版規發 `posts-en.md`「Reddit」下的「r/SideProject」，見 `checklist.md` 第 9 步。[S20]
-8. **T+7**｜Product Hunt、GitHub：發 `posts-en.md`「Product Hunt」並備份數據，見 `checklist.md` 第 10 步。[S21][S26][S27]
-9. **T+14**｜GitHub：檢查安裝與成效，見 `checklist.md` 第 11 步。[S26][S27]
-10. **T+21**｜GitHub：備份流量並整理需求，見 `checklist.md` 第 12 步。[S27]
-11. **T+30**｜GitHub：複查指標並決定是否評估 Pro，見 `checklist.md` 第 13 步。[S26][S27][S28]
+5. **T0**｜GitHub、HN：公開發行、設定 metadata、發 Show HN；參考 `repo-metadata.md`「GitHub repo metadata 建議」與 `posts-en.md`「Show HN」事實提綱，見 `checklist.md` 第 6–8 步。[S1][S18][S44][S26]
+6. **T+1**｜Threads、X：發 `posts-zh-TW.md`「Threads」和 `posts-en.md`「X」，見 `checklist.md` 第 9 步。[S22][S23]
+7. **T+3**｜Reddit：視版規發 `posts-en.md`「Reddit」下的「r/SideProject」，見 `checklist.md` 第 10 步。[S20]
+8. **T+7**｜Product Hunt、GitHub：發 `posts-en.md`「Product Hunt」並備份數據，見 `checklist.md` 第 11 步。[S21][S26][S27]
+9. **T+14**｜GitHub：檢查安裝與成效，見 `checklist.md` 第 12 步。[S26][S27]
+10. **T+21**｜GitHub：備份流量並整理需求，見 `checklist.md` 第 13 步。[S27]
+11. **T+30**｜GitHub：複查指標並決定是否評估 Pro，見 `checklist.md` 第 14 步。[S26][S27][S28]
 
 ## 成效追蹤
 

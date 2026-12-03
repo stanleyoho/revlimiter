@@ -4,7 +4,7 @@
 
 <h1 align="center">Revlimiter</h1>
 
-<p align="center">逼近紅線前先知道：把 Claude Code、Codex 與 Gemini 的用量上限放進 macOS 選單列。</p>
+<p align="center">逼近紅線前先知道：把 Codex 與透過 Antigravity 取得的 Gemini 用量上限放進 macOS 選單列。</p>
 
 <p align="center"><a href="README.md">English</a> | 繁體中文</p>
 
@@ -15,10 +15,6 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
 </p>
 
-<p align="center">
-  <img src="docs/images/panel-zh-TW.png" width="360" alt="Revlimiter 懸浮數字條與展開的詳細面板">
-</p>
-
 [安裝](#安裝) · [第一次開啟](#第一次開啟) · [隱私與安全](#隱私與安全) · [從原始碼建置](#從原始碼建置) · [常見問題](#常見問題)
 
 > [!NOTE]
@@ -26,7 +22,7 @@
 
 ## 功能
 
-- 一眼看到 Claude Code、Codex 與 Gemini（Antigravity）的用量上限：各項已用多少、何時重置。
+- 一眼看到 Codex 與 Gemini（Antigravity）的用量上限：各項已用多少、何時重置。
 - 選單列項目為每個服務顯示一個彩色圓點，後面接著該服務的 5 小時與每週百分比（例如 `6/45`）；點一下開啟詳細面板。
 - 懸浮數字條可拖到螢幕任何位置；點一下開啟或關閉同一個面板。
 - 用量跨過警告或危險門檻時發出通知（兩個門檻都可調整）。
@@ -39,7 +35,6 @@
 
 | 服務 | 顯示內容 | 需要什麼 |
 |------|----------|----------|
-| Claude Code | 5 小時上限與每週上限（全部 model、各別 model）、方案標籤 | 這台 Mac 上已登入 Claude Code。Revlimiter 從 macOS 鑰匙圈讀取 Claude Code 的登入資料（`Claude Code-credentials`）。 |
 | Codex | Codex 用量上限、方案標籤 | Codex CLI 已用 ChatGPT 帳號登入（`~/.codex/auth.json`）。若登入已過期，會退而使用 Codex 工作紀錄（`~/.codex/sessions/`）裡最近一次的數字。 |
 | Gemini（透過 Antigravity） | Antigravity 回報的 Gemini 用量上限、方案標籤 | Antigravity 正在這台 Mac 上執行。Revlimiter 會找到它的本機 language server，並透過 `127.0.0.1` 詢問。 |
 
@@ -101,7 +96,6 @@ xattr -dr com.apple.quarantine /Applications/Revlimiter.app
 
 **接著，第一次執行時：**
 
-- **鑰匙圈提示。** macOS 會問一次是否允許 Revlimiter 使用 `Claude Code-credentials` 項目。那是 Claude Code 的登入資料；Revlimiter 需要它才能向 Anthropic 查詢你的用量。選**永遠允許**以後就不再詢問，選**允許**則每次都會問。
 - **通知。** macOS 會問是否允許 Revlimiter 發送通知。若想收到門檻警示，請允許。
 
 ## 使用方式
@@ -121,7 +115,7 @@ Revlimiter 沒有 Dock 圖示，出現在兩個地方：
 
 面板中的圖表按鈕會開啟**洞察（Insights）**，這是獨立的視窗，上方可切換 Claude Code、Codex 與 Gemini（Antigravity），下方有四個分頁：**用量**、**日曆**、**洞察**與**趣味統計**。在你按下視窗裡的**啟用**，或在設定中開啟**開啟洞察**之前，這項功能都是關閉的。視窗開啟時會掃描一次紀錄，之後每 5 分鐘更新一次。Gemini 只記錄你何時、在哪個資料夾用過，所以 token 與工具相關數字會顯示「未提供」。在設定中關掉開關後，視窗會回到啟用前的說明畫面。
 
-請先登入各個工具（Claude Code、Codex CLI、Antigravity）；Revlimiter 只讀取這些工具本來就存放的資料。
+請先登入 Codex CLI，並啟動 Antigravity，再查看對應的用量上限。
 
 ## 隱私與安全
 
@@ -129,14 +123,12 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 **網路。** 只連線到這些主機：
 
-- `api.anthropic.com`（`/api/oauth/usage`），取得 Claude Code 用量。
 - `chatgpt.com`（`/backend-api/wham/usage`），取得 Codex 用量。
 - `127.0.0.1`，也就是 Antigravity 的本機 language server，取得 Gemini 用量。
 - `api.github.com`（`/repos/stanleyoho/revlimiter/releases/latest`），每天檢查一次更新，可在設定中關閉。
 
 **讀取的內容：**
 
-- `Claude Code-credentials` 鑰匙圈項目，透過 `/usr/bin/security` 讀取。macOS 可能會詢問一次。
 - `~/.codex/auth.json`。
 - `~/.codex/sessions/` 工作紀錄（僅作備援）。
 - 僅在開啟洞察時：`~/.claude/projects/`（Claude Code 工作紀錄）、`~/.codex/sessions/`（Codex 工作紀錄）與 `~/.gemini/antigravity-cli/`（Antigravity 歷史）。只會從中讀取時間戳記、token 數量、模型名稱、工具名稱與結果、專案資料夾、app 版本與壓縮標記；對話內容不會被保留或記錄。所有計算都在這台 Mac 上完成，只存在記憶體中，不會上傳，也不會寫入磁碟。
@@ -174,12 +166,10 @@ rm -rf ~/Library/Application\ Support/Revlimiter
 defaults delete io.github.stanleyoho.revlimiter
 ```
 
-請不要刪除 `Claude Code-credentials` 鑰匙圈項目。它屬於 Claude Code，不是 Revlimiter 的。
-
 ## 常見問題
 
 **支援哪些 AI 工具？**
-支援 Claude Code、Codex（CLI，以 ChatGPT 帳號登入），以及只能透過 Antigravity 使用的 Gemini。不支援 Gemini CLI 與其他工具。每個工具都必須已在這台 Mac 上登入或正在執行。
+用量上限支援 Codex CLI（以 ChatGPT 帳號登入）與 Gemini（需在這台 Mac 上執行 Antigravity）。不支援 Gemini CLI 與其他工具。
 
 **介面語言是怎麼決定的？**
 Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。
@@ -191,10 +181,10 @@ Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英�
 可以。app 是 universal（Apple 晶片與 Intel），需要 macOS 14 以上。
 
 **某個服務沒有資料。**
-確認你已登入該工具（Claude Code、Codex CLI），或 Antigravity 正在執行。若 Claude Code 或 Codex 顯示登入過期，請先開一下該工具讓它更新權杖。
+確認你已登入 Codex CLI，或 Antigravity 正在執行。若 Codex 顯示登入過期，請開啟 Codex CLI 更新登入狀態。
 
-**為什麼 macOS 會問鑰匙圈？**
-為了讀取 Claude Code 自己的登入資料，Revlimiter 才能向 Anthropic 查詢你的用量。見[隱私與安全](#隱私與安全)。
+**在哪裡可以查看 Claude Code 用量上限？**
+請在 Claude Code 裡執行 `/usage` 查看用量上限。Revlimiter 不顯示 Claude Code 用量上限。開啟洞察後，仍可從本機紀錄查看 Claude Code 的使用歷史。
 
 ## 從原始碼建置
 

@@ -19,7 +19,7 @@ struct UsageTab: View {
         if let daily = u.daily.value {
             Chart(daily, id: \.date) { point in
                 BarMark(x: .value("Day", point.date, unit: .day), y: .value("Tokens", point.value))
-                    .foregroundStyle(s.providerID.dotColor.gradient)
+                    .foregroundStyle(s.dotColor.gradient)
                     .cornerRadius(2)
             }
             .chartYAxis { AxisMarks { v in AxisGridLine(); AxisValueLabel { if let n = v.as(Int.self) { Text(verbatim: InsightsFormat.tokens(n)) } } } }
@@ -27,8 +27,10 @@ struct UsageTab: View {
         } else {
             NotProvidedNote(source: s)
         }
-        SectionTitle(L("Limits"))
-        LimitsBlock(provider: s.providerID, model: model)
+        if let provider = s.limitsProvider {
+            SectionTitle(L("Limits"))
+            LimitsBlock(provider: provider, model: model)
+        }
     }
 
     private func previousText(_ u: UsageSection) -> String? {
@@ -76,7 +78,7 @@ struct CalendarTab: View {
                      format: { c.intensityIsTokens ? InsightsFormat.tokens($0.value) : LF("%lld entries", $0.value) })
         }
         SectionTitle(L("Last 26 weeks"))
-        Heatmap(cells: c.heatmap, tint: s.providerID.dotColor)
+        Heatmap(cells: c.heatmap, tint: s.dotColor)
         Text(c.intensityIsTokens ? L("Darker means more tokens that day.") : L("Darker means more activity that day."))
             .font(.caption).foregroundStyle(.secondary)
     }
@@ -136,7 +138,7 @@ struct InsightsTabView: View {
         switch i.subagentModels {
         case .value(let models) where !models.isEmpty:
             let peak = models.map(\.count).max() ?? 1
-            ForEach(models, id: \.model) { HBarRow(label: $0.model, value: $0.count, maxValue: peak, tint: s.providerID.dotColor) }
+            ForEach(models, id: \.model) { HBarRow(label: $0.model, value: $0.count, maxValue: peak, tint: s.dotColor) }
         case .value, .noData: Text(L("None in the last 30 days")).font(.callout).foregroundStyle(.secondary)
         case .notProvided: NotProvidedNote(source: s)
         }
@@ -144,7 +146,7 @@ struct InsightsTabView: View {
         switch i.approvals {
         case .value(let split):
             let peak = max(split.auto, split.manual, 1)
-            HBarRow(label: L("Auto-approved"), value: split.auto, maxValue: peak, tint: s.providerID.dotColor)
+            HBarRow(label: L("Auto-approved"), value: split.auto, maxValue: peak, tint: s.dotColor)
             HBarRow(label: L("Manual"), value: split.manual, maxValue: peak, tint: .secondary)
         case .noData: Text(L("None in the last 30 days")).font(.callout).foregroundStyle(.secondary)
         case .notProvided: NotProvidedNote(source: s)
@@ -176,7 +178,7 @@ struct FunTab: View {
         SectionTitle(s == .gemini ? L("Activity by hour") : L("Replies by hour"))
         Chart(0..<24, id: \.self) { hour in
             BarMark(x: .value("Hour", hour), y: .value("Count", f.hourHistogram[hour]))
-                .foregroundStyle(s.providerID.dotColor.gradient)
+                .foregroundStyle(s.dotColor.gradient)
                 .cornerRadius(2)
         }
         .chartXScale(domain: -0.5...23.5)

@@ -4,7 +4,7 @@
 
 <h1 align="center">Revlimiter</h1>
 
-<p align="center">Know when you're near the redline: Claude Code, Codex and Gemini usage limits in your macOS menu bar.</p>
+<p align="center">Know when you're near the redline: Codex and Gemini (via Antigravity) usage limits in your macOS menu bar.</p>
 
 <p align="center">English | <a href="README.zh-TW.md">繁體中文</a></p>
 
@@ -15,10 +15,6 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
 </p>
 
-<p align="center">
-  <img src="docs/images/panel-en.png" width="360" alt="Revlimiter floating pill with its detail panel open">
-</p>
-
 [Install](#install) · [First launch](#first-launch) · [Privacy](#privacy--security) · [Build](#build-from-source) · [FAQ](#faq)
 
 > [!NOTE]
@@ -26,7 +22,7 @@
 
 ## Features
 
-- Shows your Claude Code, Codex and Gemini (Antigravity) usage limits at a glance, with how much of each limit is used and when it resets.
+- Shows your Codex and Gemini (Antigravity) usage limits at a glance, with how much of each limit is used and when it resets.
 - Menu bar item with a coloured dot per provider followed by its 5-hour and weekly percentages (for example `6/45`); click it for the detail panel.
 - Floating pill you can drag anywhere on screen; click it to open or close the same panel.
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
@@ -39,7 +35,6 @@
 
 | Provider | What it shows | What it needs |
 |----------|---------------|---------------|
-| Claude Code | 5-hour limit and weekly limits (all models, per-model), plan badge | Claude Code signed in on this Mac. Revlimiter reads Claude Code's login from the macOS keychain (`Claude Code-credentials`). |
 | Codex | Codex rate limits, plan badge | Codex CLI signed in with a ChatGPT account (`~/.codex/auth.json`). If the sign-in has expired, it falls back to the last numbers in the Codex session logs (`~/.codex/sessions/`). |
 | Gemini (via Antigravity) | Gemini limits reported by Antigravity, plan badge | Antigravity running on this Mac. Revlimiter finds its local language server and asks it on `127.0.0.1`. |
 
@@ -101,7 +96,6 @@ Only run this on an app you downloaded from this project's Releases page. It tur
 
 **Then, on first run:**
 
-- **Keychain prompt.** macOS asks once whether Revlimiter may use the `Claude Code-credentials` item. That item is Claude Code's login; Revlimiter needs it to ask Anthropic for your usage. Choose **Always Allow** to avoid being asked again, or **Allow** to be asked each time.
 - **Notifications.** macOS asks whether Revlimiter may send notifications. Allow it if you want threshold alerts.
 
 ## Usage
@@ -121,7 +115,7 @@ In the panel, the gear opens **Settings**:
 
 The panel's chart button opens **Insights**, a separate window with a switcher for Claude Code, Codex and Gemini (Antigravity) and four tabs: **Usage**, **Calendar**, **Insights** and **Fun stats**. It is off until you press **Enable** in the window or turn on **Turn on Insights** in Settings. It scans the logs when it opens and every 5 minutes while it stays open. Gemini only records when and where you used it, so token and tool numbers show "Not provided". Turning the switch off in Settings returns the window to the opt-in screen.
 
-Sign in to each tool first (Claude Code, Codex CLI, Antigravity); Revlimiter only reads what those tools already store.
+Sign in to Codex CLI and start Antigravity to see their usage limits.
 
 ## Privacy & security
 
@@ -129,14 +123,12 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 
 **Network.** It contacts only these hosts:
 
-- `api.anthropic.com` (`/api/oauth/usage`) for Claude Code usage.
 - `chatgpt.com` (`/backend-api/wham/usage`) for Codex usage.
 - `127.0.0.1`, Antigravity's local language server, for Gemini usage.
 - `api.github.com` (`/repos/stanleyoho/revlimiter/releases/latest`) once a day for update checks. You can turn this off in Settings.
 
 **What it reads:**
 
-- The `Claude Code-credentials` keychain item, through `/usr/bin/security`. macOS may ask once.
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
 - Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
@@ -174,12 +166,10 @@ rm -rf ~/Library/Application\ Support/Revlimiter
 defaults delete io.github.stanleyoho.revlimiter
 ```
 
-Do not delete the `Claude Code-credentials` keychain item. It belongs to Claude Code, not Revlimiter.
-
 ## FAQ
 
 **Which AI tools are supported?**
-Claude Code, Codex (the CLI, signed in with a ChatGPT account), and Gemini only through Antigravity. Gemini CLI and other tools are not supported. Each tool must already be signed in or running on this Mac.
+Revlimiter shows usage limits for Codex CLI (signed in with a ChatGPT account) and Gemini (through Antigravity running on this Mac). Gemini CLI and other tools are not supported.
 
 **Which language does the interface use?**
 Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.
@@ -191,10 +181,10 @@ That is the quarantine flag on an unnotarized app, not a corrupted download. See
 Yes. The app is universal (Apple silicon and Intel) and needs macOS 14 or later.
 
 **A provider shows no data.**
-Check that you are signed in to that tool (Claude Code, Codex CLI) or that Antigravity is running. If Claude Code or Codex says the login expired, open that tool once so it refreshes its token.
+Check that you are signed in to Codex CLI or that Antigravity is running. If Codex shows an expired sign-in, open Codex CLI to refresh it.
 
-**Why does macOS ask about the keychain?**
-To read Claude Code's own login so Revlimiter can ask Anthropic for your usage. See [Privacy & security](#privacy--security).
+**Where can I check Claude Code usage limits?**
+Run `/usage` in Claude Code to see its limits. Revlimiter does not show Claude Code usage limits. If you enable Insights, it can still show your Claude Code history from local logs.
 
 ## Build from source
 
