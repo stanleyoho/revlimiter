@@ -43,7 +43,7 @@ OAuth 用於 Claude Code 和 Anthropic 原生程式的正常使用。文件另�
 | 2026-01-09，VentureBeat 引述 Anthropic 對媒體的說法（二手） | 報導指 Anthropic 已實施技術措施，防止第三方偽裝原生 Claude Code 以存取模型；OpenCode 使用者回報模型請求中斷（二手）。資料指向 harness 的模型請求，未證實對選單列用量工具有相同措施，也不足以歸因個別帳號停權。[S12][S13] |
 | 2026-03-19，OpenCode 維護者合併 commit `1ac1a02` | commit 標題將改動歸因於 Anthropic 法務要求，diff 移除內建 OAuth 外掛及 Claude Code 特定提示、標頭與登入說明。這是專案撤下模型整合的第一手紀錄。法務來函與其適用範圍未公開，未驗證讀用量是否包含在內。相關 PR 無法以查詢工具開啟，工具未回報 HTTP 狀態碼，改以合併 commit 核對。[S14][S15] |
 | 2026-10-30，OpenCode v2.2.3 與新整合設計 | 專案之後發佈透過官方 Claude Agent SDK 啟動本機 Claude Code 的新路徑。設計說明由官方 CLI 處理登入，不由 OpenCode 讀取已儲存登入或介入 HTTP。這是另一種資料流，未證明 Revlimiter 的直接 OAuth 用量請求獲准。[S16][S17] |
-| Anthropic 官方文件與公開 issue | 2026-08-17，Claude Code repo 協作者公開確認 statusline 腳本可用五小時及七天限額欄位呈現用量或觸發自訂邏輯，並稱互動 `/usage` 顯示相同數據。當時回覆列 Pro／Max，現行官方文件亦列 Ultra。官方另說明以 Claude 方案登入時 SDK 與 `claude -p` 的用量計入訂閱，2026-06-15 的說法是暫緩當時宣布的計量變更。公開查詢未找到 Anthropic 人員明確批准或禁止獨立狀態工具重用 OAuth 呼叫用量端點。CodexBar 維護者所提的官方 repo issue 也未找到此授權答覆，該串社群留言是二手資訊。[S4][S5][S18][S19][S29] |
+| Anthropic 官方文件與公開 issue | 2026-08-17，Claude Code repo 協作者公開確認 statusline 腳本可用五小時及七天限額欄位呈現用量或觸發自訂邏輯，並稱互動 `/usage` 顯示相同數據。當時回覆列 Pro／Max，現行官方文件亦列 Ultra。[S4][S5][S29] 2026-06-15 的官方計費更新宣布暫緩當時的計量變更，並說明 Claude Agent SDK、`claude -p` 及第三方 App 用量（“third-party app usage”）當時仍計入訂閱限額。10-07 更新再次確認以 Claude 方案登入時，SDK 與 `claude -p` 的用量仍計入訂閱。[S18] OAuth 憑證使用應另依 Claude Code 認證規定判斷，計費說明未授權第三方 App 重用 OAuth 憑證。[S1] 公開查詢未找到 Anthropic 人員明確批准或禁止獨立狀態工具重用 OAuth 呼叫用量端點。第三方開發者在官方 repo 提出的 issue #21943 也未得到此授權答覆，該串社群留言是二手資訊。[S19] |
 
 ## 競品
 
