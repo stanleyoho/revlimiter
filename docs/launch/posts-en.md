@@ -22,19 +22,19 @@ The maintainer writes the title, body and first comment in their own words. HN p
 Measured title: 74 characters (limit 300).
 Title: [OS] Revlimiter brings Codex and Gemini usage limits to the macOS menu bar
 
-Measured body: 1057 characters with URLs filled in.
+Measured body: 974 characters with URLs filled in.
 ```
 **Problem**
 I built Revlimiter to check my Codex and Gemini (via Antigravity) usage in one place. The macOS menu bar shows usage percentages, and the detail panel shows each limit and its reset time.
 
 **Comparison**
-CodexBar and QuotaBar cover more services, and QuotaBar offers a notarized build and Homebrew installation. Revlimiter 1.0.0 covers Codex and Gemini (via Antigravity), with a draggable floating pill and adjustable warning and critical thresholds. The release is not notarized by Apple. Revlimiter has no server, account or telemetry of its own.
+CodexBar and QuotaBar cover more services, and QuotaBar offers a notarized build and Homebrew installation. Revlimiter 1.0.0 covers Codex and Gemini (via Antigravity), and the release is not notarized by Apple.
 
 **Pricing**
 Free and open source (MIT).
 
 **Trust**
-Revlimiter reads Codex usage from chatgpt.com and Gemini usage from Antigravity's local language server at 127.0.0.1. The README also describes the optional GitHub update check.
+Revlimiter has no server, account or telemetry of its own. It reads Codex usage from chatgpt.com and Gemini usage from Antigravity's local language server at 127.0.0.1. The README also describes the optional GitHub update check.
 
 The release is ad-hoc signed. Follow First launch in the README once. Revlimiter is independent and not affiliated with Anthropic, OpenAI or Google.
 
@@ -44,13 +44,13 @@ Download: <RELEASE_URL>
 
 **The App Pile short version**
 
-Measured body: 529 characters with URL filled in.
+Measured body: 516 characters with URL filled in.
 ```
 **Problem**
 I made Revlimiter to see Codex and Gemini (via Antigravity) usage percentages in the macOS menu bar. The panel shows reset times.
 
 **Comparison**
-QuotaBar covers more services and has a notarized build and Homebrew installation. Revlimiter offers a draggable floating pill and adjustable thresholds. The release is not notarized by Apple. See First launch in the README. Independent and not affiliated with Anthropic, OpenAI or Google.
+QuotaBar covers more services and has a notarized build and Homebrew installation. Revlimiter covers Codex and Gemini (via Antigravity), and the release is not notarized by Apple. See First launch in the README. Independent and not affiliated with Anthropic, OpenAI or Google.
 
 **Pricing**
 Free and open source (MIT). <REPO_URL>
