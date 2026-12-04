@@ -1,6 +1,6 @@
 # Revlimiter 1.0.0 發佈清單
 
-1. T−7：1.0.0 保留 Codex 與 Antigravity。打開 [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/) 和 [Antigravity Terms](https://antigravity.google/terms)，逐句比對[報告「上游服務條款風險」](../research/2026-12-02-promotion-monetization.md#上游服務條款風險)的引文是否改版。核對兩份 README 的「支援的服務」與「隱私與安全」是否揭露非公開用量端點及讀取的憑證。若上游明文禁止現有介接，先停用該整合並同步更新兩份 README、[英文草稿](posts-en.md)、[繁中草稿](posts-zh-TW.md)與 [repo metadata](repo-metadata.md)，再繼續排程。
+1. T−7：1.0.0 保留 Codex 與 Antigravity。打開 [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/)、[Antigravity Terms](https://antigravity.google/terms)及 [Google Terms of Service](https://policies.google.com/terms?hl=en)，逐句比對[報告「上游服務條款風險」](../research/2026-12-02-promotion-monetization.md#上游服務條款風險)的引文是否改版。核對兩份 README 的「支援的服務」與「隱私與安全」是否揭露非公開用量端點及讀取的憑證。若上游明文禁止現有介接，先停用該整合並同步更新兩份 README、[英文草稿](posts-en.md)、[繁中草稿](posts-zh-TW.md)與 [repo metadata](repo-metadata.md)，再繼續排程。
 2. T−5：用乾淨的 macOS 帳號按 README 重跑 DMG 安裝與 First launch，核對 checksum 及隱私說明，避免暴露帳號或憑證。
 3. T−3：由維護者註冊 Liberapay 並連上自己的 PayPal。成功才另開子任務 3b，把只供境外贊助者使用的連結加進 repo。失敗則 1.0.0 不放贊助連結。1.0.0 不賣功能。
 4. T−1：備妥[英文草稿](posts-en.md)、[繁中草稿](posts-zh-TW.md)與維護者的回覆時段，重看平台規則。若調整草稿，重算實測字數。

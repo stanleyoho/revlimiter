@@ -83,13 +83,13 @@ README 所載方式會透過 Codex CLI 登入資料讀取 ChatGPT 用量端點�
 | --- | --- | --- | --- | --- | --- |
 | Threads | 單篇貼文正文上限 500 字元；依 Meta 垃圾內容政策，不重複洗文或人為灌互動 | 台灣開發者及 macOS 使用者；繁中 README 容易接續 | T+1 | 是 | [S23][S53] |
 | PTT Soft_Job | 以看板置底及板主公告為準；自推產品是否允許未驗證 | 軟體從業者；就業主題與工具發佈不完全相符 | 首月不投 | 否 | [S25] |
-| Facebook 開發者社團 | 選社規明確允許分享自家作品的開發者社團，發文前讀置頂規則。未明確允許就不發。Soft & Share 規則未驗證，本次不投 | 台灣開發者，適合分享繁中使用與安裝說明 | T+5 | 是，限明確允許的社團 | [S29]（Soft & Share 入口） |
+| Facebook 開發者社團 | 選社規明確允許分享自家作品的開發者社團，發文前讀置頂規則。未明確允許就不發。Soft & Share 規則未驗證，本次不投 | 台灣開發者，適合分享繁中使用與安裝說明 | T+5 | 待確認。是否有社規明確允許分享自家作品的社團未驗證 | [S29]（Soft & Share 入口） |
 
 ## 發佈時程
 
 T0 定義為 GitHub repo 公開且 1.0.0 Release 與 DMG 可匿名下載當天。維護者在其餘日期處理留言、安裝回報與上游異常。若改投 The App Pile，依討論串開放日期發文。[S1][S2][S18][S21][S26]
 
-1. **T−7**｜上游條款／本機：核對 OpenAI 與 Antigravity 條款及 README 揭露，見 `checklist.md` 第 1 步。[S1][S15][S16]
+1. **T−7**｜上游條款／本機：核對 OpenAI、Antigravity 與 Google 通用條款及 README 揭露，見 `checklist.md` 第 1 步。[S1][S15][S16][S17]
 2. **T−5**｜macOS：測試安裝與首次啟動，見 `checklist.md` 第 2 步。[S1]
 3. **T−3**｜Liberapay／PayPal：維護者註冊並連上自己的 PayPal。成功才另案加上供境外贊助者使用的連結，失敗則 1.0.0 不放贊助連結。見 `checklist.md` 第 3 步。[S47][S55][S56]
 4. **T−1**｜各發佈平台：檢查 `posts-en.md`「Show HN」、「Reddit」、「Product Hunt」、「X」及 `posts-zh-TW.md`「Threads」、「Facebook 開發者社團」，見 `checklist.md` 第 4 步。[S18][S20][S21][S22][S23][S29][S58][S59]
@@ -98,7 +98,7 @@ T0 定義為 GitHub repo 公開且 1.0.0 Release 與 DMG 可匿名下載當天�
 7. **T+1**｜Threads、X：發 `posts-zh-TW.md`「Threads」和 `posts-en.md`「X」，見 `checklist.md` 第 9 步。[S22][S23]
 8. **T+3**｜Reddit：視版規發 `posts-en.md`「Reddit」下的「r/SideProject」，見 `checklist.md` 第 10 步。[S20]
 9. **T+4**｜Reddit：維護者視版規及帳號資格發「r/macapps」。不符資格時改投每月 The App Pile，見 `checklist.md` 第 11 步。[S58][S59]
-10. **T+5**｜Facebook：維護者在明確允許分享自家作品的開發者社團發文，見 `checklist.md` 第 12 步。[S29]
+10. **T+5**｜Facebook：若找到社規明確允許分享自家作品的開發者社團，才由維護者發文，見 `checklist.md` 第 12 步。[S29]
 11. **T+7**｜Product Hunt、GitHub：發 `posts-en.md`「Product Hunt」並備份數據，見 `checklist.md` 第 13 步。[S21][S26][S27]
 12. **T+14**｜GitHub：檢查安裝與成效，見 `checklist.md` 第 14 步。[S26][S27]
 13. **T+21**｜GitHub：備份流量並整理需求，見 `checklist.md` 第 15 步。[S27]
@@ -138,7 +138,7 @@ Liberapay 的費率與區域政策查詢日為 2026-12-04，其餘平台為 2026
 
 ### Pro 觸發條件
 
-- 在 T+30 或其後每月複查，三項同時達標才排評估：正式 1.0.0 DMG 累計至少 **300 次下載**（主觀門檻，建立足以觀察的試用樣本）、repo 至少 **100 星**（主觀門檻，另看公開關注訊號）、至少 **5 位不同使用者明確表示願為同一候選功能付費**（主觀門檻，辨別實際需求是否集中）。星數和下載不是付費意願，贊助不替代第三項。[S26][S28][S32]
+- 在 T+30 或其後每月複查，三項同時達標才排評估：正式 1.0.0 DMG 累計至少 **300 次下載**（主觀門檻，建立足以觀察的試用樣本）、repo 至少 **100 星**（主觀門檻，另看公開關注訊號）、至少 **5 位不同使用者明確表示願為同一候選功能付費**（主觀門檻，辨別實際需求是否集中）。星數和下載不是付費意願，贊助不替代第三項。[S26][S28]
 - 待研究功能：可匯出且由使用者控制的本機報表、進階本機歷史篩選。優先評估不需新增上游憑證或端點的工作。[S1][S14][S15][S16]
 - 開始做 Pro 前：排定 Apple Developer ID 簽署與公證流程；確認任何付費相關整合的上游授權或移除該依賴；確認台灣賣家資格、退款與稅務責任、授權碼與離線行為。這些是未來 Pro 的前置條件，1.0.0 維持原發佈方案。[S14][S15][S16][S37][S39][S42]
 
@@ -164,6 +164,7 @@ Liberapay 的費率與區域政策查詢日為 2026-12-04，其餘平台為 2026
 - r/SideProject 帳號限制未驗證（https://www.reddit.com/r/SideProject/about/rules/ 回傳 403）。驗證方法：維護者發文前讀當日版規與置頂文，並確認帳號資格。[S20]
 - r/macapps 的 `[OS]` 標題前綴、Problem／Comparison／Pricing／Trust 四段格式及帳號資格未驗證（https://www.reddit.com/r/macapps/about/rules/ 與 https://www.reddit.com/r/macapps/comments/1xo5ky1/ 回傳 403）。驗證方法：維護者發文前讀取版規及公告全文，核對帳號資格。改用 The App Pile 時確認當期置頂討論串的規則。[S58][S59]
 - Threads 規則頁即時全文、Soft_Job 和 Soft & Share 當日自推規則及 HN 表單實際標題上限未驗證。驗證方法：依各來源網址查看當日規則、置頂文章及表單欄位。社團未明確允許就不投。[S18][S19][S23][S25][S29]
+- 是否有社規明確允許分享自家作品的台灣開發者社團未驗證。驗證方法：從 [Facebook 社團搜尋](https://www.facebook.com/search/groups/)找出台灣開發者社團，逐一讀取社團規則及置頂公告，確認允許分享自家作品再發文。
 - 維護者的 Liberapay 能否連上 PayPal 未驗證。驗證方法：依官方支援頁確認台灣與 PayPal 路徑，由維護者本人註冊並在收款設定完成連接，確認啟用結果。[S33][S47][S55][S56]
 - 台灣境內贊助方式（例如銀行轉帳）未驗證。驗證方法：查擬用銀行官網的轉帳與個人帳戶條款，向銀行確認可否收取自願贊助、手續費及入帳時揭露的資料，再決定是否提供。PayPal 台灣的現有付款限制見 [S47]。
 - Ko-fi 對台灣創作者的收款及提款資格、Open Collective 對台灣個人的指定 host 撥款、Paddle 當前內建授權碼未驗證。驗證方法：透過各來源的官方支援入口，向平台或所選 host 確認帳戶國別及撥款條件。Pro 前在核准帳戶以測試模式核對授權流程及當期費率。[S32][S33][S36][S39][S40][S41]
