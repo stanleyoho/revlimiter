@@ -13,7 +13,7 @@ scripts/bundle.sh          # builds build/Revlimiter.app
 open build/Revlimiter.app
 ```
 
-`scripts/package.sh --version X.Y.Z` (or `X.Y.Z-rc.N`) builds the release dmg and its `.sha256` file in `dist/`; `scripts/make-icon.sh` regenerates the app icon.
+`scripts/package.sh --version X.Y.Z` (or `X.Y.Z-rc.N`) builds the release dmg and its `.sha256` file in `dist/`; `scripts/make-icon.sh` regenerates the app icon. `scripts/test-verify-release.sh` runs the offline self-test of the release verification script.
 
 ## Rules
 
@@ -29,10 +29,11 @@ Releases are built by CI when you push a tag. Test with a release candidate firs
 
 1. Write the CHANGELOG section under `## [X.Y.Z] - Unreleased`, and merge it to `main`.
 2. Push a release candidate tag from `main`. First run `git switch main && git pull --ff-only origin main`, and check with `git log -1 --oneline` that HEAD is the commit you just merged. Then run `git tag vX.Y.Z-rc.1 && git push origin vX.Y.Z-rc.1`. CI publishes a public GitHub pre-release with `Revlimiter-X.Y.Z-rc.1.dmg` and its `.sha256`. It is never marked "latest".
-3. Download the pre-release dmg and its `.sha256` file, run `shasum -a 256 -c Revlimiter-X.Y.Z-rc.1.dmg.sha256` (it must print `OK`), install it, and do the first launch as the README describes.
+3. Run `scripts/verify-release.sh --version X.Y.Z-rc.N`. It downloads the pre-release dmg and its `.sha256` file into a temporary folder and checks the sha256, the version, the build number, the architectures and the code signature. It exits 0 only when every check passes. Then install the dmg and do the first launch as the README describes.
 4. Optionally delete the test pre-release and its tag: `gh release delete vX.Y.Z-rc.1 --cleanup-tag`. If the test found a problem, fix it and push `-rc.2` instead.
 5. Set the date: change the heading to `## [X.Y.Z] - YYYY-MM-DD` and merge it. The official release fails on an undated heading.
 6. Push the official tag from `main`. First run `git switch main && git pull --ff-only origin main`, and check with `git log -1 --oneline` that HEAD is the commit you just merged. Then run `git tag vX.Y.Z && git push origin vX.Y.Z`.
+7. After CI finishes the official release, run `scripts/verify-release.sh --version X.Y.Z --source curl`. It downloads without logging in and verifies the same checks again. It succeeds only once the repository is public.
 
 The official tag publishes immediately. There is no draft step, and the release becomes the "latest" one as soon as CI finishes.
 
@@ -55,6 +56,17 @@ scripts/publish-cask.sh --version X.Y.Z \
   --sha256-file dist/Revlimiter-X.Y.Z.dmg.sha256 \
   --tap-remote git@github.com:stanleyoho/homebrew-tap.git
 ```
+
+## Walkthrough environment
+
+- `gh auth status` must show a logged-in account.
+- Real data is the release already published on GitHub. The script downloads it read-only into a temporary folder, so nothing needs restoring.
+- Main flows:
+  1. `scripts/verify-release.sh --version 1.0.0-rc.1` prints PASS for every check from `files` to `signature` and exits 0.
+  2. Copy the two files from flow 1 into a new temporary folder, change one byte of the dmg, then run `scripts/verify-release.sh --version 1.0.0-rc.1 --source local --dir <that folder>`. It prints `FAIL sha256`, exits 1 and does not mount the image.
+  3. `scripts/verify-release.sh --version 1.0.0-rc.99` prints `FAIL download` and exits 1.
+  4. `scripts/test-verify-release.sh` ends with a `PASS <n>` line and exits 0.
+- There are no truncation exceptions.
 
 ## Reporting security problems
 

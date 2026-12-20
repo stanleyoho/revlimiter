@@ -30,3 +30,6 @@ jobs:
 
       - name: Test Homebrew cask publishing
         run: scripts/test-cask.sh
+
+      - name: Test release verification script
+        run: scripts/test-verify-release.sh
