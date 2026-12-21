@@ -28,7 +28,7 @@ final class Notifier {
         guard let center else { return false }
         var status = await authorizationStatus(for: center)
         if status == .notDetermined {
-            _ = try await center.requestAuthorization(options: [.alert, .sound])
+            _ = try await requestAuthorization(for: center)
             status = await authorizationStatus(for: center)
         }
         guard (status == .authorized || status == .provisional), isEnabled() else { return false }
@@ -37,7 +37,7 @@ final class Notifier {
         content.body = String(localized: "Click to open the download page")
         content.sound = .default
         content.userInfo = [Self.updateReleaseURLKey: release.url.absoluteString]
-        try await center.add(UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil))
+        try await add(UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil), to: center)
         return true
     }
 
@@ -45,6 +45,30 @@ final class Notifier {
         await withCheckedContinuation { continuation in
             center.getNotificationSettings { @Sendable settings in
                 continuation.resume(returning: settings.authorizationStatus)
+            }
+        }
+    }
+
+    private func requestAuthorization(for center: UNUserNotificationCenter) async throws -> Bool {
+        try await withCheckedThrowingContinuation { continuation in
+            center.requestAuthorization(options: [.alert, .sound]) { @Sendable granted, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: granted)
+                }
+            }
+        }
+    }
+
+    private func add(_ request: UNNotificationRequest, to center: UNUserNotificationCenter) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            center.add(request) { @Sendable error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
             }
         }
     }
