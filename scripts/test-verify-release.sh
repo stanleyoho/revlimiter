@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset CDPATH
 
 scripts_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$scripts_dir/.." && pwd)"
@@ -11,7 +12,7 @@ bg_pid=""
 
 own_images() {
     local plist="$work/images.plist" n=0 path dev
-    /usr/bin/hdiutil info -plist > "$plist" 2>/dev/null || return 0
+    /usr/bin/hdiutil info -plist > "$plist" 2>/dev/null || return 1
     while path="$("$plistbuddy" -c "Print :images:$n:image-path" "$plist" 2>/dev/null)"; do
         case "${path#/private}" in
             "${work#/private}"/*)
@@ -123,7 +124,7 @@ fx() {
             codesign --force -s - "$app" > /dev/null 2>&1
             ln -s real/Revlimiter.app "$stage/Revlimiter.app"
             ;;
-        one|two)
+        one|two|hidden)
             app="$stage/Revlimiter.app"
             make_app "$app" "$shortver" "$build" "$id" "$bin"
             if [ -n "$ident" ]; then
@@ -140,6 +141,9 @@ fx() {
             if [ "$apps" = two ]; then
                 cp -R "$app" "$stage/Other.app"
             fi
+            if [ "$apps" = hidden ]; then
+                cp -R "$app" "$stage/.Helper.app"
+            fi
             ;;
     esac
     hdiutil create -quiet -srcfolder "$stage" -volname Revlimiter -format UDZO -ov "$dir/Revlimiter-$version.dmg"
@@ -154,7 +158,10 @@ clone() {
 
 assert_no_images() {
     local left
-    left="$(own_images)"
+    if ! left="$(own_images)"; then
+        echo "FAIL $case_name: cannot read hdiutil info" >&2
+        exit 1
+    fi
     if [ -n "$left" ]; then
         echo "FAIL $case_name: image still mounted" >&2
         printf '%s\n' "$left" >&2
@@ -339,6 +346,10 @@ check app no-app 1 '^FAIL app:'
 fx app-two apps=two
 run --version 1.0.0 --source local --dir "$work/fx/app-two"
 check app two-apps 1 '^FAIL app:'
+
+fx app-hidden apps=hidden
+run --version 1.0.0 --source local --dir "$work/fx/app-hidden"
+check app hidden-second-app 1 '^FAIL app:'
 
 fx app-link apps=link
 run --version 1.0.0 --source local --dir "$work/fx/app-link"

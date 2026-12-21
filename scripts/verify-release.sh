@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
+unset CDPATH
 export LC_ALL=C
 
 scripts_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -214,9 +215,9 @@ fi
 
 app=""
 app_ok=0
-shopt -s nullglob
+shopt -s nullglob dotglob
 apps=("$mnt"/*.app)
-shopt -u nullglob
+shopt -u nullglob dotglob
 if [ "${#apps[@]}" -ne 1 ]; then
     fail app "expected exactly one .app at the image root, found ${#apps[@]}"
 elif [ "$(basename "${apps[0]}")" != Revlimiter.app ]; then
