@@ -26,10 +26,10 @@ final class Notifier {
 
     func postUpdate(_ release: UpdateRelease, isEnabled: () -> Bool) async throws -> Bool {
         guard let center else { return false }
-        var status = await center.notificationSettings().authorizationStatus
+        var status = await authorizationStatus(for: center)
         if status == .notDetermined {
             _ = try await center.requestAuthorization(options: [.alert, .sound])
-            status = await center.notificationSettings().authorizationStatus
+            status = await authorizationStatus(for: center)
         }
         guard (status == .authorized || status == .provisional), isEnabled() else { return false }
         let content = UNMutableNotificationContent()
@@ -39,6 +39,14 @@ final class Notifier {
         content.userInfo = [Self.updateReleaseURLKey: release.url.absoluteString]
         try await center.add(UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil))
         return true
+    }
+
+    private func authorizationStatus(for center: UNUserNotificationCenter) async -> UNAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            center.getNotificationSettings { @Sendable settings in
+                continuation.resume(returning: settings.authorizationStatus)
+            }
+        }
     }
 
     static func updateTitle(for release: UpdateRelease) -> String {
