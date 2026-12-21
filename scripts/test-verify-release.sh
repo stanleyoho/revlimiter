@@ -6,14 +6,40 @@ repo_root="$(cd "$scripts_dir/.." && pwd)"
 verify="$scripts_dir/verify-release.sh"
 plistbuddy=/usr/libexec/PlistBuddy
 work="$(mktemp -d)"
-mount_marker="$(basename "$work")/verify-release."
 export TMPDIR="$work"
 bg_pid=""
+
+own_images() {
+    local plist="$work/images.plist" n=0 path dev
+    /usr/bin/hdiutil info -plist > "$plist" 2>/dev/null || return 0
+    while path="$("$plistbuddy" -c "Print :images:$n:image-path" "$plist" 2>/dev/null)"; do
+        case "${path#/private}" in
+            "${work#/private}"/*)
+                dev="$("$plistbuddy" -c "Print :images:$n:system-entities:0:dev-entry" "$plist" 2>/dev/null || true)"
+                printf '%s|%s\n' "$dev" "$path"
+                ;;
+        esac
+        n=$((n + 1))
+    done
+}
+
+detach_own_images() {
+    local entry dev
+    while IFS= read -r entry; do
+        dev="${entry%%|*}"
+        [ -n "$dev" ] || continue
+        /usr/bin/hdiutil detach "$dev" > /dev/null 2>&1 \
+            || { sleep 1; /usr/bin/hdiutil detach "$dev" > /dev/null 2>&1; } \
+            || /usr/bin/hdiutil detach -force "$dev" > /dev/null 2>&1 \
+            || true
+    done < <(own_images)
+}
 
 cleanup() {
     if [ -n "$bg_pid" ]; then
         kill "$bg_pid" 2>/dev/null || true
     fi
+    detach_own_images
     rm -rf "$work"
 }
 
@@ -27,7 +53,13 @@ out=""
 trap 'echo "FAIL $case_name" >&2' ERR
 
 repo_id="$("$plistbuddy" -c 'Print :CFBundleIdentifier' "$repo_root/Resources/Info.plist")"
-mkdir "$work/fx" "$work/fakebin"
+mkdir "$work/fx"
+
+fake() {
+    mkdir -p "$work/fb-$1"
+    cat > "$work/fb-$1/$1"
+    chmod +x "$work/fb-$1/$1"
+}
 
 printf 'int main(void) { return 0; }\n' > "$work/m.c"
 clang -arch arm64 -arch x86_64 -o "$work/uni" "$work/m.c"
@@ -63,7 +95,7 @@ write_sha() {
 fx() {
     local name="$1" kv
     shift
-    local version=1.0.0 shortver=1.0.0 build=7 id="$repo_id" bin=uni sign=1 tamper=0 apps=one
+    local version=1.0.0 shortver=1.0.0 build=7 id="$repo_id" bin=uni sign=1 tamper=0 apps=one ident=""
     for kv in "$@"; do
         case "$kv" in
             version=*) version="${kv#*=}" ;;
@@ -72,6 +104,7 @@ fx() {
             id=*) id="${kv#*=}" ;;
             bin=*) bin="${kv#*=}" ;;
             sign=*) sign="${kv#*=}" ;;
+            ident=*) ident="${kv#*=}" ;;
             tamper=*) tamper="${kv#*=}" ;;
             apps=*) apps="${kv#*=}" ;;
         esac
@@ -93,7 +126,11 @@ fx() {
         one|two)
             app="$stage/Revlimiter.app"
             make_app "$app" "$shortver" "$build" "$id" "$bin"
-            codesign --force -s - "$app" > /dev/null 2>&1
+            if [ -n "$ident" ]; then
+                codesign --force -s - -i "$ident" "$app" > /dev/null 2>&1
+            else
+                codesign --force -s - "$app" > /dev/null 2>&1
+            fi
             if [ "$sign" = 0 ]; then
                 codesign --remove-signature "$app" > /dev/null 2>&1
             fi
@@ -106,6 +143,7 @@ fx() {
             ;;
     esac
     hdiutil create -quiet -srcfolder "$stage" -volname Revlimiter -format UDZO -ov "$dir/Revlimiter-$version.dmg"
+    detach_own_images
     write_sha "$dir" "$version"
     rm -rf "$stage"
 }
@@ -114,19 +152,23 @@ clone() {
     cp -R "$work/fx/$1" "$work/fx/$2"
 }
 
+assert_no_images() {
+    local left
+    left="$(own_images)"
+    if [ -n "$left" ]; then
+        echo "FAIL $case_name: image still mounted" >&2
+        printf '%s\n' "$left" >&2
+        printf '%s\n' "$out" >&2
+        exit 1
+    fi
+}
+
 run() {
-    local status=0 info
+    local status=0
+    detach_own_images
     out="$("$verify" "$@" 2>&1)" || status=$?
     rc="$status"
-    info="$(hdiutil info)"
-    case "$info" in
-        *"$mount_marker"*)
-            echo "FAIL $case_name: image still mounted" >&2
-            printf '%s\n' "$info" >&2
-            printf '%s\n' "$out" >&2
-            exit 1
-            ;;
-    esac
+    assert_no_images
 }
 
 check() {
@@ -238,6 +280,11 @@ printf '%s  Revlimiter-1.0.0.dmg\n' "$(printf '%s' "$good_hash" | tr 'a-f' 'A-F'
 run --version 1.0.0 --source local --dir "$work/fx/fmt-upper"
 check sha256-format uppercase-hex 1 '^FAIL sha256-format:'
 
+clone good fmt-nul
+printf '%s  Revlimiter-1.0.0.dmg\0' "$good_hash" > "$work/fx/fmt-nul/$sha_path"
+run --version 1.0.0 --source local --dir "$work/fx/fmt-nul"
+check sha256-format nul-byte 1 '^FAIL sha256-format:'
+
 case_name=setup-sha256
 clone good sha-bad
 orig_byte="$(dd if="$work/fx/sha-bad/Revlimiter-1.0.0.dmg" bs=1 skip=100 count=1 2> /dev/null | xxd -p)"
@@ -247,12 +294,42 @@ snap_bad_before="$(snap "$work/fx/sha-bad")"
 run --version 1.0.0 --source local --dir "$work/fx/sha-bad"
 check sha256 changed-byte 1 '^FAIL sha256:' '!(PASS|FAIL) mount'
 
+fake shasum <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$SHASUM_LOG"
+exec /usr/bin/shasum "$@"
+EOF
+: > "$work/shasum.log"
+SHASUM_LOG="$work/shasum.log" PATH="$work/fb-shasum:$PATH" run --version 1.0.0 --source local --dir "$good"
+check sha256 hashes-private-copy 0 '^PASS sha256:'
+if [ ! -s "$work/shasum.log" ] || grep -qF "$good" "$work/shasum.log" || grep -qv " $work/verify-release\." "$work/shasum.log"; then
+    echo "FAIL sha256/hashes-private-copy: $(cat "$work/shasum.log")" >&2
+    exit 1
+fi
+
 case_name=setup-mount
 clone good mount-text
 echo "not a disk image" > "$work/fx/mount-text/Revlimiter-1.0.0.dmg"
 write_sha "$work/fx/mount-text" 1.0.0
 run --version 1.0.0 --source local --dir "$work/fx/mount-text"
 check mount not-a-dmg 1 '^FAIL mount:' '!^PASS mount'
+
+fake hdiutil <<'EOF'
+#!/bin/sh
+if [ "$1" = detach ]; then exit 1; fi
+exec /usr/bin/hdiutil "$@"
+EOF
+case_name=mount/detach-fails
+status=0
+detach_own_images
+out="$(PATH="$work/fb-hdiutil:$PATH" "$verify" --version 1.0.0 --source local --dir "$good" 2>&1)" || status=$?
+rc="$status"
+stuck="$(printf '%s\n' "$out" | sed -n 's/^PASS mount: //p')"
+[ -n "$stuck" ]
+/usr/bin/hdiutil detach "$stuck" > /dev/null 2>&1 || /usr/bin/hdiutil detach -force "$stuck" > /dev/null 2>&1
+rm -rf "${stuck%/mnt}"
+check mount detach-fails 1 '^FAIL detach:' '!all checks passed'
+assert_no_images
 
 case_name=setup-app
 fx app-none apps=none
@@ -301,6 +378,24 @@ fx sig-none sign=0
 run --version 1.0.0 --source local --dir "$work/fx/sig-none"
 check signature unsigned-app 1 '^FAIL codesign:' '^FAIL signature:'
 
+fx sig-ident ident=com.example.other
+run --version 1.0.0 --source local --dir "$work/fx/sig-ident"
+check signature identifier-mismatch 1 '^PASS codesign:' '^FAIL signature:'
+
+case_name=setup-curl
+fake curl <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" > "$CURL_LOG"
+exit 22
+EOF
+: > "$work/curl.log"
+CURL_LOG="$work/curl.log" PATH="$work/fb-curl:$PATH" run --version 1.0.0 --source curl
+check download curl-ignores-curlrc 1 '^FAIL download:'
+if [ "$(head -1 "$work/curl.log")" != "-q" ]; then
+    echo "FAIL download/curl-ignores-curlrc: first argument is not -q" >&2
+    exit 1
+fi
+
 case_name=setup-usage
 run
 check usage no-arguments 2 'usage:'
@@ -330,9 +425,13 @@ echo "ok noop/dirs-unchanged"
 count=$((count + 1))
 
 case_name=interrupt/term-detaches
-printf '#!/bin/sh\nsleep 2\nexec /usr/bin/lipo "$@"\n' > "$work/fakebin/lipo"
-chmod +x "$work/fakebin/lipo"
-PATH="$work/fakebin:$PATH" "$verify" --version 1.0.0 --source local --dir "$good" > "$work/interrupt.log" 2>&1 &
+fake lipo <<'EOF'
+#!/bin/sh
+sleep 2
+exec /usr/bin/lipo "$@"
+EOF
+detach_own_images
+PATH="$work/fb-lipo:$PATH" "$verify" --version 1.0.0 --source local --dir "$good" > "$work/interrupt.log" 2>&1 &
 bg_pid=$!
 seen=0
 for _ in $(seq 1 150); do
@@ -350,14 +449,48 @@ bg_pid=""
 out="$(cat "$work/interrupt.log")"
 rc="$status"
 [ "$rc" != 0 ]
-run_info="$(hdiutil info)"
-case "$run_info" in
-    *"$mount_marker"*)
-        echo "FAIL $case_name: image still mounted" >&2
-        exit 1
-        ;;
-esac
+assert_no_images
 echo "ok interrupt/term-detaches"
 count=$((count + 1))
 
+case_name=interrupt/download-cleans
+fake gh <<'EOF'
+#!/bin/sh
+while [ $# -gt 0 ]; do
+    if [ "$1" = -D ]; then dest="$2"; fi
+    shift
+done
+echo partial > "$dest/Revlimiter-1.0.0.dmg"
+sleep 2
+exit 1
+EOF
+PATH="$work/fb-gh:$PATH" "$verify" --version 1.0.0 --source gh > "$work/dl.log" 2>&1 &
+bg_pid=$!
+seen=0
+for _ in $(seq 1 100); do
+    if compgen -G "$work/verify-release.*/Revlimiter-1.0.0.dmg" > /dev/null; then
+        seen=1
+        break
+    fi
+    sleep 0.1
+done
+[ "$seen" = 1 ]
+kill -TERM "$bg_pid"
+status=0
+wait "$bg_pid" || status=$?
+bg_pid=""
+out="$(cat "$work/dl.log")"
+rc="$status"
+if [ "$rc" != 143 ] || compgen -G "$work/verify-release.*" > /dev/null; then
+    echo "FAIL $case_name: rc=$rc" >&2
+    ls "$work" >&2
+    exit 1
+fi
+echo "ok interrupt/download-cleans"
+count=$((count + 1))
+
+detach_own_images
+case_name=final
+out=""
+assert_no_images
 echo "PASS $count"

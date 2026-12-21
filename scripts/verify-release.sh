@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
+export LC_ALL=C
 
 scripts_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_plist="$scripts_dir/../Resources/Info.plist"
@@ -61,8 +62,10 @@ sha_name="$dmg_name.sha256"
 expected_version="${version%-rc.*}"
 
 work=""
+base=""
 mnt=""
 mounted=0
+downloading=0
 fail_count=0
 
 detach_mount() {
@@ -74,13 +77,21 @@ detach_mount() {
 }
 
 cleanup() {
-    local keep=0
+    local rc=$? keep=0
+    if [ "$downloading" = 1 ] && [ -n "$base" ]; then
+        rm -rf "$base"
+    fi
     if [ "$mounted" = 1 ]; then
-        detach_mount || keep=1
+        if ! detach_mount; then
+            keep=1
+            echo "error: could not detach $mnt" >&2
+            [ "$rc" -ne 0 ] || rc=1
+        fi
     fi
     if [ "$keep" = 0 ] && [ -n "$work" ]; then
         rm -rf "$work"
     fi
+    exit "$rc"
 }
 
 trap cleanup EXIT
@@ -118,7 +129,7 @@ download_gh() {
 download_curl() {
     local name
     for name in "$dmg_name" "$sha_name"; do
-        curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 600 \
+        curl -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 600 \
             -o "$base/$name" "https://github.com/$repo/releases/download/v$version/$name" || return 1
     done
 }
@@ -127,11 +138,12 @@ if [ "$source_mode" = local ]; then
     base="$(cd "$dir" && pwd)"
 else
     base="$(mktemp -d "${TMPDIR:-/tmp}/verify-release.XXXXXX")" || exit 1
+    downloading=1
     if "download_$source_mode"; then
+        downloading=0
         pass download "$base"
     else
         fail download "could not download v$version from $repo with $source_mode"
-        rm -rf "$base"
         stop
     fi
 fi
@@ -155,9 +167,17 @@ if [ -n "$problems" ]; then
 fi
 pass files "$dmg_name, $sha_name"
 
-raw="$(cat "$sha_file"; printf x)"
-raw="${raw%x}"
-raw="${raw%$'\n'}"
+sha_size="$(wc -c < "$sha_file" | tr -d ' ')"
+sha_line_size=$((64 + 2 + ${#dmg_name}))
+raw=""
+if [ "$sha_size" = "$sha_line_size" ] || [ "$sha_size" = "$((sha_line_size + 1))" ]; then
+    raw="$(cat "$sha_file"; printf x)" 2>/dev/null
+    raw="${raw%x}"
+    if [ "${#raw}" != "$sha_size" ]; then
+        raw=""
+    fi
+    raw="${raw%$'\n'}"
+fi
 version_pattern="${version//./\\.}"
 sha_re="^[0-9a-f]{64}  Revlimiter-${version_pattern}\\.dmg\$"
 if ! [[ "$raw" =~ $sha_re ]]; then
@@ -166,22 +186,23 @@ if ! [[ "$raw" =~ $sha_re ]]; then
 fi
 pass sha256-format "$sha_name"
 
+work="$(mktemp -d "${TMPDIR:-/tmp}/verify-release.XXXXXX")" || exit 1
+mnt="$work/mnt"
+mkdir "$mnt"
+image="$work/$dmg_name"
+if ! cp "$dmg" "$image" 2>"$work/attach.err"; then
+    fail sha256 "cannot copy the image: $(tr '\n' ' ' < "$work/attach.err")"
+    stop
+fi
+
 expected_sha="${raw%% *}"
-actual_sha="$(shasum -a 256 "$dmg" | awk '{print $1}')"
+actual_sha="$(shasum -a 256 "$image" | awk '{print $1}')"
 if [ "$actual_sha" != "$expected_sha" ]; then
     fail sha256 "expected $expected_sha, got $actual_sha"
     stop
 fi
 pass sha256 "$actual_sha"
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/verify-release.XXXXXX")" || exit 1
-mnt="$work/mnt"
-mkdir "$mnt"
-image="$work/$dmg_name"
-if ! cp "$dmg" "$image" 2>"$work/attach.err"; then
-    fail mount "cannot copy the image: $(tr '\n' ' ' < "$work/attach.err")"
-    stop
-fi
 mounted=1
 if hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$image" >/dev/null 2>"$work/attach.err" </dev/null; then
     pass mount "$mnt"
@@ -279,6 +300,12 @@ if sig_out="$(codesign -dv "$app" 2>&1)"; then
     fi
 else
     fail signature "${sig_out//$'\n'/; }"
+fi
+
+if detach_mount; then
+    mounted=0
+else
+    fail detach "$mnt"
 fi
 
 if [ "$fail_count" -ne 0 ]; then
