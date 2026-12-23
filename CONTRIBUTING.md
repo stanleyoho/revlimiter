@@ -29,11 +29,24 @@ Releases are built by CI when you push a tag. Test with a release candidate firs
 
 1. Write the CHANGELOG section under `## [X.Y.Z] - Unreleased`, and merge it to `main`.
 2. Push a release candidate tag from `main`. First run `git switch main && git pull --ff-only origin main`, and check with `git log -1 --oneline` that HEAD is the commit you just merged. Then run `git tag vX.Y.Z-rc.1 && git push origin vX.Y.Z-rc.1`. CI publishes a public GitHub pre-release with `Revlimiter-X.Y.Z-rc.1.dmg` and its `.sha256`. It is never marked "latest".
-3. Run `scripts/verify-release.sh --version X.Y.Z-rc.N`. It downloads the pre-release dmg and its `.sha256` file into a temporary folder and checks the sha256, the version, the build number, the architectures and the code signature. It exits 0 only when every check passes, and the downloaded files stay in the folder printed on the `PASS download:` line. Then install the dmg from that folder and do the first launch as the README describes.
-4. Optionally delete the test pre-release and its tag: `gh release delete vX.Y.Z-rc.1 --cleanup-tag`. If the test found a problem, fix it and push `-rc.2` instead.
-5. Set the date: change the heading to `## [X.Y.Z] - YYYY-MM-DD` and merge it. The official release fails on an undated heading.
-6. Push the official tag from `main`. First run `git switch main && git pull --ff-only origin main`, and check with `git log -1 --oneline` that HEAD is the commit you just merged. Then run `git tag vX.Y.Z && git push origin vX.Y.Z`.
-7. After CI finishes the official release, run `scripts/verify-release.sh --version X.Y.Z --source curl`. It downloads without logging in and verifies the same checks again. It succeeds only once the repository is public.
+3. Run `scripts/verify-release.sh --version X.Y.Z-rc.N`. It downloads the pre-release dmg and its `.sha256` file into a temporary folder and checks the sha256, the version, the build number, the architectures and the code signature. It exits 0 only when every check passes, and the downloaded files stay in the folder printed on the `PASS download:` line.
+4. Install the app from the downloaded release candidate DMG and launch it as the README describes. Confirm that its menu bar icon appears and that no new `Revlimiter-*.ips` crash reports appear in `~/Library/Logs/DiagnosticReports/` within 60 seconds of launch. Check the CI-built app itself, because a locally built app can behave differently from the CI build.
+5. Optionally delete the test pre-release and its tag: `gh release delete vX.Y.Z-rc.1 --cleanup-tag`. If the test found a problem, fix it and push `-rc.2` instead.
+6. Set the date: change the heading to `## [X.Y.Z] - YYYY-MM-DD` and merge it. The official release fails on an undated heading.
+7. Push the official tag from `main`. First run `git switch main && git pull --ff-only origin main`, and check with `git log -1 --oneline` that HEAD is the commit you just merged. Then run `git tag vX.Y.Z && git push origin vX.Y.Z`.
+8. After CI finishes the official release, run `scripts/verify-release.sh --version X.Y.Z --source curl`. It downloads without logging in and verifies the same checks again. It succeeds only once the repository is public.
+
+9. Verify the official release through the Homebrew tap using these commands.
+
+   ```sh
+   brew trust stanleyoho/tap
+   brew install --cask stanleyoho/tap/revlimiter
+   brew audit --cask stanleyoho/tap/revlimiter
+   brew style --cask stanleyoho/tap/revlimiter
+   HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --cask revlimiter
+   ```
+
+   Without `HOMEBREW_NO_AUTOREMOVE=1`, Homebrew also removes formulae that are no longer needed as dependencies. Uninstalling quits other running copies of Revlimiter with the same bundle ID, including a locally built development version. The notability and notarization checks in `brew audit --new` apply to submissions to the official Homebrew repository and do not block releases through this tap.
 
 The official tag publishes immediately. There is no draft step, and the release becomes the "latest" one as soon as CI finishes.
 

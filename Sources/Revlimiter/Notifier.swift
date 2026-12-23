@@ -12,7 +12,7 @@ final class Notifier {
     }
 
     func requestAuthorization() {
-        center?.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        center?.requestAuthorization(options: [.alert, .sound]) { @Sendable _, _ in }
     }
 
     func post(_ alert: ThresholdAlert, now: Date = Date()) {

@@ -72,7 +72,7 @@ final class AppModel {
                 do { try await Task.sleep(for: .seconds(30 * 60)) } catch { return }
             }
         }
-        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
+        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { @Sendable [weak self] _, _ in
             Task { @MainActor in self?.appearanceTick += 1 }
         }
         let poller = ProviderPoller(providers: providers, store: store)
