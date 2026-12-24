@@ -68,7 +68,9 @@ private final class PollIntervalSpy: @unchecked Sendable {
 
     @Test func baseIntervals() {
         #expect(BackoffPolicy.baseInterval(for: .codex) == 30)
-        #expect(BackoffPolicy.baseInterval(for: .antigravity) == 30)
+        #expect(BackoffPolicy.baseInterval(for: .antigravity) == 300)
+        let retries = (1...5).map { BackoffPolicy.interval(afterFailures: $0, retryAfter: nil, base: 300) }
+        #expect(retries == [60, 120, 240, 480, 600])
     }
 
     @Test func initialDelayCases() {
@@ -277,7 +279,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
 
     @MainActor @Test func localErrorsDoNotBackOff() async throws {
         let spy = PollIntervalSpy()
-        let fake = PollScriptedProvider([.failure(.notRunning), .failure(.notRunning), .failure(.authExpired)])
+        let fake = PollScriptedProvider([.failure(.outdatedTool), .failure(.outdatedTool), .failure(.authExpired)])
         let store = UsageStore()
         let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: spy.record)
         poller.start()
@@ -306,7 +308,7 @@ private final class PollIntervalSpy: @unchecked Sendable {
 
     @MainActor @Test func localErrorsDoNotInflateLaterBackoff() async throws {
         let spy = PollIntervalSpy()
-        let fake = PollScriptedProvider([.failure(.notRunning), .failure(.notRunning), .failure(.notRunning),
+        let fake = PollScriptedProvider([.failure(.outdatedTool), .failure(.outdatedTool), .failure(.outdatedTool),
                                          .failure(.network("x"))])
         let poller = ProviderPoller(providers: [fake], store: UsageStore(), intervalProvider: spy.record)
         poller.start()

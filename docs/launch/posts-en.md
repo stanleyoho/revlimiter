@@ -8,10 +8,10 @@ The maintainer writes the title, body and first comment in their own words. HN p
 
 - Submission link: https://github.com/stanleyoho/revlimiter
 - macOS menu bar app for Codex and Gemini (via Antigravity) usage percentages. The detail panel shows each limit and its reset time. MIT-licensed.
-- Privacy: no server, no account and no telemetry. Codex usage comes from `chatgpt.com`, and Gemini usage from Antigravity's local language server at `127.0.0.1`. The README also lists the optional GitHub update check.
+- Privacy: no server, no account and no telemetry. Codex usage comes from `chatgpt.com`, and Gemini usage from the official Antigravity CLI. The README also lists the optional GitHub update check.
 - Release builds are ad-hoc signed and not notarized by Apple. The README has the one-time First launch steps.
 - Independent project, unaffiliated with Anthropic, OpenAI or Google.
-- For questions about setup, check the README's Supported providers and Privacy & security sections for Codex CLI sign-in, Antigravity's local server and the credentials the app reads.
+- For questions about setup, check the README's Supported providers and Privacy & security sections for Codex CLI sign-in, the official Antigravity CLI and the credentials the app reads.
 
 ## Reddit
 
@@ -34,7 +34,7 @@ CodexBar and QuotaBar cover more services, and QuotaBar offers a notarized build
 Free and open source (MIT).
 
 **Trust**
-Revlimiter has no server, account or telemetry of its own. It reads Codex usage from chatgpt.com and Gemini usage from Antigravity's local language server at 127.0.0.1. The README also describes the optional GitHub update check.
+Revlimiter has no server, account or telemetry of its own. It reads Codex usage from chatgpt.com and Gemini usage from the official Antigravity CLI. The README also describes the optional GitHub update check.
 
 The release is ad-hoc signed. Follow First launch in the README once. Revlimiter is independent and not affiliated with Anthropic, OpenAI or Google.
 
@@ -105,5 +105,5 @@ Codex & Gemini (via Antigravity) usage % in the macOS menu bar. Open Revlimiter'
 
 Reply, measured weighted length: 242/280.
 ```
-Revlimiter reads Codex usage and asks the local Antigravity server for Gemini usage. No telemetry. The release is not notarized by Apple. See First launch in the README. Not affiliated with Anthropic, OpenAI or Google. <RELEASE_URL>
+Revlimiter reads Codex usage and runs the official Antigravity CLI for Gemini usage. No telemetry. The release is not notarized by Apple. See First launch in the README. Not affiliated with Anthropic, OpenAI or Google. <RELEASE_URL>
 ```

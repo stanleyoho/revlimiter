@@ -5,7 +5,7 @@ public final class ProviderPoller {
     private let providers: [any UsageProvider]
     private let store: UsageStore
     private let intervalProvider: @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval
-    private let staleAfter: TimeInterval
+    private let staleAfter: TimeInterval?
     private let clock: PollerClock
     private var tasks: [Task<Void, Never>] = []
 
@@ -13,13 +13,13 @@ public final class ProviderPoller {
                             intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval = {
                                 BackoffPolicy.interval(afterFailures: $1, retryAfter: $2, base: BackoffPolicy.baseInterval(for: $0))
                             },
-                            staleAfter: TimeInterval = 120) {
+                            staleAfter: TimeInterval? = nil) {
         self.init(providers: providers, store: store, intervalProvider: intervalProvider, staleAfter: staleAfter, clock: .system)
     }
 
     init(providers: [any UsageProvider], store: UsageStore,
          intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval,
-         staleAfter: TimeInterval, clock: PollerClock) {
+         staleAfter: TimeInterval?, clock: PollerClock) {
         self.staleAfter = staleAfter
         self.providers = providers
         self.store = store
@@ -71,7 +71,7 @@ public final class ProviderPoller {
                     var rateLimited = false
                     switch result {
                     case .success: backoffFailures = 0
-                    case .failure(.notRunning), .failure(.notSetUp), .failure(.authExpired):
+                    case .failure(.outdatedTool), .failure(.notSetUp), .failure(.authExpired):
                         backoffFailures = 0
                     case .failure(.rateLimited(let r)): retryAfter = r; rateLimited = true; backoffFailures += 1
                     case .failure: backoffFailures += 1
@@ -85,7 +85,7 @@ public final class ProviderPoller {
                     let untilReset = nextReset.map { max(1, $0.timeIntervalSince(after) + 1) }.flatMap { $0 < seconds ? $0 : nil }
                     // Redraw (no fetch) when the last good data turns stale, so the menu bar can dim it.
                     let untilStale = state?.lastSuccess
-                        .map { $0.timeIntervalSince(after) + staleAfter + 1 }
+                        .map { $0.timeIntervalSince(after) + (staleAfter ?? ProviderSnapshot.staleAfter(for: provider.id)) + 1 }
                         .flatMap { $0 > 0 && $0 < seconds ? $0 : nil }
                     do {
                         var slept: TimeInterval = 0

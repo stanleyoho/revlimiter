@@ -34,7 +34,7 @@ public struct ThresholdTracker: Codable, Equatable {
             return epoch >= cutoff
         }
 
-        guard now.timeIntervalSince(snapshot.fetchedAt) <= ProviderSnapshot.staleAfter else { return [] }
+        guard now.timeIntervalSince(snapshot.fetchedAt) <= ProviderSnapshot.staleAfter(for: snapshot.provider) else { return [] }
 
         let sorted = Set(thresholds).sorted()
         var result: [ThresholdAlert] = []

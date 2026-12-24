@@ -39,23 +39,9 @@ struct ProviderCardView: View {
                 if let snapshot {
                     let split = DisplayModel.splitByModel(snapshot.limits)
                     let isStale = state?.isStale(now: now) ?? true
-                    ForEach(DisplayModel.panelGeneralRows(split.general, provider: provider, now: now)) { row in
-                        let count = row.memberNames.count
-                        if count > 1 {
-                            let group = groupLabel(row.limit)
-                            let names = row.memberNames.joined(separator: localization.string(", "))
-                            VStack(alignment: .leading, spacing: 3) {
-                                LimitRowView(limit: row.limit, now: now, warn: warn, critical: critical,
-                                             title: localization.string("\(group) · \(count) models"),
-                                             providerTint: provider.dotColor, isStale: isStale)
-                                Text(localization.string("These \(count) models show the same values: \(names)"))
-                                    .font(.caption).foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        } else {
-                            LimitRowView(limit: row.limit, now: now, warn: warn, critical: critical,
-                                         providerTint: provider.dotColor, isStale: isStale)
-                        }
+                    ForEach(split.general, id: \.id) { limit in
+                        LimitRowView(limit: limit, now: now, warn: warn, critical: critical,
+                                     providerTint: provider.dotColor, isStale: isStale)
                     }
                     if !split.modelScoped.isEmpty {
                         HStack {
@@ -74,14 +60,6 @@ struct ProviderCardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(10)
-    }
-
-    private func groupLabel(_ limit: UsageLimit) -> String {
-        switch limit.group {
-        case .session: localization.string("5-hour")
-        case .weekly: localization.string("Weekly")
-        case .other: limit.label
-        }
     }
 
     private var statusLines: [String] {

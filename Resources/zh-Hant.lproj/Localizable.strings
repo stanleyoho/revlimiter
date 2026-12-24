@@ -1,6 +1,4 @@
 "%@ · %@ at %lld%%" = "%@・%@ 已用 %lld%%";
-"%@ · %lld models" = "%@・%lld 個 model";
-"These %lld models show the same values: %@" = "這 %lld 個 model 數值相同：%@";
 "%lld%% of this window has passed" = "週期已過 %lld%%";
 "%lld%%" = "%lld%%";
 ", " = "、";
@@ -37,7 +35,6 @@
 "Warning at %lld%%" = "警告門檻 %lld%%";
 "Data from %lld min ago" = "資料 %lld 分鐘前";
 "Data format changed; update Revlimiter" = "資料格式變了，需要更新工具";
-"Open Antigravity to read usage" = "開啟 Antigravity 才能讀取";
 "Launch at login" = "開機時啟動";
 "If you turn it off, it comes back the next time you open the app" = "關掉後，app 開著時再打開一次就會再出現";
 "Rate limited; retrying in about %lld min" = "限流中，約 %lld 分鐘後重試";
@@ -113,3 +110,6 @@
 "Download" = "下載";
 "Hide" = "隱藏";
 "Click to open the download page" = "按一下開啟下載頁面";
+"Install the Antigravity CLI (agy) to read usage" = "安裝 Antigravity CLI（agy）後就能讀取";
+"Run agy in Terminal and sign in" = "在終端機執行一次 agy 並登入";
+"Update the Antigravity CLI (1.5.22 or later)" = "請更新 Antigravity CLI（需 1.5.22 以上）";

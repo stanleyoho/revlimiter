@@ -29,35 +29,16 @@ public struct PillItem: Equatable, Sendable {
     }
 }
 
-public struct MergedLimit: Equatable, Sendable, Identifiable {
-    public let limit: UsageLimit
-    public let memberNames: [String]
-    public var id: String { limit.id }
-}
-
 public enum DisplayModel {
-    private struct LimitMergeKey: Hashable {
-        let group: LimitGroup
-        let roundedPercent: Double
-        let resetsAt: Date?
-        let windowSeconds: Int?
-
-        init(_ limit: UsageLimit, percent: Double) {
-            group = limit.group
-            roundedPercent = percent.rounded()
-            resetsAt = limit.resetsAt
-            windowSeconds = limit.windowSeconds
-        }
-    }
-    public static func statusMessage(for error: ProviderError, provider _: ProviderID,
+    public static func statusMessage(for error: ProviderError, provider: ProviderID,
                                      nextAttemptAt: Date?, now: Date) -> String {
         switch error {
         case .authExpired:
-            String(localized: "Signed out: open codex once to fix")
+            provider == .antigravity ? String(localized: "Run agy in Terminal and sign in") : String(localized: "Signed out: open codex once to fix")
         case .notSetUp:
-            String(localized: "Not set up on this Mac")
-        case .notRunning:
-            String(localized: "Open Antigravity to read usage")
+            provider == .antigravity ? String(localized: "Install the Antigravity CLI (agy) to read usage") : String(localized: "Not set up on this Mac")
+        case .outdatedTool:
+            String(localized: "Update the Antigravity CLI (1.5.22 or later)")
         case .formatChanged, .http(404), .http(410):
             String(localized: "Data format changed; update Revlimiter")
         case .rateLimited:
@@ -89,34 +70,6 @@ public enum DisplayModel {
         guard let seconds = limit.windowSeconds, seconds > 0,
               let resetsAt = limit.resetsAt, resetsAt > now else { return nil }
         return min(1, max(0, 1 - resetsAt.timeIntervalSince(now) / Double(seconds)))
-    }
-
-    public static func panelGeneralRows(_ limits: [UsageLimit], provider: ProviderID, now: Date) -> [MergedLimit] {
-        switch provider {
-        case .codex: limits.map { MergedLimit(limit: $0, memberNames: []) }
-        case .antigravity: mergeIdentical(limits, now: now)
-        }
-    }
-
-    public static func mergeIdentical(_ limits: [UsageLimit], now: Date) -> [MergedLimit] {
-        var remaining = Dictionary(grouping: limits) { limit in
-            LimitMergeKey(limit, percent: effectivePercent(limit, now: now))
-        }
-        return limits.compactMap { first in
-            let percent = effectivePercent(first, now: now)
-            let key = LimitMergeKey(first, percent: percent)
-            guard let members = remaining.removeValue(forKey: key) else { return nil }
-            guard members.count > 1 else { return MergedLimit(limit: first, memberNames: []) }
-
-            var merged = first
-            merged.percentUsed = members.map { effectivePercent($0, now: now) }.max() ?? percent
-            let names = members.map { limit in
-                let family = limit.id.prefix { $0 != "|" }
-                let prefix = "Gemini "
-                return String(family.hasPrefix(prefix) ? family.dropFirst(prefix.count) : family)
-            }
-            return MergedLimit(limit: merged, memberNames: names)
-        }
     }
 
     public static func menuBarItems(_ states: [ProviderID: ProviderState], warn: Double,

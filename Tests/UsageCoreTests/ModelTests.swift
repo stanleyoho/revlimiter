@@ -95,9 +95,9 @@ import Foundation
         #expect(state.lastError == .authExpired)
         #expect(state.lastSuccess == t0)
 
-        state.apply(.failure(.notRunning), at: t0.addingTimeInterval(45))
+        state.apply(.failure(.outdatedTool), at: t0.addingTimeInterval(45))
         #expect(state.consecutiveFailures == 2)
-        #expect(state.lastError == .notRunning)
+        #expect(state.lastError == .outdatedTool)
 
         let snap2 = snapshot(at: t0.addingTimeInterval(60))
         state.apply(.success(snap2), at: t0.addingTimeInterval(60))

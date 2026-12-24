@@ -26,6 +26,10 @@ public struct SnapshotFile: Sendable {
                 // Take the next element before decoding so a retired provider or malformed row cannot block the rest.
                 let element = try elements.superDecoder()
                 if let snapshot = try? ProviderSnapshot(from: element) {
+                    if snapshot.provider == .antigravity,
+                       snapshot.planBadge != nil || snapshot.limits.contains(where: { $0.windowSeconds == nil }) {
+                        continue
+                    }
                     snapshots.append(snapshot)
                 }
             }
