@@ -102,7 +102,7 @@ public struct ClaudeProvider: UsageProvider {
                   let winner = values.filter({ end - $0.resets_at <= 60 }).max(by: { $0.used_percentage < $1.used_percentage })
             else { return }
             limits.append(UsageLimit(id: key, label: label, group: group, percentUsed: winner.used_percentage,
-                                     resetsAt: Date(timeIntervalSince1970: winner.resets_at), windowSeconds: duration))
+                                     resetsAt: Date(timeIntervalSince1970: end), windowSeconds: duration))
         }
         append(five, key: "five_hour", label: String(localized: "5-hour"), group: .session, duration: 18000)
         append(week, key: "seven_day", label: String(localized: "Weekly"), group: .weekly, duration: 604800)

@@ -166,9 +166,13 @@ It does not request Accessibility, Screen Recording or Full Disk Access. To repo
 - **Homebrew** — Run `brew upgrade --cask revlimiter`.
 - **DMG** — Download the new `Revlimiter-<version>.dmg`, quit Revlimiter and replace the app in Applications.
 
+If you enabled [Show Claude usage](#claude-code), turn it off in Settings before uninstalling Revlimiter.
+
 **Uninstall with Homebrew** — Run `brew uninstall --cask revlimiter`. To also remove Revlimiter's data and settings, run `brew uninstall --zap --cask revlimiter` instead.
 
 **Uninstall a DMG installation**
+
+If you enabled [Show Claude usage](#claude-code), turn it off in Settings before uninstalling Revlimiter.
 
 1. Quit Revlimiter.
 2. Delete `Revlimiter.app` from Applications.

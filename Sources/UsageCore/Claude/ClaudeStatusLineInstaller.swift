@@ -18,6 +18,7 @@ public struct ClaudeStatusLineInstaller {
 
     private struct Restore: Codable {
         let original: Data?
+        let wasMissing: Bool
         let installed: Data
     }
 
@@ -122,7 +123,8 @@ public struct ClaudeStatusLineInstaller {
             try createPrivateFile(original, at: destination)
         }
         try refreshScript()
-        try write(JSONEncoder().encode(Restore(original: original, installed: installed)), to: record, mode: 0o600)
+        let restore = Restore(original: original, wasMissing: original == nil, installed: installed)
+        try write(JSONEncoder().encode(restore), to: record, mode: 0o600)
         try commit(installed, url: url, expected: original)
     }
 
@@ -140,15 +142,18 @@ public struct ClaudeStatusLineInstaller {
         guard let original = unwrap(document.command) else { throw Problem.changed }
         let saved = try read(record).flatMap { try? JSONDecoder().decode(Restore.self, from: $0) }
         let restored: Data?
-        if let saved, current == saved.installed {
-            restored = saved.original
+        if let saved, current == saved.installed, saved.wasMissing && saved.original == nil {
+            restored = nil
+        } else if let saved, current == saved.installed, !saved.wasMissing,
+                  let bytes = saved.original, (try? SettingsDocument(bytes)) != nil {
+            restored = bytes
         } else {
             restored = try document.replacing(document.command == prefix ? nil : original)
         }
+        let restoredCommand = try restored.flatMap { try SettingsDocument($0).command }
         _ = try read(script)
         try beforeWrite?()
         try commit(restored, url: url, expected: current)
-        let restoredCommand = try restored.flatMap { try SettingsDocument($0).command }
         if !usesScript(restoredCommand), try attributes(script) != nil { try fm.removeItem(at: script) }
         if try attributes(record) != nil { try fm.removeItem(at: record) }
     }

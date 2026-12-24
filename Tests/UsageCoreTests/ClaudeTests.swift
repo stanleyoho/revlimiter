@@ -500,3 +500,54 @@ extension ClaudeTests {
         #expect(updated >= start)
     }
 }
+
+extension ClaudeTests {
+    private func verifyDamagedRecord(_ damage: (inout [String: Any]) -> Void) throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let command = "printf '%s' 'original'"
+        let settings: [String: Any] = ["other": ["keep": 73], "statusLine": ["type": "command", "command": command, "padding": 2]]
+        try JSONSerialization.data(withJSONObject: settings).write(to: box.file)
+        try box.installer.install()
+        let record = box.folder.appendingPathComponent("revlimiter-restore.json")
+        var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: record)) as? [String: Any])
+        damage(&object)
+        try JSONSerialization.data(withJSONObject: object).write(to: record)
+        try box.installer.restore()
+        #expect(FileManager.default.fileExists(atPath: box.file.path))
+        let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: box.file)) as? [String: Any])
+        #expect(NSDictionary(dictionary: result).isEqual(to: settings))
+        #expect(try box.command() == command)
+    }
+
+    @Test func missingOriginal() throws {
+        try verifyDamagedRecord { $0.removeValue(forKey: "original") }
+    }
+
+    @Test func missingAbsenceFlag() throws {
+        try verifyDamagedRecord { object in
+            object.removeValue(forKey: "wasMissing")
+            object["original"] = Data("{}".utf8).base64EncodedString()
+        }
+    }
+
+    @Test func invalidOriginalJSON() throws {
+        try verifyDamagedRecord { $0["original"] = Data("{".utf8).base64EncodedString() }
+    }
+
+    @Test func stableResetAcrossWinners() async throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        var tracker = ThresholdTracker()
+        var notifications = 0
+        for (early, late) in [("85", "70"), ("70", "93")] {
+            try box.write("early", early, reset: 100)
+            try box.write("late", late, reset: 120)
+            let snapshot = try await box.provider.fetch(now: box.now)
+            #expect(snapshot.limits.map(\.resetsAt) == [box.now.addingTimeInterval(120)])
+            #expect(snapshot.limits.map(\.percentUsed) == [early == "85" ? 85 : 93])
+            notifications += tracker.alerts(for: snapshot, thresholds: [80], now: box.now).count
+        }
+        #expect(notifications == 1)
+    }
+}

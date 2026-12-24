@@ -20,4 +20,4 @@ Revlimiter reads Codex account credentials from `~/.codex/auth.json` and sends t
 
 ## Claude Code status line
 
-With **Show Claude usage** enabled, Revlimiter backs up and edits `~/.claude/settings.json`. The backup and restore record can include personal command strings. Keep both private. The local wrapper forwards input to the existing command and records only the schema version, transcript modification time and rate limits in a file named for the session. It does not read a Claude token or contact Anthropic. See [cleanup instructions](README.md#claude-code).
+With **Show Claude usage** enabled, Revlimiter backs up and edits `~/.claude/settings.json`. The backup and restore record each contain a complete copy of an existing `settings.json`, including any keys or commands you put there. Do not share either file. The local wrapper forwards input to the existing command and records only the schema version, transcript modification time and rate limits in a file named for the session. It does not read a Claude token or contact Anthropic. See [cleanup instructions](README.md#claude-code).

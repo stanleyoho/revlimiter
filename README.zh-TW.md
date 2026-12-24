@@ -166,9 +166,13 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 - **Homebrew** — 執行 `brew upgrade --cask revlimiter`。
 - **DMG** — 下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，再替換「應用程式」中的 app。
 
+如果開過[顯示 Claude 用量](#claude-code)，請先在設定關掉它，再解除安裝。
+
 **用 Homebrew 解除安裝** — 執行 `brew uninstall --cask revlimiter`。若也要移除 Revlimiter 的資料與設定，請改用 `brew uninstall --zap --cask revlimiter`。
 
 **解除安裝透過 DMG 安裝的 app**
+
+如果開過[顯示 Claude 用量](#claude-code)，請先在設定關掉它，再解除安裝。
 
 1. 結束 Revlimiter。
 2. 從應用程式刪除 `Revlimiter.app`。
