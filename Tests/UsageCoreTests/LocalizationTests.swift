@@ -18,6 +18,14 @@ import Testing
             .map { ns.substring(with: $0.range) }.sorted()
     }
 
+    @Test func usageAlertFormatExistsInBothLanguages() throws {
+        let key = "%@ · %@ at %lld%%"
+        let en = try Self.table("en")
+        let zh = try Self.table("zh-Hant")
+        #expect(en[key] != nil)
+        #expect(zh[key] == "%@・%@ 已用 %lld%%")
+    }
+
     @Test func tablesHaveIdenticalKeys() throws {
         let en = try Self.table("en"), zh = try Self.table("zh-Hant")
         #expect(Set(en.keys) == Set(zh.keys))

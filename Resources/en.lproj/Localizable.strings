@@ -38,10 +38,10 @@
 "If you turn it off, it comes back the next time you open the app" = "If you turn it off, it comes back the next time you open the app";
 "Rate limited; retrying in about %lld min" = "Rate limited; retrying in about %lld min";
 "Show floating pill" = "Show floating pill";
-"%@ · 5-hour" = "%@ · 5-hour";
-"%@ · Weekly" = "%@ · Weekly";
 "Gemini (Antigravity)" = "Gemini (Antigravity)";
 "Menu bar" = "Menu bar";
+"Show menu bar icon" = "Show menu bar icon";
+"When off, click the floating pill to open the panel. If the pill is off too, the icon comes back." = "When off, click the floating pill to open the panel. If the pill is off too, the icon comes back.";
 "Show usage in menu bar" = "Show usage in menu bar";
 "Turned-off services are also hidden from the floating pill" = "Turned-off services are also hidden from the floating pill";
 "%lld days" = "%lld days";

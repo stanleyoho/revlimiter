@@ -38,10 +38,10 @@
 "If you turn it off, it comes back the next time you open the app" = "關掉後，app 開著時再打開一次就會再出現";
 "Rate limited; retrying in about %lld min" = "限流中，約 %lld 分鐘後重試";
 "Show floating pill" = "顯示懸浮數字條";
-"%@ · 5-hour" = "%@・5 小時";
-"%@ · Weekly" = "%@・每週";
 "Gemini (Antigravity)" = "Gemini（Antigravity）";
 "Menu bar" = "選單列";
+"Show menu bar icon" = "顯示選單列圖示";
+"When off, click the floating pill to open the panel. If the pill is off too, the icon comes back." = "關掉後，點懸浮數字條開啟面板。懸浮數字條也關掉時，圖示會自動出現。";
 "Show usage in menu bar" = "在選單列顯示用量";
 "Turned-off services are also hidden from the floating pill" = "關掉的服務也會從懸浮數字條隱藏";
 "%lld days" = "%lld 天";

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Turn off **Show menu bar icon** to open the panel from the floating pill alone. The icon returns if you hide the pill too.
+
 ### Changed
 
 - Gemini usage now comes from the official Antigravity CLI (`agy`). If you only have the Antigravity app, install the CLI separately after upgrading and run `agy` to sign in.

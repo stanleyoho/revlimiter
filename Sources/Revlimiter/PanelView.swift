@@ -60,7 +60,10 @@ struct PanelView: View {
                     .buttonStyle(.borderless)
                     .help(String(localized: "Settings"))
                     .accessibilityLabel(Text("Settings"))
-                Button("Quit") { NSApplication.shared.terminate(nil) }
+                Button("Quit") {
+                    AppDelegate.terminationGuard.clear()
+                    NSApplication.shared.terminate(nil)
+                }
             }
         }
         .padding(12)

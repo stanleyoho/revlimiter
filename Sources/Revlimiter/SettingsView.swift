@@ -39,7 +39,11 @@ struct SettingsView: View {
             Text("Version \(version)").font(.caption).foregroundStyle(.secondary)
             Divider()
             Text("Menu bar").font(.subheadline.bold())
+            Toggle("Show menu bar icon", isOn: $settings.showMenuBarIcon)
+            Text("When off, click the floating pill to open the panel. If the pill is off too, the icon comes back.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
+                .disabled(!settings.menuBarIconPolicy.isInserted)
             ForEach(ProviderID.allCases, id: \.self) { provider in
                 Toggle(isOn: Binding(get: { !settings.hiddenProviders.contains(provider) },
                                      set: { settings.setVisible(provider, $0) })) {
