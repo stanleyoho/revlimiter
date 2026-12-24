@@ -1,3 +1,4 @@
+"%@ · %@ at %lld%%" = "%@・%@ 已用 %lld%%";
 "%lld%% of this window has passed" = "週期已過 %lld%%";
 "%lld%%" = "%lld%%";
 "Unsupported panel render locale: %@. Use en or zh-Hant." = "不支援面板截圖語系 %@。請使用 en 或 zh-Hant。";
