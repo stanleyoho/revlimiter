@@ -10,6 +10,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set by AppModel (the single instance), so the delegate never creates a second model.
     static var onReopen: (() -> Void)?
 
+    static var terminationGuard = MenuBarIconPolicy.TerminationGuard()
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let hasQuitReason = event?.eventID == kAEQuitApplication
+            && event?.paramDescriptor(forKeyword: kAEQuitReason) != nil
+        return Self.terminationGuard.shouldCancel(at: ProcessInfo.processInfo.systemUptime, hasQuitReason: hasQuitReason)
+            ? .terminateCancel : .terminateNow
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         Self.onReopen?()
         return true
@@ -66,7 +76,16 @@ struct RevlimiterApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        MenuBarExtra {
+        MenuBarExtra(isInserted: Binding(
+            get: { model.settings.menuBarIconPolicy.isInserted },
+            set: { inserted in
+                let settings = model.settings
+                guard let removal = settings.menuBarIconPolicy.removal(for: inserted) else { return }
+                AppDelegate.terminationGuard.recordRemoval(at: ProcessInfo.processInfo.systemUptime)
+                settings.showFloatingPill = removal.showFloatingPill
+                settings.showMenuBarIcon = removal.showMenuBarIcon
+            }
+        )) {
             PanelView(model: model)
         } label: {
             MenuBarLabel(model: model)

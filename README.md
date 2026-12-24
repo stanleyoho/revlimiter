@@ -111,7 +111,8 @@ In the panel, the gear opens **Settings**:
 - **Turn on Insights:** the switch for the Insights window (off by default).
 - Launch at login.
 - Show or hide the floating pill, and reset its position to the top right.
-- **Menu bar:** **Show usage in menu bar**, plus one switch per service. A service you turn off is also hidden from the floating pill; its panel card and notifications stay. With usage off, or every service off, the menu bar shows the RL icon.
+- **Menu bar:** Turn off **Show menu bar icon** to hide the icon and click the floating pill to open the panel. If you hide the pill too, the icon returns automatically.
+- **Usage:** **Show usage in menu bar**, plus one switch per service. A service you turn off is also hidden from the floating pill; its panel card and notifications stay. With usage off, or every service off, the menu bar shows the RL icon.
 
 The panel's chart button opens **Insights**, a separate window with a switcher for Claude Code, Codex and Gemini (Antigravity) and four tabs: **Usage**, **Calendar**, **Insights** and **Fun stats**. It is off until you press **Enable** in the window or turn on **Turn on Insights** in Settings. It scans the logs when it opens and every 5 minutes while it stays open. Gemini only records when and where you used it, so token and tool numbers show "Not provided". Turning the switch off in Settings returns the window to the opt-in screen.
 

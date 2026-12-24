@@ -26,6 +26,10 @@ enum PanelSnapshot {
     }
 
     static func render(to directory: String, environment: [String: String]) throws {
+        if environment["REVLIMITER_RENDER_SETTINGS"] == "1" {
+            try renderSettings(to: URL(fileURLWithPath: directory, isDirectory: true))
+            return
+        }
         guard let path = environment["REVLIMITER_RENDER_SNAPSHOTS"], !path.isEmpty else {
             throw RenderError.missingSnapshotPath
         }
@@ -62,6 +66,41 @@ enum PanelSnapshot {
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
             else { throw RenderError.missingImage(name) }
             try data.write(to: output.appendingPathComponent(name), options: .atomic)
+        }
+    }
+
+    private static func renderSettings(to output: URL) throws {
+        _ = NSApplication.shared
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let suite = UUID().uuidString
+        guard let defaults = UserDefaults(suiteName: suite) else { throw RenderError.missingImage(suite) }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.showFloatingPill = true
+        for language in ["en", "zh-Hant"] {
+            let localization = try localization(for: language)
+            for theme in ["light", "dark"] {
+                let dark = theme == "dark"
+                for visible in [true, false] {
+                    settings.showMenuBarIcon = visible
+                    let name = "settings-\(language)-\(theme)-\(visible ? "visible" : "hidden").png"
+                    let view = SettingsView(settings: settings, runningVersion: "1.0.1") {}
+                        .frame(width: 340)
+                        .background(Color(nsColor: .windowBackgroundColor))
+                        .environment(\.locale, localization.locale)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                    let host = NSHostingView(rootView: view)
+                    host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    host.setFrameSize(host.fittingSize)
+                    host.layoutSubtreeIfNeeded()
+                    guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)
+                    else { throw RenderError.missingImage(name) }
+                    host.cacheDisplay(in: host.bounds, to: bitmap)
+                    guard let data = bitmap.representation(using: .png, properties: [:])
+                    else { throw RenderError.missingImage(name) }
+                    try data.write(to: output.appendingPathComponent(name), options: .atomic)
+                }
+            }
         }
     }
 

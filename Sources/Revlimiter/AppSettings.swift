@@ -17,6 +17,14 @@ final class AppSettings {
     var criticalThreshold: Double {
         didSet { defaults.set(criticalThreshold, forKey: "criticalThreshold") }
     }
+    var showMenuBarIcon: Bool {
+        didSet { defaults.set(showMenuBarIcon, forKey: "showMenuBarIcon") }
+    }
+
+    var menuBarIconPolicy: MenuBarIconPolicy {
+        MenuBarIconPolicy(showMenuBarIcon: showMenuBarIcon, showFloatingPill: showFloatingPill)
+    }
+
     var showFloatingPill: Bool {
         didSet { defaults.set(showFloatingPill, forKey: "showFloatingPill") }
     }
@@ -65,6 +73,7 @@ final class AppSettings {
         let c = min(max(critical, Self.range.lowerBound + Self.step), Self.range.upperBound)
         warnThreshold = min(max(warn, Self.range.lowerBound), c - Self.step)
         criticalThreshold = c
+        showMenuBarIcon = defaults.object(forKey: "showMenuBarIcon") as? Bool ?? true
         showFloatingPill = defaults.object(forKey: "showFloatingPill") as? Bool ?? true
         showUsageInMenuBar = defaults.object(forKey: "showUsageInMenuBar") as? Bool ?? true
         insightsEnabled = InsightsPreference.isEnabled(defaults)

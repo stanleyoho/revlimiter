@@ -80,6 +80,13 @@ scripts/publish-cask.sh --version X.Y.Z \
   4. `scripts/test-verify-release.sh` ends with a `PASS <n>` line and exits 0.
 - There are no truncation exceptions.
 
+### Menu bar icon
+
+1. Enable the floating pill, then turn off **Show menu bar icon** in Settings. Check that only the pill remains and click it to open the panel. Quit and relaunch to verify the icon stays hidden.
+2. Enable **Show menu bar icon** and check that the same usage or RL icon returns.
+3. Hide the icon again, then turn off **Show floating pill**. Check that the icon returns automatically.
+4. Command-drag the icon out of the menu bar. Verify that Revlimiter keeps running and click the visible pill to open the panel.
+
 ### Gemini usage
 
 Quit other running builds and back up `~/Library/Application Support/Revlimiter/snapshots.json` first. All builds share this file. Restore the backup after quitting the test build. Use a separate test account for sign-in checks. Restart the test build between cases.
