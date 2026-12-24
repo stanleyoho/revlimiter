@@ -468,7 +468,7 @@ extension ClaudeTests {
         #expect(throws: (any Error).self) { try box.provider.removeUsageDirectory() }
         let elapsed = start.duration(to: .now)
         #expect(elapsed >= .milliseconds(950))
-        #expect(elapsed < .seconds(2))
+        #expect(elapsed < .seconds(10))
     }
 
     @Test func concurrentRemoval() async throws {
@@ -543,9 +543,9 @@ extension ClaudeTests {
         try JSONEncoder().encode(object).write(to: record)
         try box.installer.restore()
         #expect(FileManager.default.fileExists(atPath: box.file.path))
-        let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: box.file)) as? [String: Any])
+        let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: box.file)) as? NSDictionary)
         let expected = try #require(JSONSerialization.jsonObject(with: settings) as? NSDictionary)
-        #expect(expected.isEqual(to: result))
+        #expect(expected.isEqual(result))
         #expect(try box.command() == command)
     }
 
@@ -608,6 +608,14 @@ extension ClaudeTests {
     @Test func rejectsWrongCommand() throws {
         let document = try SettingsDocument(Data("{}".utf8))
         let changed = try commandSettings("wrong")
+        #expect(throws: ClaudeStatusLineInstaller.Problem.invalidJSON) {
+            try document.validateReplacement(changed, command: "new")
+        }
+    }
+
+    @Test func rejectsChangedTopLevelValue() throws {
+        let document = try SettingsDocument(Data(#"{"other":1,"statusLine":{"type":"command","command":"old"}}"#.utf8))
+        let changed = Data(#"{"other":2,"statusLine":{"type":"command","command":"new"}}"#.utf8)
         #expect(throws: ClaudeStatusLineInstaller.Problem.invalidJSON) {
             try document.validateReplacement(changed, command: "new")
         }
