@@ -16,13 +16,18 @@ public struct ClaudeProvider: UsageProvider {
             if failure == ENOENT { return }
             throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
         }
-        do {
-            try FileManager.default.removeItem(at: retired)
-        } catch {
-            guard let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError,
-                  cause.domain == NSPOSIXErrorDomain,
-                  cause.code == Int(EPERM) || cause.code == Int(ENOTEMPTY) else { throw error }
-            try FileManager.default.removeItem(at: retired)
+        let deadline = ContinuousClock.now + .seconds(1)
+        while true {
+            do {
+                try FileManager.default.removeItem(at: retired)
+                return
+            } catch {
+                guard let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError,
+                      cause.domain == NSPOSIXErrorDomain,
+                      cause.code == Int(EPERM) || cause.code == Int(ENOTEMPTY),
+                      ContinuousClock.now < deadline else { throw error }
+                Thread.sleep(forTimeInterval: 0.005)
+            }
         }
     }
 

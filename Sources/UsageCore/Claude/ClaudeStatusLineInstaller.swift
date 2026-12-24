@@ -159,17 +159,17 @@ public struct ClaudeStatusLineInstaller {
     }
 }
 
-private struct SettingsDocument {
+struct SettingsDocument {
     typealias Problem = ClaudeStatusLineInstaller.Problem
     let data: Data
-    let object: [String: Any]
+    let object: NSDictionary
     let command: String?
     let section: Range<Int>?
     let value: Range<Int>?
 
     init(_ data: Data) throws {
         guard !data.contains(0),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let object = try? JSONSerialization.jsonObject(with: data) as? NSDictionary,
               String(data: data, encoding: .utf8) != nil else { throw Problem.invalidJSON }
         self.data = data
         self.object = object
@@ -247,21 +247,16 @@ private struct SettingsDocument {
 
     func replacing(_ newCommand: String?) throws -> Data {
         var result = data
-        var expected = object
         if let newCommand {
             let encoded = try JSONEncoder().encode(newCommand)
-            var status = object["statusLine"] as? [String: Any] ?? ["type": "command"]
-            status["command"] = newCommand
-            expected["statusLine"] = status
             if let value {
                 result.replaceSubrange(value, with: encoded)
             } else {
                 guard let end = data.lastIndex(of: 125) else { throw Problem.invalidJSON }
-                let insertion = (object.isEmpty ? "" : ",") + #""statusLine":{"type":"command","command":"# + String(decoding: encoded, as: UTF8.self) + "}"
+                let insertion = (object.count == 0 ? "" : ",") + #""statusLine":{"type":"command","command":"# + String(decoding: encoded, as: UTF8.self) + "}"
                 result.insert(contentsOf: insertion.utf8, at: end)
             }
         } else if let section {
-            expected.removeValue(forKey: "statusLine")
             guard let colon = data[..<section.lowerBound].lastIndex(of: 58),
                   let quote = data[..<colon].lastIndex(of: 34),
                   let start = data[..<quote].lastIndex(of: 34) else { throw Problem.invalidJSON }
@@ -271,8 +266,22 @@ private struct SettingsDocument {
             else if let right, data[right] == 44 { result.removeSubrange(start...right) }
             else { result.removeSubrange(start..<section.upperBound) }
         }
-        let parsed = try SettingsDocument(result)
-        guard NSDictionary(dictionary: expected).isEqual(to: parsed.object), parsed.command == newCommand else { throw Problem.invalidJSON }
+        try validateReplacement(result, command: newCommand)
         return result
+    }
+
+    func validateReplacement(_ result: Data, command newCommand: String?) throws {
+        let parsed = try SettingsDocument(result)
+        guard parsed.command == newCommand,
+              let expected = object.mutableCopy() as? NSMutableDictionary else { throw Problem.invalidJSON }
+        if let newCommand {
+            let status = (object["statusLine"] as? NSDictionary)?.mutableCopy() as? NSMutableDictionary ?? NSMutableDictionary()
+            status["type"] = "command" as NSString
+            status["command"] = newCommand as NSString
+            expected["statusLine"] = status
+        } else {
+            expected.removeObject(forKey: "statusLine")
+        }
+        guard expected.isEqual(parsed.object) else { throw Problem.invalidJSON }
     }
 }
