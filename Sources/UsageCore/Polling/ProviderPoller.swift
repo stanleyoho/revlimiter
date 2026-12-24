@@ -6,17 +6,25 @@ public final class ProviderPoller {
     private let store: UsageStore
     private let intervalProvider: @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval
     private let staleAfter: TimeInterval
+    private let clock: PollerClock
     private var tasks: [Task<Void, Never>] = []
 
-    public init(providers: [any UsageProvider], store: UsageStore,
-                intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval = {
-                    BackoffPolicy.interval(afterFailures: $1, retryAfter: $2, base: BackoffPolicy.baseInterval(for: $0))
-                },
-                staleAfter: TimeInterval = 120) {
+    public convenience init(providers: [any UsageProvider], store: UsageStore,
+                            intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval = {
+                                BackoffPolicy.interval(afterFailures: $1, retryAfter: $2, base: BackoffPolicy.baseInterval(for: $0))
+                            },
+                            staleAfter: TimeInterval = 120) {
+        self.init(providers: providers, store: store, intervalProvider: intervalProvider, staleAfter: staleAfter, clock: .system)
+    }
+
+    init(providers: [any UsageProvider], store: UsageStore,
+         intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval,
+         staleAfter: TimeInterval, clock: PollerClock) {
         self.staleAfter = staleAfter
         self.providers = providers
         self.store = store
         self.intervalProvider = intervalProvider
+        self.clock = clock
     }
 
     /// Wait before the first fetch so a restart does not fetch earlier than one interval after the last success.
@@ -37,11 +45,11 @@ public final class ProviderPoller {
     public func start() {
         guard tasks.isEmpty else { return }
         for provider in providers {
-            tasks.append(Task { [store, intervalProvider, staleAfter] in
+            tasks.append(Task { [store, intervalProvider, staleAfter, clock] in
                 // Setup, sign-in and tool availability errors keep the base polling interval.
                 var backoffFailures = 0
                 // Restored data and a saved next attempt defer the first fetch; otherwise fetch immediately.
-                let startNow = Date()
+                let startNow = clock.now()
                 let initial = store.states[provider.id]
                 // Only ask for the interval when a restored snapshot needs it (keeps interval calls unchanged otherwise).
                 let delay = Self.firstFetchDelay(state: initial,
@@ -49,10 +57,10 @@ public final class ProviderPoller {
                                                  now: startNow)
                 if delay > 0 {
                     store.scheduleNext(provider.id, at: startNow.addingTimeInterval(delay))
-                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                    do { try await clock.sleep(delay) } catch { return }
                 }
                 while !Task.isCancelled {
-                    let now = Date()
+                    let now = clock.now()
                     let result = await Task.detached { () -> Result<ProviderSnapshot, ProviderError> in
                         do throws(ProviderError) { return .success(try await provider.fetch(now: now)) }
                         catch { return .failure(error) }
@@ -69,7 +77,7 @@ public final class ProviderPoller {
                     case .failure: backoffFailures += 1
                     }
                     let seconds = intervalProvider(provider.id, backoffFailures, retryAfter)
-                    let after = Date()
+                    let after = clock.now()
                     store.scheduleNext(provider.id, at: after.addingTimeInterval(seconds))
                     let state = store.states[provider.id]
                     let nextReset = state?.snapshot?.limits
@@ -86,10 +94,10 @@ public final class ProviderPoller {
                         while true {
                             let wake = min(pendingReset ?? .infinity, pendingStale ?? .infinity)
                             if wake >= seconds {
-                                try await Task.sleep(for: .seconds(seconds - slept))
+                                try await clock.sleep(seconds - slept)
                                 break
                             }
-                            try await Task.sleep(for: .seconds(wake - slept))
+                            try await clock.sleep(wake - slept)
                             slept = wake
                             store.bumpDisplay()
                             // A passed reset triggers a fetch, except while Retry-After still governs.
