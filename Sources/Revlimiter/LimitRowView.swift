@@ -20,6 +20,7 @@ struct LimitRowView: View {
                    spacing: providerTint == nil ? nil : 6) {
                 Text(title ?? limit.label).font(providerTint == nil ? .caption : .callout)
                     .fixedSize(horizontal: false, vertical: providerTint != nil)
+                    .layoutPriority(providerTint == nil ? 0 : 1)
                 Spacer(minLength: providerTint == nil ? nil : 0)
                 Text(countdown).font(.caption2).foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)

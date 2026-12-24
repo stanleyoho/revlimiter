@@ -104,6 +104,30 @@ private let releaseCandidateJSON = """
         #expect(file.load().isEmpty)
     }
 
+    @Test func loadValidatedThrowsForMissingFile() {
+        let file = SnapshotFile(url: tmpDir().appendingPathComponent("s.json"))
+        #expect(throws: CocoaError.self) { try file.loadValidated() }
+    }
+
+    @Test func loadValidatedThrowsForMalformedJSON() throws {
+        try withSnapshotJSON("not json") { file, _ in
+            #expect(throws: DecodingError.self) { try file.loadValidated() }
+        }
+    }
+
+    @Test func loadValidatedThrowsForUnsupportedVersion() throws {
+        try withSnapshotJSON(#"{"version":2,"snapshots":[]}"#) { file, _ in
+            #expect(throws: (any Error).self) { try file.loadValidated() }
+        }
+    }
+
+    @Test func loadValidatedAcceptsEmptySnapshots() throws {
+        try withSnapshotJSON(#"{"version":1,"snapshots":[]}"#) { file, _ in
+            let snapshots = try file.loadValidated()
+            #expect(snapshots.isEmpty)
+        }
+    }
+
     @Test func loadsSupportedSnapshotsAndAttemptsFromReleaseCandidate() throws {
         try withSnapshotJSON(releaseCandidateJSON) { file, _ in
             let fetchedAt = Date(timeIntervalSince1970: 1_700_000_000)

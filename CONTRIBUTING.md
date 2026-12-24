@@ -98,7 +98,8 @@ ls "$shots"
 
 The output directory contains `panel-light.png` and `panel-dark.png`, each 680 pixels wide.
 Set `REVLIMITER_RENDER_LOCALE=zh-Hant` for Traditional Chinese or omit the variable
-to use the default language and region. Snapshot labels and notes keep their stored wording.
+to use the first supported language in macOS language preferences. The renderer uses
+English if none match. Snapshot labels and notes keep their stored wording.
 Use `scripts/fixtures/panel-snapshots-edge.json` with the same render time to
 check a full limit, an expired limit, and a provider with no snapshot.
 

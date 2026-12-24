@@ -65,8 +65,10 @@ enum PanelSnapshot {
         }
     }
 
-    private static func localization(for identifier: String?) throws -> PanelLocalization {
-        guard let identifier else { return PanelLocalization(locale: .current, bundle: .main) }
+    private static func localization(for requestedLocale: String?) throws -> PanelLocalization {
+        let identifier = requestedLocale
+            ?? Locale.preferredLanguages.lazy.compactMap(supportedLocale(for:)).first
+            ?? "en"
         guard identifier == "en" || identifier == "zh-Hant" else { throw RenderError.unsupportedLocale(identifier) }
         let directory = "\(identifier).lproj"
         let sourceResources = URL(fileURLWithPath: #filePath)
@@ -81,6 +83,20 @@ enum PanelSnapshot {
             }
         }
         throw RenderError.missingLocaleBundle(identifier)
+    }
+
+    private static func supportedLocale(for preferredLanguage: String) -> String? {
+        let language = Locale(identifier: preferredLanguage).language
+        switch language.languageCode?.identifier {
+        case "en": return "en"
+        case "zh":
+            if let script = language.script?.identifier {
+                return script == "Hant" ? "zh-Hant" : nil
+            }
+            guard let region = language.region?.identifier, ["TW", "HK", "MO"].contains(region) else { return nil }
+            return "zh-Hant"
+        default: return nil
+        }
     }
 }
 #endif

@@ -22,7 +22,7 @@ struct ProviderCardView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Circle().fill(provider.dotColor).frame(width: 8, height: 8)
-                    Text(provider == .antigravity ? localization.string("Gemini (Antigravity)") : provider.displayName)
+                    Text(provider.displayName(bundle: localization.bundle, locale: localization.locale))
                         .font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
                     if let badge = snapshot?.planBadge {
@@ -35,7 +35,7 @@ struct ProviderCardView: View {
                 if let snapshot {
                     let split = DisplayModel.splitByModel(snapshot.limits)
                     let isStale = state?.isStale(now: now) ?? true
-                    ForEach(DisplayModel.mergeIdentical(split.general, now: now)) { row in
+                    ForEach(DisplayModel.panelGeneralRows(split.general, provider: provider, now: now)) { row in
                         let count = row.memberNames.count
                         if count > 1 {
                             let group = groupLabel(row.limit)

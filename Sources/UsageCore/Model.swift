@@ -4,9 +4,13 @@ public enum ProviderID: String, CaseIterable, Sendable, Codable {
     case codex, antigravity
 
     public var displayName: String {
+        displayName(bundle: .main, locale: .current)
+    }
+
+    public func displayName(bundle: Bundle, locale: Locale) -> String {
         switch self {
         case .codex: "Codex"
-        case .antigravity: String(localized: "Gemini (Antigravity)")
+        case .antigravity: String(localized: "Gemini (Antigravity)", bundle: bundle, locale: locale)
         }
     }
 }

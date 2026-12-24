@@ -94,6 +94,16 @@ import Foundation
         #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
     }
 
+    @Test func panelGeneralRowsPreserveLegacyCodexWindows() {
+        let reset = now.addingTimeInterval(3600)
+        let rows = [limit("12h window", .other, 28, reset: reset), limit("24h window", .other, 28, reset: reset)]
+        let codex = DisplayModel.panelGeneralRows(rows, provider: .codex, now: now)
+        #expect(codex.map(\.limit) == rows)
+        #expect(codex.allSatisfy { $0.memberNames.isEmpty })
+        let gemini = DisplayModel.panelGeneralRows(rows, provider: .antigravity, now: now)
+        #expect(gemini.map(\.memberNames) == [["12h window", "24h window"]])
+    }
+
     @Test func mergeIdenticalKeepsDifferentWindowLengthsSeparate() {
         let reset = now.addingTimeInterval(3600)
         var first = limit("first", .other, 34, reset: reset)

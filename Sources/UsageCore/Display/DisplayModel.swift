@@ -91,6 +91,13 @@ public enum DisplayModel {
         return min(1, max(0, 1 - resetsAt.timeIntervalSince(now) / Double(seconds)))
     }
 
+    public static func panelGeneralRows(_ limits: [UsageLimit], provider: ProviderID, now: Date) -> [MergedLimit] {
+        switch provider {
+        case .codex: limits.map { MergedLimit(limit: $0, memberNames: []) }
+        case .antigravity: mergeIdentical(limits, now: now)
+        }
+    }
+
     public static func mergeIdentical(_ limits: [UsageLimit], now: Date) -> [MergedLimit] {
         var remaining = Dictionary(grouping: limits) { limit in
             LimitMergeKey(limit, percent: effectivePercent(limit, now: now))
