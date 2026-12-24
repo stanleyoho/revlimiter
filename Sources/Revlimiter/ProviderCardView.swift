@@ -32,6 +32,10 @@ struct ProviderCardView: View {
                             .fixedSize()
                     }
                 }
+                if snapshot?.limits.isEmpty != false, state?.lastError == nil {
+                    Text(localization.string("No limit data yet"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if let snapshot {
                     let split = DisplayModel.splitByModel(snapshot.limits)
                     let isStale = state?.isStale(now: now) ?? true

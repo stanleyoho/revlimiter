@@ -16,20 +16,20 @@ struct LimitRowView: View {
         let tint = Severity.of(percent, warn: warn, critical: critical).tint ?? providerTint ?? .accentColor
         let barHeight: CGFloat = providerTint == nil ? 5 : 7
         VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: providerTint == nil ? .center : .firstTextBaseline,
-                   spacing: providerTint == nil ? nil : 6) {
-                Text(title ?? limit.label).font(providerTint == nil ? .caption : .callout)
-                    .fixedSize(horizontal: false, vertical: providerTint != nil)
-                    .layoutPriority(providerTint == nil ? 0 : 1)
-                Spacer(minLength: providerTint == nil ? nil : 0)
-                Text(countdown).font(.caption2).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-                    .fixedSize(horizontal: false, vertical: providerTint != nil)
-                Text(verbatim: "\(Int(percent.rounded()))%")
-                    .font((providerTint == nil ? Font.caption : .callout.bold()).monospacedDigit())
-                    .foregroundStyle(.primary)
-                    .fixedSize()
-                    .frame(minWidth: 38, maxWidth: providerTint == nil ? 38 : nil, alignment: .trailing)
+            if providerTint != nil {
+                panelHeader(percent: percent)
+            } else {
+                HStack {
+                    Text(title ?? limit.label).font(.caption)
+                    Spacer()
+                    Text(countdown).font(.caption2).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                    Text(verbatim: "\(Int(percent.rounded()))%")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .fixedSize()
+                        .frame(width: 38, alignment: .trailing)
+                }
             }
             // Not ProgressView: the system bar repaints in a different control/window state across the
             // popover's open animation, which shows as a light -> dark -> light flicker. Fixed colours do not.
@@ -50,6 +50,33 @@ struct LimitRowView: View {
                 }
             }
             .frame(height: barHeight)
+        }
+    }
+
+    private func panelHeader(percent: Double) -> some View {
+        let title = Text(title ?? limit.label).font(.callout).lineLimit(1)
+        let time = Text(countdown).font(.caption2).foregroundStyle(.secondary)
+        let value = Text(verbatim: "\(Int(percent.rounded()))%")
+            .font(.callout.bold().monospacedDigit())
+            .foregroundStyle(.primary)
+            .fixedSize()
+            .frame(minWidth: 38, alignment: .trailing)
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                title.fixedSize()
+                Spacer(minLength: 0)
+                time.fixedSize()
+                value
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    title.minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    value
+                }
+                time.fixedSize()
+            }
         }
     }
 
