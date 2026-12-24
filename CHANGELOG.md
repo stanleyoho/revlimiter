@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - Unreleased
+
 ### Added
 
-- Optional Claude Code five-hour and weekly usage with reset times from the local status line.
-
+- Claude Code five-hour and weekly usage with reset times. Turn on **Show Claude usage** in Settings; Revlimiter adds itself to the status line in `~/.claude/settings.json`, keeps your current status line working, and restores the file when you turn it off. Numbers refresh while you use Claude Code.
 - Turn off **Show menu bar icon** to open the panel from the floating pill alone. The icon returns if you hide the pill too.
 
 ### Changed
@@ -50,5 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Claude Code usage limits shown in v1.0.0-rc.1. Insights still reads local Claude Code logs when enabled.
 
+[1.1.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.1
 [1.0.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.0
