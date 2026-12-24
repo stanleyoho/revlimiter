@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>Claude 用量示意</title><style>
+body{margin:0;padding:32px;background:#1b1b1d;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#ececec}
+h2{font-size:13px;font-weight:600;color:#9a9a9f;margin:0 0 10px}
+.wrap{display:flex;gap:40px;align-items:flex-start}
+.pop{width:340px;background:rgba(44,44,48,.96);border:1px solid #3a3a3e;border-radius:12px;padding:12px}
+.note{width:340px;color:#9a9a9f;font-size:12px;line-height:1.6;margin-top:10px}
+/* current */
+.c-card{background:rgba(255,255,255,.06);border-radius:10px;padding:10px;margin-bottom:8px}
+.c-head{display:flex;align-items:center;gap:10px}
+.c-ring{width:46px;height:46px;position:relative}
+.c-ring svg{position:absolute;inset:0}
+.c-ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.badge{font-size:10px;padding:1px 5px;border-radius:8px;background:rgba(255,255,255,.15);margin-left:6px}
+.c-name{font-size:13px;font-weight:600}
+.c-reset{margin-left:auto;color:#9a9a9f;font-size:11px}
+.c-row{margin-top:8px}
+.c-line{display:flex;font-size:11px}
+.c-line .cd{margin-left:auto;color:#9a9a9f;font-size:10px;margin-right:8px}
+.c-line .pc{width:38px;text-align:right}
+.c-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;position:relative}
+.c-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.c-sep{display:flex;align-items:center;gap:6px;color:#9a9a9f;font-size:10px;margin-top:8px}
+.c-sep:after{content:"";flex:1;border-top:1px solid #444}
+/* proposed */
+.p-card{padding:12px 4px 14px;border-bottom:1px solid #3a3a3e}
+.p-card:last-child{border-bottom:0}
+.p-head{display:flex;align-items:center;gap:14px}
+.p-ring{width:52px;height:52px;position:relative;flex:none}
+.p-ring svg{position:absolute;inset:0}
+.p-ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.p-body{flex:1}
+.p-title{display:flex;align-items:baseline;gap:8px}
+.p-name{font-size:15px;font-weight:600}
+.p-badge{font-size:10px;letter-spacing:.08em;color:#d8d8dc;background:rgba(235,235,245,.16);padding:1px 6px;border-radius:4px}
+.p-row{margin-top:9px}
+.p-line{display:flex;align-items:baseline;font-size:12px}
+.p-line .lb{color:#c8c8cc}
+.p-line .cd{margin-left:auto;color:#8e8e93;font-variant-numeric:tabular-nums;margin-right:12px}
+.p-line .pc{font-weight:600;font-variant-numeric:tabular-nums;width:40px;text-align:right}
+.p-bar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:4px;position:relative}
+.p-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.p-bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#f2f2f2;border-radius:1px}
+.p-status{color:#8e8e93;font-size:11px;margin-top:8px}
+.t{display:flex;gap:7px;align-items:center;margin:8px 0}.c{width:14px;height:14px;border-radius:3px;background:#0a84ff;font-size:11px;line-height:14px;text-align:center;color:#fff}.c.o{background:#555}.n{font-size:11px;color:#a5a5a5;margin:2px 0 8px;line-height:1.45}.new{outline:1px dashed #E5A50A;outline-offset:4px}hr{border:0;border-top:1px solid #444;margin:12px 0}.sb{font-weight:700}.pop{box-sizing:border-box}</style><body><div class="wrap"><div><h2>面板：正常</h2><div class="pop"><div class="p-card"><div class="p-head"><div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle cx="26" cy="26" r="24" fill="none" stroke="#D97757" stroke-width="4" stroke-linecap="round" stroke-dasharray="64.8 150.8" transform="rotate(-90 26 26)"/></svg><span>43</span></div><div class="p-body"><div class="p-title"><span class="p-name"><span class="dot" style="background:#D97757"></span>Claude</span></div><div class="p-row"><div class="p-line"><span class="lb">5 小時</span><span class="cd">28分</span><span class="pc">43%</span></div><div class="p-bar"><i style="width:43%;background:#D97757"></i><b style="left:90%"></b></div></div><div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">5天 14小時</span><span class="pc">25%</span></div><div class="p-bar"><i style="width:25%;background:#D97757"></i><b style="left:20%"></b></div></div></div></div></div><div class="p-card"><div class="p-head"><div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle cx="26" cy="26" r="24" fill="none" stroke="#3FB98A" stroke-width="4" stroke-linecap="round" stroke-dasharray="69.4 150.8" transform="rotate(-90 26 26)"/></svg><span>46</span></div><div class="p-body"><div class="p-title"><span class="p-name"><span class="dot" style="background:#3FB98A"></span>Codex</span></div><div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">3天 4小時</span><span class="pc">46%</span></div><div class="p-bar"><i style="width:46%;background:#3FB98A"></i><b style="left:55%"></b></div></div></div></div></div><div class="p-card"><div class="p-head"><div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle cx="26" cy="26" r="24" fill="none" stroke="#7B83EB" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.1 150.8" transform="rotate(-90 26 26)"/></svg><span>79</span></div><div class="p-body"><div class="p-title"><span class="p-name"><span class="dot" style="background:#7B83EB"></span>Gemini（Antigravity）</span></div><div class="p-row"><div class="p-line"><span class="lb">5 小時</span><span class="cd">4小時 10分</span><span class="pc">12%</span></div><div class="p-bar"><i style="width:12%;background:#7B83EB"></i><b style="left:17%"></b></div></div><div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">1天 6小時</span><span class="pc">79%</span></div><div class="p-bar"><i style="width:79%;background:#7B83EB"></i><b style="left:82%"></b></div></div></div></div></div></div></div><div><h2>剛打開、還沒有資料</h2><div class="pop"><div class="p-card"><div class="p-head"><div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/></svg><span>–</span></div><div class="p-body"><div class="p-title"><span class="p-name"><span class="dot" style="background:#D97757"></span>Claude</span></div><div class="p-status">用一次 Claude Code 後就會出現</div></div></div></div><div class="p-card"><div class="p-head"><div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle cx="26" cy="26" r="24" fill="none" stroke="#3FB98A" stroke-width="4" stroke-linecap="round" stroke-dasharray="69.4 150.8" transform="rotate(-90 26 26)"/></svg><span>46</span></div><div class="p-body"><div class="p-title"><span class="p-name"><span class="dot" style="background:#3FB98A"></span>Codex</span></div><div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">3天 4小時</span><span class="pc">46%</span></div><div class="p-bar"><i style="width:46%;background:#3FB98A"></i><b style="left:55%"></b></div></div></div></div></div><div class="p-card"><div class="p-head"><div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle cx="26" cy="26" r="24" fill="none" stroke="#7B83EB" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.1 150.8" transform="rotate(-90 26 26)"/></svg><span>79</span></div><div class="p-body"><div class="p-title"><span class="p-name"><span class="dot" style="background:#7B83EB"></span>Gemini（Antigravity）</span></div><div class="p-row"><div class="p-line"><span class="lb">5 小時</span><span class="cd">4小時 10分</span><span class="pc">12%</span></div><div class="p-bar"><i style="width:12%;background:#7B83EB"></i><b style="left:17%"></b></div></div><div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">1天 6小時</span><span class="pc">79%</span></div><div class="p-bar"><i style="width:79%;background:#7B83EB"></i><b style="left:82%"></b></div></div></div></div></div></div></div><div><h2>設定頁（虛線框是新增）</h2><div class="pop"><div class="t" ><span class="c">✓</span>開啟洞察</div><div class="n">讀取這台 Mac 上的 Claude Code、Codex 與 Gemini 紀錄，顯示用量歷史。不會上傳或儲存。</div><hr><div class="new"><div class="t" ><span class="c">✓</span>顯示 Claude 用量</div><div class="n">會在 ~/.claude/settings.json 的狀態列設定加上 Revlimiter，你原本的狀態列照常顯示。關掉就還原。<br><span style="color:#4da3ff">一直沒出現？</span></div></div><hr><div class="sb">選單列</div><div class="t" ><span class="c">✓</span>顯示選單列圖示</div><div class="t" ><span class="c">✓</span>在選單列顯示用量</div><div class="new"><div class="t" ><span class="c">✓</span>Claude</div></div><div class="t" ><span class="c">✓</span>Codex</div><div class="t" ><span class="c">✓</span>Gemini（Antigravity）</div></div></div></div></body></html>
