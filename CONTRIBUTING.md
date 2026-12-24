@@ -122,3 +122,12 @@ check a full limit, an expired limit, and a provider with no snapshot.
 ## Reporting security problems
 
 Do not use public issues. See [SECURITY.md](SECURITY.md).
+
+## Claude Code smoke test
+
+Quit only your test instance between runs. Set `export CFFIXED_USER_HOME="$(mktemp -d)"` and `export HOME="$CFFIXED_USER_HOME"` in a fresh shell. Launch the test binary directly from that shell and verify its settings path points inside this directory.
+
+1. Create `$HOME/.claude/settings.json` with `{"statusLine":{"type":"command","command":"cat"}}`. Save a separate copy. Enable **Show Claude usage**. Compare the backup and command, then check the waiting card above Codex.
+2. Create an empty transcript in the temporary home. Pipe JSON with `session_id`, its absolute `transcript_path` and `rate_limits` into the installed command using that HOME. Give `five_hour` and `seven_day` numeric `used_percentage` and future Unix `resets_at` values. Check byte-identical output and two rows within 30 seconds.
+3. Disable the toggle and compare settings with the copy using `cmp`. Verify the panel, menu bar and pill omit Claude after disabling and after a restart in the same isolated home.
+4. Replace the temporary settings with invalid JSON. Try enabling again. Check the error, the off switch and unchanged bytes.

@@ -8,6 +8,7 @@ Stanley 於 2026-12-24 提供的額度面板截圖。Revlimiter 採用參考中�
 
 | 用途 | 色碼 |
 | --- | --- |
+| Claude 識別與正常用量 | `#D97757` |
 | Codex 識別與正常額度 | `#3FB98A` |
 | Gemini (Antigravity) 識別與正常額度 | `#7B83EB` |
 | 警告 | `#E5A50A` |

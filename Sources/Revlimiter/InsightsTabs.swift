@@ -27,7 +27,7 @@ struct UsageTab: View {
         } else {
             NotProvidedNote(source: s)
         }
-        if let provider = s.limitsProvider {
+        if let provider = s.limitsProvider, provider != .claude || model.settings.claudeUsageEnabled {
             SectionTitle(L("Limits"))
             LimitsBlock(provider: provider, model: model)
         }

@@ -12,6 +12,8 @@ public final class UsageStore {
 
     public init() {}
 
+    public func remove(_ provider: ProviderID) { states.removeValue(forKey: provider) }
+
     public func bumpDisplay() { displayTick += 1 }
 
     public func record(_ id: ProviderID, _ result: Result<ProviderSnapshot, ProviderError>, at: Date) {

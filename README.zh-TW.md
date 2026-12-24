@@ -4,7 +4,7 @@
 
 <h1 align="center">Revlimiter</h1>
 
-<p align="center">逼近紅線前先知道：把 Codex 與透過 Antigravity 取得的 Gemini 用量上限放進 macOS 選單列。</p>
+<p align="center">逼近紅線前先知道：把 Claude Code、Codex 與透過 Antigravity 取得的 Gemini 用量上限放進 macOS 選單列。</p>
 
 <p align="center"><a href="README.md">English</a> | 繁體中文</p>
 
@@ -22,7 +22,7 @@
 
 ## 功能
 
-- 一眼看到 Codex 與 Gemini（Antigravity）的用量上限：各項已用多少、何時重置。
+- 一眼看到 Claude Code（選用）、Codex 與 Gemini（Antigravity）的用量上限：各項已用多少、何時重置。
 - 選單列項目為每個服務顯示一個彩色圓點，後面接著該服務的 5 小時與每週百分比（例如 `6/45`）；點一下開啟詳細面板。
 - 懸浮數字條可拖到螢幕任何位置；點一下開啟或關閉同一個面板。
 - 用量跨過警告或危險門檻時發出通知（兩個門檻都可調整）。
@@ -35,6 +35,7 @@
 
 | 服務 | 顯示內容 | 需要什麼 |
 |------|----------|----------|
+| Claude Code | 5 小時與每週用量、重置時間 | 訂閱方案，並開啟「顯示 Claude 用量」 |
 | Codex | Codex 用量上限、方案標籤 | Codex CLI 已用 ChatGPT 帳號登入（`~/.codex/auth.json`）。若登入已過期，會退而使用 Codex 工作紀錄（`~/.codex/sessions/`）裡最近一次的數字。 |
 | Gemini（透過 Antigravity） | 5 小時與每週用量、重置時間 | 已登入的 Antigravity CLI（agy）1.5.22 以上 |
 
@@ -117,6 +118,16 @@ Revlimiter 沒有 Dock 圖示，出現在兩個地方：
 
 請登入 Codex CLI。要查看 Gemini，請用官方腳本 `curl -fsSL https://antigravity.google/cli/install.sh | bash` 或 `brew install --cask antigravity-cli` 安裝，再執行 `agy` 登入。Revlimiter 每 5 分鐘執行一次 `agy usage --json`，不用開啟 Antigravity App。
 
+### Claude Code
+
+在設定打開「顯示 Claude 用量」，再用一次 Claude Code。Revlimiter 每 30 秒檢查本機檔案，只有使用 Claude Code 時才會更新用量。狀態列沒有提供 Fable 每週額度或方案名稱。同一期取最高用量，所以中途調降的數字可能要等到重置才會反映。
+
+**一直沒出現？** 請確認帳號有訂閱、已信任專案資料夾，再檢查是否啟用 `disableAllHooks`、專案另設 `statusLine`，或自訂了 `CLAUDE_CONFIG_DIR`。自動安裝使用預設的個人設定目錄。
+
+Revlimiter 讀取並修改 `~/.claude/settings.json`，在同一目錄備份為 `settings.json.before-revlimiter`（同名時加時間戳），把還原資料存入 `revlimiter-restore.json`，並安裝 `revlimiter-statusline.sh`。腳本查詢對話紀錄檔的修改時間，把輸入轉交原指令，並以工作階段 ID 為檔名，在 `~/Library/Application Support/Revlimiter/claude-usage/` 儲存格式版本、取樣時間和 `rate_limits`。Revlimiter 讀取這些檔案並更新 `active`。Claude 用量功能不讀取登入權杖，也不向 Anthropic 發出請求。
+
+解除安裝前請先關閉開關。手動清理時，比對備份與現有設定，只還原原本的 `statusLine`（原本沒有就移除）。確認沒有指令引用腳本後，刪除腳本、還原檔與用量資料夾。備份可在不再需要時刪除。標記超過 24 小時沒更新，腳本就會停止記錄。
+
 ## 隱私與安全
 
 Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可供檢視。
@@ -130,13 +141,15 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 - `~/.codex/auth.json`。
 - `~/.codex/sessions/` 工作紀錄（僅作備援）。
+- 開啟「顯示 Claude 用量」時：`~/.claude/settings.json` 與 `~/Library/Application Support/Revlimiter/claude-usage/`。狀態列腳本只查詢對話紀錄檔的修改時間，不讀取內容。
 - 僅在開啟洞察時：`~/.claude/projects/`（Claude Code 工作紀錄）、`~/.codex/sessions/`（Codex 工作紀錄）與 `~/.gemini/antigravity-cli/`（Antigravity 歷史）。只會從中讀取時間戳記、token 數量、模型名稱、工具名稱與結果、專案資料夾、app 版本與壓縮標記；對話內容不會被保留或記錄。所有計算都在這台 Mac 上完成，只存在記憶體中，不會上傳，也不會寫入磁碟。
 - Gemini 用量來自官方 `agy` 的標準輸出。Revlimiter 不讀取它的登入檔。
 
 **寫入的內容：**
 
+- 開啟「顯示 Claude 用量」時：`~/.claude/settings.json`、`~/.claude/settings.json.before-revlimiter*`、`~/.claude/revlimiter-restore.json`、`~/.claude/revlimiter-statusline.sh` 和 `~/Library/Application Support/Revlimiter/claude-usage/`。
 - `~/Library/Application Support/Revlimiter/snapshots.json`：用量數字、標籤、重置時間與時間戳記。
-- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定、警示狀態及更新檢查狀態（`checkForUpdates`、`updateLastCheck`、`updateLatestVersion`、`updateLatestURL`、`updateDismissedVersion`、`updateNotifiedVersion`）。
+- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定、警示狀態及更新檢查狀態（`claudeUsageEnabled`、`checkForUpdates`、`updateLastCheck`、`updateLatestVersion`、`updateLatestURL`、`updateDismissedVersion`、`updateNotifiedVersion`）。
 
 官方 `agy` 自行連線到 Google，並在 `~/.gemini` 寫入自己的檔案。
 
@@ -153,9 +166,13 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 - **Homebrew** — 執行 `brew upgrade --cask revlimiter`。
 - **DMG** — 下載新的 `Revlimiter-<版本>.dmg`，結束 Revlimiter，再替換「應用程式」中的 app。
 
+如果開過[顯示 Claude 用量](#claude-code)，請先在設定關掉它，再解除安裝。
+
 **用 Homebrew 解除安裝** — 執行 `brew uninstall --cask revlimiter`。若也要移除 Revlimiter 的資料與設定，請改用 `brew uninstall --zap --cask revlimiter`。
 
 **解除安裝透過 DMG 安裝的 app**
+
+如果開過[顯示 Claude 用量](#claude-code)，請先在設定關掉它，再解除安裝。
 
 1. 結束 Revlimiter。
 2. 從應用程式刪除 `Revlimiter.app`。
@@ -169,7 +186,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## 常見問題
 
 **支援哪些 AI 工具？**
-支援 Codex CLI（以 ChatGPT 帳號登入）與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。
+支援 Claude Code（需訂閱方案，並在設定開啟「顯示 Claude 用量」）、Codex CLI（以 ChatGPT 帳號登入）與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。
 
 **介面語言是怎麼決定的？**
 Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。
@@ -181,10 +198,10 @@ Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英�
 可以。app 是 universal（Apple 晶片與 Intel），需要 macOS 14 以上。
 
 **某個服務沒有資料。**
-請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。
+請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。Claude Code 請參考[狀態列排查說明](#claude-code)。
 
 **在哪裡可以查看 Claude Code 用量上限？**
-請在 Claude Code 裡執行 `/usage` 查看用量上限。Revlimiter 不顯示 Claude Code 用量上限。開啟洞察後，仍可從本機紀錄查看 Claude Code 的使用歷史。
+請在 Claude Code 裡執行 `/usage` 查看用量上限。想在選單列查看，請開啟[顯示 Claude 用量](#claude-code)。開啟洞察後，仍可從本機紀錄查看 Claude Code 的使用歷史。
 
 ## 從原始碼建置
 

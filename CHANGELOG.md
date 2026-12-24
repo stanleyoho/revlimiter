@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional Claude Code five-hour and weekly usage with reset times from the local status line.
+
 - Turn off **Show menu bar icon** to open the panel from the floating pill alone. The icon returns if you hide the pill too.
 
 ### Changed

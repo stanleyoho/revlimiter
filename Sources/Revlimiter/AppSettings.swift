@@ -11,6 +11,17 @@ final class AppSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
 
+    var claudeUsageEnabled: Bool {
+        didSet { defaults.set(claudeUsageEnabled, forKey: "claudeUsageEnabled") }
+    }
+    var claudeError: String?
+    @ObservationIgnored var changeClaude: ((Bool) -> Void)?
+    @ObservationIgnored var checkClaude: (() -> Void)?
+
+    var hiddenProviders: Set<ProviderID> {
+        DisplayModel.hiddenProviders(hiddenChoices, claudeEnabled: claudeUsageEnabled)
+    }
+
     var warnThreshold: Double {
         didSet { defaults.set(warnThreshold, forKey: "warnThreshold") }
     }
@@ -32,8 +43,8 @@ final class AppSettings {
         didSet { defaults.set(showUsageInMenuBar, forKey: "showUsageInMenuBar") }
     }
     /// Providers removed from the menu bar and the floating pill (panel cards and notifications unaffected).
-    var hiddenProviders: Set<ProviderID> {
-        didSet { defaults.set(hiddenProviders.map(\.rawValue).sorted(), forKey: "hiddenProviders") }
+    private var hiddenChoices: Set<ProviderID> {
+        didSet { defaults.set(hiddenChoices.map(\.rawValue).sorted(), forKey: "hiddenProviders") }
     }
     /// Saved top-right point of the floating pill; nil means the default position.
     var pillTopRight: CGPoint? {
@@ -78,7 +89,8 @@ final class AppSettings {
         showUsageInMenuBar = defaults.object(forKey: "showUsageInMenuBar") as? Bool ?? true
         insightsEnabled = InsightsPreference.isEnabled(defaults)
         checkForUpdates = UpdateChecker.isEnabled(in: defaults)
-        hiddenProviders = Set((defaults.stringArray(forKey: "hiddenProviders") ?? []).compactMap(ProviderID.init(rawValue:)))
+        claudeUsageEnabled = defaults.bool(forKey: "claudeUsageEnabled")
+        hiddenChoices = Set((defaults.stringArray(forKey: "hiddenProviders") ?? []).compactMap(ProviderID.init(rawValue:)))
         if let x = defaults.object(forKey: "pillTopRightX") as? Double,
            let y = defaults.object(forKey: "pillTopRightY") as? Double {
             pillTopRight = CGPoint(x: x, y: y)
@@ -93,7 +105,7 @@ final class AppSettings {
     var criticalRange: ClosedRange<Double> { (warnThreshold + Self.step)...Self.range.upperBound }
 
     func setVisible(_ provider: ProviderID, _ visible: Bool) {
-        if visible { hiddenProviders.remove(provider) } else { hiddenProviders.insert(provider) }
+        if visible { hiddenChoices.remove(provider) } else { hiddenChoices.insert(provider) }
     }
 
     func resetPillPosition() { pillTopRight = nil }

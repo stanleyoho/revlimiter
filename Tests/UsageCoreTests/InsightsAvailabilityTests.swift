@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct InsightsAvailabilityTests {
     @Test func limitsProvidersMatchSupportedSources() {
-        #expect(InsightsSource.claude.limitsProvider == nil)
+        #expect(InsightsSource.claude.limitsProvider == .claude)
         #expect(InsightsSource.codex.limitsProvider == .codex)
         #expect(InsightsSource.gemini.limitsProvider == .antigravity)
     }
