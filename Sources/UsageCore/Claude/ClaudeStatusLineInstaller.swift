@@ -28,13 +28,13 @@ public struct ClaudeStatusLineInstaller {
     }
 
     private func target() throws -> URL {
-        guard (try? folder.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { throw Problem.missingFolder }
+        guard (try? folder.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { throw Problem.missingFolder }
         let url = settings.resolvingSymlinksInPath()
         if let info = try attributes(settings) {
             guard info[.type] as? FileAttributeType == .typeRegular || info[.type] as? FileAttributeType == .typeSymbolicLink,
                   try attributes(url)?[.type] as? FileAttributeType == .typeRegular else { throw Problem.unsafeFile }
         }
-        guard url != script, url != record else { throw Problem.unsafeFile }
+        guard url != script.resolvingSymlinksInPath(), url != record.resolvingSymlinksInPath() else { throw Problem.unsafeFile }
         return url
     }
 
@@ -75,29 +75,37 @@ public struct ClaudeStatusLineInstaller {
     }
 
     private func quote(_ value: String) -> String {
-        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''", options: .literal) + "'"
     }
 
     private var prefix: String { "/bin/sh " + quote(script.path) }
 
     private func unwrap(_ command: String?) -> String? {
-        guard let command, command.hasPrefix(prefix) else { return nil }
-        if command == prefix { return "" }
-        let suffix = String(command.dropFirst(prefix.count))
-        let value = String(suffix.dropFirst(2).dropLast()).replacingOccurrences(of: "'\\''", with: "'")
-        return suffix == " " + quote(value) ? value : nil
+        guard let command, command.utf8.starts(with: prefix.utf8) else { return nil }
+        let suffix = command.utf8.dropFirst(prefix.utf8.count)
+        if suffix.isEmpty { return "" }
+        guard suffix.starts(with: [32, 39]), suffix.last == 39 else { return nil }
+        let value = String(decoding: suffix.dropFirst(2).dropLast(), as: UTF8.self)
+            .replacingOccurrences(of: "'\\''", with: "'", options: .literal)
+        return suffix.elementsEqual((" " + quote(value)).utf8) ? value : nil
+    }
+
+    private func usesScript(_ command: String?) -> Bool {
+        guard let command else { return false }
+        return command.range(of: script.path, options: .literal) != nil ||
+            command.range(of: quote(script.path), options: .literal) != nil
     }
 
     public var isInstalled: Bool {
         guard let url = try? target(), let data = try? read(url), let document = try? SettingsDocument(data) else { return false }
-        return unwrap(document.command) != nil
+        return usesScript(document.command)
     }
 
     public func install() throws {
         let url = try target()
         let original = try read(url)
         let document = try SettingsDocument(original ?? Data("{}".utf8))
-        if unwrap(document.command) != nil {
+        if usesScript(document.command) {
             try refreshScript()
             return
         }
@@ -127,11 +135,11 @@ public struct ClaudeStatusLineInstaller {
 
     public func restore() throws {
         let url = try target()
-        guard let current = try read(url), let document = try? SettingsDocument(current),
-              let original = unwrap(document.command) else { throw Problem.changed }
+        guard let current = try read(url) else { throw Problem.changed }
+        let document = try SettingsDocument(current)
+        guard let original = unwrap(document.command) else { throw Problem.changed }
         let saved = try read(record).flatMap { try? JSONDecoder().decode(Restore.self, from: $0) }
         let restored: Data?
-        if let saved, try SettingsDocument(saved.installed).command != document.command { throw Problem.changed }
         if let saved, current == saved.installed {
             restored = saved.original
         } else {
@@ -140,7 +148,8 @@ public struct ClaudeStatusLineInstaller {
         _ = try read(script)
         try beforeWrite?()
         try commit(restored, url: url, expected: current)
-        if try attributes(script) != nil { try fm.removeItem(at: script) }
+        let restoredCommand = try restored.flatMap { try SettingsDocument($0).command }
+        if !usesScript(restoredCommand), try attributes(script) != nil { try fm.removeItem(at: script) }
         if try attributes(record) != nil { try fm.removeItem(at: record) }
     }
 }

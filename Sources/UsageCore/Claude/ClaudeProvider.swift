@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 public struct ClaudeProvider: UsageProvider {
@@ -6,6 +7,35 @@ public struct ClaudeProvider: UsageProvider {
 
     public init(directory: URL) {
         self.directory = directory
+    }
+
+    public func removeUsageDirectory() throws {
+        let retired = directory.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+        guard rename(directory.path, retired.path) == 0 else {
+            let failure = errno
+            if failure == ENOENT { return }
+            throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
+        }
+        do {
+            try FileManager.default.removeItem(at: retired)
+        } catch {
+            guard let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError,
+                  cause.domain == NSPOSIXErrorDomain,
+                  cause.code == Int(EPERM) || cause.code == Int(ENOTEMPTY) else { throw error }
+            try FileManager.default.removeItem(at: retired)
+        }
+    }
+
+    private func touchMarker() {
+        let parent = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard parent >= 0 else { return }
+        defer { close(parent) }
+        let marker = openat(parent, "active", O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0o600)
+        guard marker >= 0 else { return }
+        defer { close(marker) }
+        var info = stat()
+        guard fstat(marker, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return }
+        _ = futimes(marker, nil)
     }
 
     private struct Sample: Decodable {
@@ -41,7 +71,7 @@ public struct ClaudeProvider: UsageProvider {
         guard (try? directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]))?.isSymbolicLink == false,
               let files = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
         else { throw .notSetUp }
-        try? Data().write(to: directory.appendingPathComponent("active"), options: .atomic)
+        touchMarker()
         var five: [Window] = []
         var week: [Window] = []
         var latest: Double?

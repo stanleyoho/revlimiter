@@ -121,6 +121,9 @@
 "Settings changed during setup. Try again." = "設定檔在安裝期間被修改，請再試一次。";
 "Could not set up Claude usage. Check file permissions." = "無法設定 Claude 用量，請檢查檔案權限。";
 "Show Claude usage" = "顯示 Claude 用量";
-"Backs up and updates ~/.claude/settings.json. Usage refreshes when you use Claude Code." = "會備份並更新 ~/.claude/settings.json。使用 Claude Code 時才會更新用量。";
 "Still missing?" = "一直沒出現？";
 "Use Claude Code once to see usage" = "用一次 Claude Code 後就會出現";
+"Adds Revlimiter to the status line in ~/.claude/settings.json. Your current status line keeps working. Turn this off to restore it." = "會在 ~/.claude/settings.json 的狀態列設定加上 Revlimiter，你原本的狀態列照常顯示。關掉就還原。";
+"Could not update the Claude status line script. Check file permissions." = "無法更新 Claude 狀態列腳本，請檢查檔案權限。";
+"Could not remove the Claude usage folder. Check file permissions." = "無法刪除 Claude 用量資料夾，請檢查檔案權限。";
+"Could not restore Claude settings. Check file permissions." = "無法還原 Claude 設定，請檢查檔案權限。";

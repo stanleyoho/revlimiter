@@ -121,6 +121,9 @@
 "Settings changed during setup. Try again." = "Settings changed during setup. Try again.";
 "Could not set up Claude usage. Check file permissions." = "Could not set up Claude usage. Check file permissions.";
 "Show Claude usage" = "Show Claude usage";
-"Backs up and updates ~/.claude/settings.json. Usage refreshes when you use Claude Code." = "Backs up and updates ~/.claude/settings.json. Usage refreshes when you use Claude Code.";
 "Still missing?" = "Still missing?";
 "Use Claude Code once to see usage" = "Use Claude Code once to see usage";
+"Adds Revlimiter to the status line in ~/.claude/settings.json. Your current status line keeps working. Turn this off to restore it." = "Adds Revlimiter to the status line in ~/.claude/settings.json. Your current status line keeps working. Turn this off to restore it.";
+"Could not update the Claude status line script. Check file permissions." = "Could not update the Claude status line script. Check file permissions.";
+"Could not remove the Claude usage folder. Check file permissions." = "Could not remove the Claude usage folder. Check file permissions.";
+"Could not restore Claude settings. Check file permissions." = "Could not restore Claude settings. Check file permissions.";

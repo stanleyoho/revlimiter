@@ -141,13 +141,15 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 - `~/.codex/auth.json`。
 - `~/.codex/sessions/` 工作紀錄（僅作備援）。
+- 開啟「顯示 Claude 用量」時：`~/.claude/settings.json` 與 `~/Library/Application Support/Revlimiter/claude-usage/`。狀態列腳本只查詢對話紀錄檔的修改時間，不讀取內容。
 - 僅在開啟洞察時：`~/.claude/projects/`（Claude Code 工作紀錄）、`~/.codex/sessions/`（Codex 工作紀錄）與 `~/.gemini/antigravity-cli/`（Antigravity 歷史）。只會從中讀取時間戳記、token 數量、模型名稱、工具名稱與結果、專案資料夾、app 版本與壓縮標記；對話內容不會被保留或記錄。所有計算都在這台 Mac 上完成，只存在記憶體中，不會上傳，也不會寫入磁碟。
 - Gemini 用量來自官方 `agy` 的標準輸出。Revlimiter 不讀取它的登入檔。
 
 **寫入的內容：**
 
+- 開啟「顯示 Claude 用量」時：`~/.claude/settings.json`、`~/.claude/settings.json.before-revlimiter*`、`~/.claude/revlimiter-restore.json`、`~/.claude/revlimiter-statusline.sh` 和 `~/Library/Application Support/Revlimiter/claude-usage/`。
 - `~/Library/Application Support/Revlimiter/snapshots.json`：用量數字、標籤、重置時間與時間戳記。
-- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定、警示狀態及更新檢查狀態（`checkForUpdates`、`updateLastCheck`、`updateLatestVersion`、`updateLatestURL`、`updateDismissedVersion`、`updateNotifiedVersion`）。
+- 自己的 UserDefaults：門檻、數字條位置、選單列顯示設定、警示狀態及更新檢查狀態（`claudeUsageEnabled`、`checkForUpdates`、`updateLastCheck`、`updateLatestVersion`、`updateLatestURL`、`updateDismissedVersion`、`updateNotifiedVersion`）。
 
 官方 `agy` 自行連線到 Google，並在 `~/.gemini` 寫入自己的檔案。
 
@@ -180,7 +182,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## 常見問題
 
 **支援哪些 AI 工具？**
-支援 Codex CLI（以 ChatGPT 帳號登入）與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。
+支援 Claude Code（需訂閱方案，並在設定開啟「顯示 Claude 用量」）、Codex CLI（以 ChatGPT 帳號登入）與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。
 
 **介面語言是怎麼決定的？**
 Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。
@@ -192,7 +194,7 @@ Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英�
 可以。app 是 universal（Apple 晶片與 Intel），需要 macOS 14 以上。
 
 **某個服務沒有資料。**
-請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。
+請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。Claude Code 請參考[狀態列排查說明](#claude-code)。
 
 **在哪裡可以查看 Claude Code 用量上限？**
 請在 Claude Code 裡執行 `/usage` 查看用量上限。想在選單列查看，請開啟[顯示 Claude 用量](#claude-code)。開啟洞察後，仍可從本機紀錄查看 Claude Code 的使用歷史。

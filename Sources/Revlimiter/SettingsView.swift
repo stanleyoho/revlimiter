@@ -7,7 +7,7 @@ struct SettingsView: View {
     let close: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Settings").font(.headline)
                 Spacer()
@@ -34,7 +34,7 @@ struct SettingsView: View {
             Divider()
             Toggle("Show Claude usage", isOn: Binding(get: { settings.claudeUsageEnabled },
                                                       set: { settings.changeClaude?($0) }))
-            Text("Backs up and updates ~/.claude/settings.json. Usage refreshes when you use Claude Code.")
+            Text("Adds Revlimiter to the status line in ~/.claude/settings.json. Your current status line keeps working. Turn this off to restore it.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Link("Still missing?", destination: URL(string: "https://github.com/stanleyoho/revlimiter#claude-code")!)
                 .font(.caption)

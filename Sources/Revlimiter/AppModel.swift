@@ -87,14 +87,9 @@ final class AppModel {
         settings.changeClaude = { [weak self] enabled in self?.setClaude(enabled) }
         settings.checkClaude = { [weak self] in
             guard let self, self.settings.claudeUsageEnabled else { return }
-            if self.installer.isInstalled {
-                if self.settings.claudeError == String(localized: "Another tool changed the status line. Turn Claude usage off and back on.") {
-                    self.settings.claudeError = nil
-                }
-                return
-            }
-            self.settings.claudeError =
-                String(localized: "Another tool changed the status line. Turn Claude usage off and back on.")
+            let changedMessage = String(localized: "Another tool changed the status line. Turn Claude usage off and back on.")
+            guard self.settings.claudeError == nil || self.settings.claudeError == changedMessage else { return }
+            self.settings.claudeError = self.installer.isInstalled ? nil : changedMessage
         }
         if settings.claudeUsageEnabled { setClaude(true, starting: true) }
         poller.start()
@@ -116,7 +111,12 @@ final class AppModel {
                     throw CocoaError(.fileWriteNoPermission)
                 }
                 try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: usageDirectory.path)
-                if starting { try installer.refreshScript() } else { try installer.install() }
+                if starting {
+                    do { try installer.refreshScript() }
+                    catch { settings.claudeError = String(localized: "Could not update the Claude status line script. Check file permissions.") }
+                } else {
+                    try installer.install()
+                }
                 settings.claudeUsageEnabled = true
                 store.record(.claude, .failure(.notSetUp), at: Date())
                 let poller = ProviderPoller(providers: [ClaudeProvider(directory: usageDirectory)], store: store)
@@ -127,22 +127,24 @@ final class AppModel {
                 claudePoller = nil
                 store.remove(.claude)
                 settings.claudeUsageEnabled = false
-                defer { try? fm.removeItem(at: usageDirectory) }
+                do { try ClaudeProvider(directory: usageDirectory).removeUsageDirectory() }
+                catch { settings.claudeError = String(localized: "Could not remove the Claude usage folder. Check file permissions.") }
                 try installer.restore()
             }
         } catch {
-            if !enabled {
-                settings.claudeError = String(localized: "Another tool changed the status line. Check your settings manually.")
-            } else {
-                settings.claudeError = switch error {
-                case ClaudeStatusLineInstaller.Problem.missingFolder: String(localized: "Open Claude Code first to create ~/.claude.")
-                case ClaudeStatusLineInstaller.Problem.invalidJSON: String(localized: "Check the JSON in ~/.claude/settings.json.")
-                case ClaudeStatusLineInstaller.Problem.invalidStatus: String(localized: "Check the statusLine command in ~/.claude/settings.json.")
-                case ClaudeStatusLineInstaller.Problem.unsafeFile: String(localized: "Check the settings and script file types in ~/.claude.")
-                case ClaudeStatusLineInstaller.Problem.changed: String(localized: "Settings changed during setup. Try again.")
-                default: String(localized: "Could not set up Claude usage. Check file permissions.")
-                }
+            let reason = switch error {
+            case ClaudeStatusLineInstaller.Problem.changed where !enabled:
+                String(localized: "Another tool changed the status line. Check your settings manually.")
+            case _ where !enabled && !(error is ClaudeStatusLineInstaller.Problem):
+                String(localized: "Could not restore Claude settings. Check file permissions.")
+            case ClaudeStatusLineInstaller.Problem.missingFolder: String(localized: "Open Claude Code first to create ~/.claude.")
+            case ClaudeStatusLineInstaller.Problem.invalidJSON: String(localized: "Check the JSON in ~/.claude/settings.json.")
+            case ClaudeStatusLineInstaller.Problem.invalidStatus: String(localized: "Check the statusLine command in ~/.claude/settings.json.")
+            case ClaudeStatusLineInstaller.Problem.unsafeFile: String(localized: "Check the settings and script file types in ~/.claude.")
+            case ClaudeStatusLineInstaller.Problem.changed: String(localized: "Settings changed during setup. Try again.")
+            default: String(localized: "Could not set up Claude usage. Check file permissions.")
             }
+            settings.claudeError = [settings.claudeError, reason].compactMap { $0 }.joined(separator: "\n")
         }
     }
 

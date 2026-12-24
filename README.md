@@ -141,13 +141,15 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
+- Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. The status line script checks the transcript modification time without reading the contents.
 - Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
 - Gemini usage comes from the official `agy` command’s standard output. Revlimiter does not read its sign-in files.
 
 **What it writes:**
 
+- Only with **Show Claude usage** enabled: `~/.claude/settings.json`, `~/.claude/settings.json.before-revlimiter*`, `~/.claude/revlimiter-restore.json`, `~/.claude/revlimiter-statusline.sh` and `~/Library/Application Support/Revlimiter/claude-usage/`.
 - `~/Library/Application Support/Revlimiter/snapshots.json`: usage numbers, labels, reset times and timestamps.
-- Its own UserDefaults: thresholds, pill position, menu bar visibility, alert state and update check state (`checkForUpdates`, `updateLastCheck`, `updateLatestVersion`, `updateLatestURL`, `updateDismissedVersion`, `updateNotifiedVersion`).
+- Its own UserDefaults: thresholds, pill position, menu bar visibility, alert state and update check state (`claudeUsageEnabled`, `checkForUpdates`, `updateLastCheck`, `updateLatestVersion`, `updateLatestURL`, `updateDismissedVersion`, `updateNotifiedVersion`).
 
 The official `agy` CLI connects to Google and writes its own files under `~/.gemini`.
 
@@ -180,7 +182,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## FAQ
 
 **Which AI tools are supported?**
-Supported tools are Codex CLI with a ChatGPT account and Antigravity CLI 1.5.22 or later for Gemini. Gemini CLI is unsupported.
+Supported tools are Claude Code (subscription required, enable **Show Claude usage** in Settings), Codex CLI with a ChatGPT account and Antigravity CLI 1.5.22 or later for Gemini. Gemini CLI is unsupported.
 
 **Which language does the interface use?**
 Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.
@@ -192,7 +194,7 @@ That is the quarantine flag on an unnotarized app, not a corrupted download. See
 Yes. The app is universal (Apple silicon and Intel) and needs macOS 14 or later.
 
 **A provider shows no data.**
-Check your Codex CLI sign-in. For Gemini, run `agy` in Terminal, sign in and allow up to five minutes for usage to appear.
+Check your Codex CLI sign-in. For Gemini, run `agy` in Terminal, sign in and allow up to five minutes for usage to appear. For Claude Code, see [status line troubleshooting](#claude-code).
 
 **Where can I check Claude Code usage limits?**
 Run `/usage` in Claude Code to see its limits. To see them in the menu bar, enable [Show Claude usage](#claude-code). If you enable Insights, it can still show your Claude Code history from local logs.

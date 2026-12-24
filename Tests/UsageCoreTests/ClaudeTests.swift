@@ -53,6 +53,27 @@ private struct Sandbox {
     }
 }
 
+private final class PausedProvider: UsageProvider {
+    let id = ProviderID.claude
+    let started: AsyncStream<Void>.Continuation
+    let release: AsyncStream<Void>
+    let finished: AsyncStream<Void>.Continuation
+
+    init(started: AsyncStream<Void>.Continuation, release: AsyncStream<Void>, finished: AsyncStream<Void>.Continuation) {
+        self.started = started
+        self.release = release
+        self.finished = finished
+    }
+
+    func fetch(now: Date) async throws(ProviderError) -> ProviderSnapshot {
+        started.yield()
+        for await _ in release {}
+        return ProviderSnapshot(provider: id, planBadge: nil, limits: [], fetchedAt: now, note: nil)
+    }
+
+    deinit { finished.finish() }
+}
+
 struct ClaudeTests {
     @Test(arguments: [0, 30, 60, 90])
     func period(_ gap: Int) async throws {
@@ -119,12 +140,20 @@ struct ClaudeTests {
         let box = try Sandbox()
         defer { box.clean() }
         let store = UsageStore()
-        let poller = ProviderPoller(providers: [box.provider], store: store)
-        poller.start()
-        await Task.yield()
-        poller.stop()
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let finished = AsyncStream<Void>.makeStream()
+        var poller: ProviderPoller? = ProviderPoller(providers: [
+            PausedProvider(started: started.continuation, release: release.stream, finished: finished.continuation)
+        ], store: store)
+        poller?.start()
+        for await _ in started.stream { break }
+        poller?.stop()
+        poller = nil
         store.remove(.claude)
-        try FileManager.default.removeItem(at: box.usage)
+        try box.provider.removeUsageDirectory()
+        release.continuation.finish()
+        for await _ in finished.stream {}
         await #expect(throws: ProviderError.notSetUp) { try await box.provider.fetch(now: box.now) }
         #expect(!FileManager.default.fileExists(atPath: box.usage.path))
         #expect(store.states[.claude] == nil)
@@ -185,12 +214,6 @@ struct ClaudeTests {
         try Data(installed.replacingOccurrences(of: "other", with: "new").utf8).write(to: box.file)
         try box.installer.restore()
         #expect(try String(contentsOf: box.file, encoding: .utf8) == #"{"new":1}"#)
-        try box.installer.install()
-        let wrapped = try String(contentsOf: box.file, encoding: .utf8).replacingOccurrences(of: "bin", with: "other")
-        try Data(wrapped.utf8).write(to: box.file)
-        #expect(throws: (any Error).self) { try box.installer.restore() }
-        #expect(try Data(contentsOf: box.file) == Data(wrapped.utf8))
-        #expect(FileManager.default.fileExists(atPath: box.script.path))
     }
 
     @Test(arguments: ["valid", "missing", "expired", "directory", "empty", "bad", "../"])
@@ -307,5 +330,173 @@ extension ClaudeTests {
         try box.installer.restore()
         #expect(try box.command() == "echo ok")
         #expect(try String(contentsOf: box.file, encoding: .utf8).contains(#""other":1"#))
+    }
+}
+
+extension ClaudeTests {
+    @Test func outerWrapper() throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let original = "printf '%s' 'original status'; exit 7"
+        let input = Data("sample".utf8)
+        let baseline = try box.run(original, input: input)
+        func verify() throws {
+            let actual = try box.run(box.command(), input: input)
+            #expect(actual.0 == baseline.0)
+            #expect(actual.1 == baseline.1)
+        }
+        try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": original]]).write(to: box.file)
+        try box.installer.install()
+        try verify()
+        let wrapped = try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": "env " + box.command()]])
+        try wrapped.write(to: box.file)
+        try verify()
+        let record = box.folder.appendingPathComponent("revlimiter-restore.json")
+        let saved = try Data(contentsOf: record)
+        for step in ["restore", "install", "restore"] {
+            if step == "install" { try box.installer.install() }
+            else { #expect(throws: ClaudeStatusLineInstaller.Problem.changed) { try box.installer.restore() } }
+            #expect(box.installer.isInstalled)
+            #expect(try Data(contentsOf: box.file) == wrapped)
+            #expect(try Data(contentsOf: record) == saved)
+            #expect(FileManager.default.fileExists(atPath: box.script.path))
+            try verify()
+        }
+    }
+
+    @Test func restoredScriptStillUsed() throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        try box.installer.install()
+        let command = try box.command()
+        let updated = command + " 'env " + command.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": updated]]).write(to: box.file)
+        try box.installer.restore()
+        #expect(try box.command() == "env " + command)
+        #expect(FileManager.default.fileExists(atPath: box.script.path))
+        #expect(try box.run(box.command(), input: Data()).1 == 0)
+    }
+
+    @Test(arguments: ["\u{301}=hello\nprintf ok", "printf '%s' '\u{301}'"])
+    func combining(_ command: String) throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let data = try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": command]])
+        try data.write(to: box.file)
+        try box.installer.install()
+        let actual = try box.run(box.command(), input: Data())
+        let expected = try box.run(command, input: Data())
+        #expect(actual.0.utf8.elementsEqual(expected.0.utf8))
+        #expect(actual.1 == expected.1)
+        try FileManager.default.removeItem(at: box.folder.appendingPathComponent("revlimiter-restore.json"))
+        try box.installer.restore()
+        #expect(try box.command().utf8.elementsEqual(command.utf8))
+    }
+
+    @Test func editedInnerCommand() throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let initial = #"{"statusLine":{"type":"command","command":"echo one"}}"#
+        try Data(initial.utf8).write(to: box.file)
+        try box.installer.install()
+        let current = try String(contentsOf: box.file, encoding: .utf8)
+        try Data(current.replacingOccurrences(of: "echo one", with: "echo two").utf8).write(to: box.file)
+        try box.installer.restore()
+        #expect(try box.command() == "echo two")
+    }
+
+    @Test(arguments: ["install", "restore", "missing", "script", "record"])
+    func linkedFolder(_ mode: String) throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let fm = FileManager.default
+        let target = box.home.appendingPathComponent("shared")
+        try fm.moveItem(at: box.folder, to: target)
+        try fm.createSymbolicLink(at: box.folder, withDestinationURL: target)
+        if mode == "missing" {
+            try fm.removeItem(at: target)
+            #expect(throws: ClaudeStatusLineInstaller.Problem.missingFolder) { try box.installer.install() }
+            return
+        }
+        let bytes = Data("{\r\n  \"other\": true\r\n}".utf8)
+        if mode == "script" || mode == "record" {
+            let forbidden = mode == "script" ? box.script : box.folder.appendingPathComponent("revlimiter-restore.json")
+            try bytes.write(to: forbidden)
+            try fm.createSymbolicLink(at: box.file, withDestinationURL: forbidden)
+            #expect(throws: ClaudeStatusLineInstaller.Problem.unsafeFile) { try box.installer.install() }
+            #expect(try Data(contentsOf: forbidden) == bytes)
+            return
+        }
+        try bytes.write(to: box.file)
+        try box.installer.install()
+        #expect(box.installer.isInstalled)
+        #expect(try fm.destinationOfSymbolicLink(atPath: box.folder.path) == target.path)
+        if mode == "restore" {
+            try box.installer.restore()
+            #expect(try Data(contentsOf: box.file) == bytes)
+            #expect(try fm.destinationOfSymbolicLink(atPath: box.folder.path) == target.path)
+        }
+    }
+
+    @Test func removalDenied() throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let parent = box.usage.deletingLastPathComponent()
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: parent.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: parent.path) }
+        #expect(throws: (any Error).self) { try box.provider.removeUsageDirectory() }
+        #expect(fm.fileExists(atPath: box.usage.path))
+    }
+
+    @Test func concurrentRemoval() async throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let fm = FileManager.default
+        for _ in 0..<100 {
+            try fm.createDirectory(at: box.usage, withIntermediateDirectories: true)
+            let marker = box.usage.appendingPathComponent("active")
+            let ready = AsyncStream<Void>.makeStream()
+            let writer = Task.detached {
+                defer { ready.continuation.finish() }
+                while !Task.isCancelled {
+                    do { try Data().write(to: marker, options: .atomic) }
+                    catch { return }
+                    ready.continuation.yield()
+                }
+            }
+            defer { writer.cancel() }
+            for await _ in ready.stream { break }
+            try box.provider.removeUsageDirectory()
+            writer.cancel()
+            await writer.value
+            #expect(!fm.fileExists(atPath: box.usage.path))
+            #expect(try fm.contentsOfDirectory(atPath: box.usage.deletingLastPathComponent().path).isEmpty)
+        }
+        try box.provider.removeUsageDirectory()
+    }
+}
+
+extension ClaudeTests {
+    @Test func safeMarker() async throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let marker = box.usage.appendingPathComponent("active")
+        let fm = FileManager.default
+        let original = Data("keep".utf8)
+        try original.write(to: box.file)
+        try fm.setAttributes([.modificationDate: box.now], ofItemAtPath: box.file.path)
+        try fm.createSymbolicLink(at: marker, withDestinationURL: box.file)
+        await #expect(throws: ProviderError.notSetUp) { try await box.provider.fetch(now: box.now) }
+        #expect(try fm.destinationOfSymbolicLink(atPath: marker.path) == box.file.path)
+        #expect(try Data(contentsOf: box.file) == original)
+        #expect(try fm.attributesOfItem(atPath: box.file.path)[.modificationDate] as? Date == box.now)
+        try fm.removeItem(at: marker)
+        await #expect(throws: ProviderError.notSetUp) { try await box.provider.fetch(now: box.now) }
+        try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: marker.path)
+        let start = Date().addingTimeInterval(-1)
+        await #expect(throws: ProviderError.notSetUp) { try await box.provider.fetch(now: box.now) }
+        let updated = try #require(fm.attributesOfItem(atPath: marker.path)[.modificationDate] as? Date)
+        #expect(updated >= start)
     }
 }
