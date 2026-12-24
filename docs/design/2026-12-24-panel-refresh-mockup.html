@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>Revlimiter panel refresh mockup</title>
+<style>
+body{margin:0;padding:32px;background:#1b1b1d;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#ececec}
+h2{font-size:13px;font-weight:600;color:#9a9a9f;margin:0 0 10px}
+.wrap{display:flex;gap:40px;align-items:flex-start}
+.pop{width:340px;background:rgba(44,44,48,.96);border:1px solid #3a3a3e;border-radius:12px;padding:12px}
+.note{width:340px;color:#9a9a9f;font-size:12px;line-height:1.6;margin-top:10px}
+/* current */
+.c-card{background:rgba(255,255,255,.06);border-radius:10px;padding:10px;margin-bottom:8px}
+.c-head{display:flex;align-items:center;gap:10px}
+.c-ring{width:46px;height:46px;position:relative}
+.c-ring svg{position:absolute;inset:0}
+.c-ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.badge{font-size:10px;padding:1px 5px;border-radius:8px;background:rgba(255,255,255,.15);margin-left:6px}
+.c-name{font-size:13px;font-weight:600}
+.c-reset{margin-left:auto;color:#9a9a9f;font-size:11px}
+.c-row{margin-top:8px}
+.c-line{display:flex;font-size:11px}
+.c-line .cd{margin-left:auto;color:#9a9a9f;font-size:10px;margin-right:8px}
+.c-line .pc{width:38px;text-align:right}
+.c-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;position:relative}
+.c-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.c-sep{display:flex;align-items:center;gap:6px;color:#9a9a9f;font-size:10px;margin-top:8px}
+.c-sep:after{content:"";flex:1;border-top:1px solid #444}
+/* proposed */
+.p-card{padding:12px 4px 14px;border-bottom:1px solid #3a3a3e}
+.p-card:last-child{border-bottom:0}
+.p-head{display:flex;align-items:center;gap:14px}
+.p-ring{width:52px;height:52px;position:relative;flex:none}
+.p-ring svg{position:absolute;inset:0}
+.p-ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.p-body{flex:1}
+.p-title{display:flex;align-items:baseline;gap:8px}
+.p-name{font-size:15px;font-weight:600}
+.p-badge{font-size:10px;letter-spacing:.08em;color:#d8d8dc;background:rgba(235,235,245,.16);padding:1px 6px;border-radius:4px}
+.p-row{margin-top:9px}
+.p-line{display:flex;align-items:baseline;font-size:12px}
+.p-line .lb{color:#c8c8cc}
+.p-line .cd{margin-left:auto;color:#8e8e93;font-variant-numeric:tabular-nums;margin-right:12px}
+.p-line .pc{font-weight:600;font-variant-numeric:tabular-nums;width:40px;text-align:right}
+.p-bar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:4px;position:relative}
+.p-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.p-bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#f2f2f2;border-radius:1px}
+.p-status{color:#8e8e93;font-size:11px;margin-top:8px}
+</style></head><body>
+<div class="wrap">
+<div>
+<h2>現在（依 ProviderCardView.swift / LimitRowView.swift 重畫）</h2>
+<div class="pop">
+ <div class="c-card">
+  <div class="c-head">
+   <div class="c-ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20.5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="23" cy="23" r="20.5" fill="none" stroke="#3FB98A" stroke-width="5" stroke-linecap="round" stroke-dasharray="36.1 128.8" transform="rotate(-90 23 23)"/></svg><span>28%</span></div>
+   <span class="c-name"><span class="dot" style="background:#3FB98A"></span>Codex<span class="badge">PRO LITE</span></span>
+   <span class="c-reset">↻ 2天 16小時</span>
+  </div>
+  <div class="c-row"><div class="c-line"><span>每週</span><span class="cd">2天 16小時</span><span class="pc">28%</span></div><div class="c-bar"><i style="width:28%;background:#0a84ff"></i></div></div>
+ </div>
+ <div class="c-card">
+  <div class="c-head">
+   <div class="c-ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20.5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="23" cy="23" r="20.5" fill="none" stroke="#7B83EB" stroke-width="5" stroke-linecap="round" stroke-dasharray="43.8 128.8" transform="rotate(-90 23 23)"/></svg><span>34%</span></div>
+   <span class="c-name"><span class="dot" style="background:#7B83EB"></span>Gemini (Antigravity)<span class="badge">PRO</span></span>
+   <span class="c-reset">↻ 2小時 10分</span>
+  </div>
+  <div class="c-row"><div class="c-line"><span>Gemini Carbon・5 小時</span><span class="cd">2小時 10分</span><span class="pc">34%</span></div><div class="c-bar"><i style="width:34%;background:#0a84ff"></i></div></div>
+  <div class="c-row"><div class="c-line"><span>Gemini Helium・5 小時</span><span class="cd">2小時 10分</span><span class="pc">34%</span></div><div class="c-bar"><i style="width:34%;background:#0a84ff"></i></div></div>
+  <div class="c-row"><div class="c-line"><span>Gemini Hydrogen・5 小時</span><span class="cd">2小時 10分</span><span class="pc">34%</span></div><div class="c-bar"><i style="width:34%;background:#0a84ff"></i></div></div>
+  <div class="c-row"><div class="c-line"><span>Gemini Neon・5 小時</span><span class="cd">2小時 10分</span><span class="pc">34%</span></div><div class="c-bar"><i style="width:34%;background:#0a84ff"></i></div></div>
+  <div class="c-row"><div class="c-line"><span>Orchestrator・5 小時</span><span class="cd">2小時 10分</span><span class="pc">34%</span></div><div class="c-bar"><i style="width:34%;background:#0a84ff"></i></div></div>
+ </div>
+</div>
+<div class="note">數值取自本機 <code>snapshots.json</code>。Codex 每週 28% 是 12-24 的資料；Gemini 5 列 34% 是 12-21 的舊資料，這裡畫成「還沒過時」的樣子（現在實際顯示 0%、已 reset，並多一行過時提示）。倒數依 13:59 換算，Gemini 的倒數是示意值。</div>
+</div>
+<div>
+<h2>提案（學參考圖的層次與「時間進度刻度」）</h2>
+<div class="pop">
+ <div class="p-card">
+  <div class="p-head">
+   <div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/><circle cx="26" cy="26" r="22" fill="none" stroke="#3FB98A" stroke-width="4" stroke-linecap="round" stroke-dasharray="38.7 138.2" transform="rotate(-90 26 26)"/></svg><span>28</span></div>
+   <div class="p-body">
+    <div class="p-title"><span class="p-name"><span class="dot" style="background:#3FB98A"></span>Codex</span><span class="p-badge">PRO LITE</span></div>
+    <div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">2天 16小時</span><span class="pc">28%</span></div><div class="p-bar"><i style="width:28%;background:#3FB98A"></i><b style="left:62%"></b></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="p-card">
+  <div class="p-head">
+   <div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/><circle cx="26" cy="26" r="22" fill="none" stroke="#7B83EB" stroke-width="4" stroke-linecap="round" stroke-dasharray="47 138.2" transform="rotate(-90 26 26)"/></svg><span>34</span></div>
+   <div class="p-body">
+    <div class="p-title"><span class="p-name"><span class="dot" style="background:#7B83EB"></span>Gemini (Antigravity)</span><span class="p-badge">PRO</span></div>
+    <div class="p-row"><div class="p-line"><span class="lb">5 小時・5 個 model</span><span class="cd">2小時 10分</span><span class="pc">34%</span></div><div class="p-bar"><i style="width:34%;background:#7B83EB"></i><b style="left:57%"></b></div></div>
+    <div class="p-status">這 5 個 model 數值相同：Carbon、Helium、Hydrogen、Neon、Orchestrator</div>
+   </div>
+  </div>
+ </div>
+ <div class="p-card">
+  <div class="p-head">
+   <div class="p-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/><circle cx="26" cy="26" r="22" fill="none" stroke="#E5A50A" stroke-width="4" stroke-linecap="round" stroke-dasharray="117.5 138.2" transform="rotate(-90 26 26)"/></svg><span>85</span></div>
+   <div class="p-body">
+    <div class="p-title"><span class="p-name">（警告狀態示意）</span></div>
+    <div class="p-row"><div class="p-line"><span class="lb">每週</span><span class="cd">3天 2小時</span><span class="pc">85%</span></div><div class="p-bar"><i style="width:85%;background:#E5A50A"></i><b style="left:56%"></b></div></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="note">白色刻度＝這個額度週期已經過去多少時間。填色超過刻度＝用得比時間快。正常時用各家代表色（Codex 綠、Gemini 藍紫，沿用 Palette.swift），達警告／危險門檻時環與條改成警告色（沿用設定裡的門檻），百分比文字維持主文字色。不做漸層填色、不做紫色底，維持系統 popover 底色。</div>
+</div>
+</div>
+</body></html>
