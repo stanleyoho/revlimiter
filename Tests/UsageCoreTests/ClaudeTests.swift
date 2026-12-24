@@ -2,6 +2,10 @@ import Foundation
 import Testing
 @testable import UsageCore
 
+private func commandSettings(_ command: String) throws -> Data {
+    try JSONEncoder().encode(["statusLine": ["type": "command", "command": command]])
+}
+
 private struct Sandbox {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     var folder: URL { home.appendingPathComponent(".claude") }
@@ -221,7 +225,7 @@ struct ClaudeTests {
         let box = try Sandbox()
         defer { box.clean() }
         let command = "printf '%s' 'a b $HOME' \"中文 $HOME\"\ncat\nexit 3"
-        try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": command]]).write(to: box.file)
+        try commandSettings(command).write(to: box.file)
         try box.installer.install()
         let fm = FileManager.default
         let marker = box.usage.appendingPathComponent("active")
@@ -229,8 +233,9 @@ struct ClaudeTests {
         if kind == "expired" { try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-90000)], ofItemAtPath: marker.path) }
         if kind == "directory" { try fm.removeItem(at: box.usage) }
         let transcript: URL = kind == "missing" ? box.home.appendingPathComponent("none") : box.file
-        var input = try JSONSerialization.data(withJSONObject: ["session_id": (kind == "../" ? kind : "a-1") as String, "transcript_path": transcript.path,
-                                                               "rate_limits": ["five_hour": ["used_percentage": 41.2, "resets_at": 1798000000]]] as [String: Any]) + Data("\n\n".utf8)
+        let session = kind == "../" ? kind : "a-1"
+        let path = String(decoding: try JSONEncoder().encode(transcript.path), as: UTF8.self)
+        var input = Data(#"{"session_id":"\#(session)","transcript_path":\#(path),"rate_limits":{"five_hour":{"used_percentage":41.2,"resets_at":1798000000}}}"#.utf8) + Data("\n\n".utf8)
         if kind == "empty" { input = Data() }
         if kind == "bad" { input = Data("bad".utf8) }
         let result = try box.run(box.command(), input: input)
@@ -345,10 +350,10 @@ extension ClaudeTests {
             #expect(actual.0 == baseline.0)
             #expect(actual.1 == baseline.1)
         }
-        try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": original]]).write(to: box.file)
+        try commandSettings(original).write(to: box.file)
         try box.installer.install()
         try verify()
-        let wrapped = try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": "env " + box.command()]])
+        let wrapped = try commandSettings("env " + box.command())
         try wrapped.write(to: box.file)
         try verify()
         let record = box.folder.appendingPathComponent("revlimiter-restore.json")
@@ -370,7 +375,7 @@ extension ClaudeTests {
         try box.installer.install()
         let command = try box.command()
         let updated = command + " 'env " + command.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": updated]]).write(to: box.file)
+        try commandSettings(updated).write(to: box.file)
         try box.installer.restore()
         #expect(try box.command() == "env " + command)
         #expect(FileManager.default.fileExists(atPath: box.script.path))
@@ -381,7 +386,7 @@ extension ClaudeTests {
     func combining(_ command: String) throws {
         let box = try Sandbox()
         defer { box.clean() }
-        let data = try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": command]])
+        let data = try commandSettings(command)
         try data.write(to: box.file)
         try box.installer.install()
         let actual = try box.run(box.command(), input: Data())
@@ -502,37 +507,44 @@ extension ClaudeTests {
 }
 
 extension ClaudeTests {
-    private func verifyDamagedRecord(_ damage: (inout [String: Any]) -> Void) throws {
+    private struct Record: Codable {
+        var original: String?
+        var wasMissing: Bool?
+        let installed: String
+    }
+
+    private func verifyDamagedRecord(_ damage: (inout Record) -> Void) throws {
         let box = try Sandbox()
         defer { box.clean() }
         let command = "printf '%s' 'original'"
-        let settings: [String: Any] = ["other": ["keep": 73], "statusLine": ["type": "command", "command": command, "padding": 2]]
-        try JSONSerialization.data(withJSONObject: settings).write(to: box.file)
+        let settings = Data(#"{"other":{"keep":73},"statusLine":{"type":"command","command":"printf '%s' 'original'","padding":2}}"#.utf8)
+        try settings.write(to: box.file)
         try box.installer.install()
         let record = box.folder.appendingPathComponent("revlimiter-restore.json")
-        var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: record)) as? [String: Any])
+        var object = try JSONDecoder().decode(Record.self, from: Data(contentsOf: record))
         damage(&object)
-        try JSONSerialization.data(withJSONObject: object).write(to: record)
+        try JSONEncoder().encode(object).write(to: record)
         try box.installer.restore()
         #expect(FileManager.default.fileExists(atPath: box.file.path))
         let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: box.file)) as? [String: Any])
-        #expect(NSDictionary(dictionary: result).isEqual(to: settings))
+        let expected = try #require(JSONSerialization.jsonObject(with: settings) as? NSDictionary)
+        #expect(expected.isEqual(to: result))
         #expect(try box.command() == command)
     }
 
     @Test func missingOriginal() throws {
-        try verifyDamagedRecord { $0.removeValue(forKey: "original") }
+        try verifyDamagedRecord { $0.original = nil }
     }
 
     @Test func missingAbsenceFlag() throws {
         try verifyDamagedRecord { object in
-            object.removeValue(forKey: "wasMissing")
-            object["original"] = Data("{}".utf8).base64EncodedString()
+            object.wasMissing = nil
+            object.original = Data("{}".utf8).base64EncodedString()
         }
     }
 
     @Test func invalidOriginalJSON() throws {
-        try verifyDamagedRecord { $0["original"] = Data("{".utf8).base64EncodedString() }
+        try verifyDamagedRecord { $0.original = Data("{".utf8).base64EncodedString() }
     }
 
     @Test func stableResetAcrossWinners() async throws {
@@ -549,5 +561,38 @@ extension ClaudeTests {
             notifications += tracker.alerts(for: snapshot, thresholds: [80], now: box.now).count
         }
         #expect(notifications == 1)
+    }
+}
+
+extension ClaudeTests {
+    @Test(arguments: [false, true])
+    func mixedSettingsRoundTrip(_ existing: Bool) throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let status = existing ? #","statusLine":{"type":"command","command":"echo ok","padding":2}"# : ""
+        let original = Data(#"{ "other": {"items":[true,1,1.0,9007199254740993,null,{},"中文"]}\#(status) }"#.utf8)
+        try original.write(to: box.file)
+        try box.installer.install()
+        let installed = try SettingsDocument(Data(contentsOf: box.file))
+        #expect(installed.command != nil)
+        #expect((installed.object["statusLine"] as? NSDictionary)?["padding"] as? Int == (existing ? 2 : nil))
+        try box.installer.restore()
+        #expect(try Data(contentsOf: box.file) == original)
+    }
+
+    @Test func rejectsChangedPadding() throws {
+        let document = try SettingsDocument(Data(#"{"statusLine":{"type":"command","command":"old","padding":2}}"#.utf8))
+        let changed = Data(#"{"statusLine":{"type":"command","command":"new","padding":3}}"#.utf8)
+        #expect(throws: ClaudeStatusLineInstaller.Problem.invalidJSON) {
+            try document.validateReplacement(changed, command: "new")
+        }
+    }
+
+    @Test func rejectsWrongCommand() throws {
+        let document = try SettingsDocument(Data("{}".utf8))
+        let changed = try commandSettings("wrong")
+        #expect(throws: ClaudeStatusLineInstaller.Problem.invalidJSON) {
+            try document.validateReplacement(changed, command: "new")
+        }
     }
 }
