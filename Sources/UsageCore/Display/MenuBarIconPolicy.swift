@@ -18,6 +18,14 @@ public struct MenuBarIconPolicy: Equatable {
         return Self(showMenuBarIcon: false, showFloatingPill: true)
     }
 
+    public static func hasQuitReason(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventClass == kCoreEventClass, event.eventID == kAEQuitApplication else {
+            return false
+        }
+        return event.attributeDescriptor(forKeyword: kAEQuitReason) != nil
+            || event.paramDescriptor(forKeyword: kAEQuitReason) != nil
+    }
+
     public struct TerminationGuard {
         private var removedAt: TimeInterval?
 

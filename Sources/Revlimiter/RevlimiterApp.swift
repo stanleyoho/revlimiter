@@ -14,8 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let event = NSAppleEventManager.shared().currentAppleEvent
-        let hasQuitReason = event?.eventID == kAEQuitApplication
-            && event?.paramDescriptor(forKeyword: kAEQuitReason) != nil
+        let hasQuitReason = MenuBarIconPolicy.hasQuitReason(event)
         return Self.terminationGuard.shouldCancel(at: ProcessInfo.processInfo.systemUptime, hasQuitReason: hasQuitReason)
             ? .terminateCancel : .terminateNow
     }
