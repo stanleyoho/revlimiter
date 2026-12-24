@@ -332,12 +332,16 @@ private final class PollIntervalSpy: @unchecked Sendable {
                                     staleAfter: 1, clock: clock.source)
         poller.start()
         defer { poller.stop() }
-        let sleeping = try await waitUntil { clock.nextWake == t0.addingTimeInterval(0.5) }
+        let firstWake = t0.addingTimeInterval(0.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
         try #require(sleeping)
         clock.advance(by: 0.25)
+        #expect(clock.nextWake == firstWake)
         #expect(store.displayTick == 0)
         clock.advance(by: 0.5)
-        let reached = try await waitUntil { store.displayTick >= 1 }
+        let reached = try await waitUntil {
+            store.displayTick >= 1 && clock.nextWake == t0.addingTimeInterval(600.25)
+        }
         #expect(reached)
         #expect(fake.callCount == 1)
     }
@@ -351,9 +355,11 @@ private final class PollIntervalSpy: @unchecked Sendable {
                                     staleAfter: 120, clock: clock.source)
         poller.start()
         defer { poller.stop() }
-        let sleeping = try await waitUntil { clock.nextWake == t0.addingTimeInterval(1.5) }
+        let firstWake = t0.addingTimeInterval(1.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
         try #require(sleeping)
         clock.advance(by: 1)
+        #expect(clock.nextWake == firstWake)
         #expect(counter.callCount == 1)
         clock.advance(by: 1)
         let reached = try await waitUntil { counter.callCount >= 2 }
@@ -374,9 +380,11 @@ private final class PollIntervalSpy: @unchecked Sendable {
                                     staleAfter: 600, clock: clock.source)
         poller.start()
         defer { poller.stop() }
-        let sleeping = try await waitUntil { clock.nextWake == t0.addingTimeInterval(1.5) }
+        let firstWake = t0.addingTimeInterval(1.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
         try #require(sleeping)
         clock.advance(by: 1)
+        #expect(clock.nextWake == firstWake)
         #expect(fake.callCount == 1)
         clock.advance(by: 1)
         let waitingToRetry = try await waitUntil { clock.nextWake == t0.addingTimeInterval(300.5) }
@@ -401,11 +409,13 @@ private final class PollIntervalSpy: @unchecked Sendable {
                                     staleAfter: 600, clock: clock.source)
         poller.start()
         defer { poller.stop() }
-        let sleeping = try await waitUntil { clock.nextWake == t0.addingTimeInterval(1.5) }
+        let firstWake = t0.addingTimeInterval(1.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
         try #require(sleeping)
         // Reset is ~0.5 s out; wait for the display bump, then give a stray fetch time to show up.
         // retryAfter 300 s means a second fetch can only be a bug.
         clock.advance(by: 0.25)
+        #expect(clock.nextWake == firstWake)
         #expect(store.displayTick == 0)
         clock.advance(by: 1.5)
         let reached = try await waitUntil { store.displayTick >= 1 && clock.nextWake == t0.addingTimeInterval(300.25) }
@@ -429,6 +439,37 @@ private final class PollIntervalSpy: @unchecked Sendable {
         try #require(reached)
         #expect(store.displayTick == 1)
         #expect(counter.callCount == 2)
+    }
+
+    @MainActor @Test func distinctStaleAndResetWakesRedrawInOrder() async throws {
+        let clock = PollTestClock()
+        let t0 = clock.now
+        let staleWake = t0.addingTimeInterval(1)
+        let resetWake = t0.addingTimeInterval(1.5)
+        let store = UsageStore()
+        let counter = PollResetProvider()
+        let poller = ProviderPoller(providers: [counter], store: store, intervalProvider: { _, _, _ in 600 },
+                                    staleAfter: 0, clock: clock.source)
+        poller.start()
+        defer { poller.stop() }
+        let sleeping = try await waitUntil { clock.nextWake == staleWake }
+        try #require(sleeping)
+
+        var displayTicks: [Int] = []
+        try await clock.advance(by: 2) { wake in
+            if wake == staleWake {
+                let waitingForReset = try await waitUntil { clock.nextWake == resetWake }
+                try #require(waitingForReset)
+                #expect(counter.callCount == 1)
+            } else {
+                try #require(wake == resetWake)
+                let fetched = try await waitUntil { store.states[.codex]?.lastSuccess == resetWake }
+                try #require(fetched)
+                #expect(counter.callCount == 2)
+            }
+            displayTicks.append(store.displayTick)
+        }
+        #expect(displayTicks == [1, 2])
     }
 }
 
@@ -481,6 +522,15 @@ private final class PollTestClock {
             sleepers.removeValue(forKey: id)
             sleeper.continuation.resume()
         }
+    }
+
+    func advance(by seconds: TimeInterval, afterWake: (Date) async throws -> Void) async rethrows {
+        let target = now.addingTimeInterval(seconds)
+        while let wake = nextWake, wake <= target {
+            advance(by: wake.timeIntervalSince(now))
+            try await afterWake(wake)
+        }
+        advance(by: target.timeIntervalSince(now))
     }
 
     private func sleep(_ seconds: TimeInterval) async throws {
