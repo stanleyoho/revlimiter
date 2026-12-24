@@ -19,16 +19,18 @@ public struct UsageLimit: Equatable, Sendable, Codable {
     public var group: LimitGroup
     public var percentUsed: Double
     public var resetsAt: Date?
+    public var windowSeconds: Int?
     /// Model name for the "Model-specific" section. Antigravity's per-model rows leave this nil.
     public var model: String?
 
     public init(id: String, label: String, group: LimitGroup, percentUsed: Double, resetsAt: Date?,
-                model: String? = nil) {
+                model: String? = nil, windowSeconds: Int? = nil) {
         self.id = id
         self.label = label
         self.group = group
         self.percentUsed = percentUsed
         self.resetsAt = resetsAt
+        self.windowSeconds = windowSeconds
         self.model = model
     }
 }

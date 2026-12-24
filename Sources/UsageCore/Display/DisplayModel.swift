@@ -29,7 +29,18 @@ public struct PillItem: Equatable, Sendable {
     }
 }
 
+public struct MergedLimit: Equatable, Sendable, Identifiable {
+    public let limit: UsageLimit
+    public let memberNames: [String]
+    public var id: String { limit.id }
+}
+
 public enum DisplayModel {
+    private struct LimitMergeKey: Hashable {
+        let group: LimitGroup
+        let roundedPercent: Double
+        let resetsAt: Date?
+    }
     public static func statusMessage(for error: ProviderError, provider _: ProviderID,
                                      nextAttemptAt: Date?, now: Date) -> String {
         switch error {
@@ -64,6 +75,34 @@ public enum DisplayModel {
     public static func effectivePercent(_ limit: UsageLimit, now: Date) -> Double {
         if let resetsAt = limit.resetsAt, resetsAt <= now { return 0 }
         return limit.percentUsed
+    }
+
+    public static func elapsedFraction(_ limit: UsageLimit, now: Date) -> Double? {
+        guard let seconds = limit.windowSeconds, seconds > 0,
+              let resetsAt = limit.resetsAt, resetsAt > now else { return nil }
+        return min(1, max(0, 1 - resetsAt.timeIntervalSince(now) / Double(seconds)))
+    }
+
+    public static func mergeIdentical(_ limits: [UsageLimit], now: Date) -> [MergedLimit] {
+        var remaining = Dictionary(grouping: limits) { limit in
+            LimitMergeKey(group: limit.group, roundedPercent: effectivePercent(limit, now: now).rounded(),
+                          resetsAt: limit.resetsAt)
+        }
+        return limits.compactMap { first in
+            let percent = effectivePercent(first, now: now)
+            let key = LimitMergeKey(group: first.group, roundedPercent: percent.rounded(), resetsAt: first.resetsAt)
+            guard let members = remaining.removeValue(forKey: key) else { return nil }
+            guard members.count > 1 else { return MergedLimit(limit: first, memberNames: []) }
+
+            var merged = first
+            merged.percentUsed = members.map { effectivePercent($0, now: now) }.max() ?? percent
+            let names = members.map { limit in
+                let family = limit.id.prefix { $0 != "|" }
+                let prefix = "Gemini "
+                return String(family.hasPrefix(prefix) ? family.dropFirst(prefix.count) : family)
+            }
+            return MergedLimit(limit: merged, memberNames: names)
+        }
     }
 
     public static func menuBarItems(_ states: [ProviderID: ProviderState], warn: Double,

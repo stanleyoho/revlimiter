@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "REVLIMITER_RENDER_NOW": "2026-12-24T06:00:00Z",
+  "snapshots": [
+    {
+      "provider": "codex",
+      "planBadge": "PRO LITE",
+      "fetchedAt": "2026-12-24T06:00:00Z",
+      "limits": [
+        {
+          "id": "primary",
+          "label": "Weekly",
+          "group": "weekly",
+          "percentUsed": 28,
+          "resetsAt": "2026-12-26T22:00:00Z",
+          "windowSeconds": 604800
+        },
+        {
+          "id": "secondary",
+          "label": "5-hour",
+          "group": "session",
+          "percentUsed": 85,
+          "resetsAt": "2026-12-24T07:40:00Z",
+          "windowSeconds": 18000
+        }
+      ]
+    },
+    {
+      "provider": "antigravity",
+      "planBadge": "PRO",
+      "fetchedAt": "2026-12-24T06:00:00Z",
+      "limits": [
+        {
+          "id": "Gemini Carbon|2026-12-24T08:15:00Z",
+          "label": "Gemini Carbon · 5-hour",
+          "group": "session",
+          "percentUsed": 34,
+          "resetsAt": "2026-12-24T08:15:00Z"
+        },
+        {
+          "id": "Gemini Helium|2026-12-24T08:15:00Z",
+          "label": "Gemini Helium · 5-hour",
+          "group": "session",
+          "percentUsed": 34,
+          "resetsAt": "2026-12-24T08:15:00Z"
+        },
+        {
+          "id": "Gemini Nitrogen|2026-12-24T08:15:00Z",
+          "label": "Gemini Nitrogen · 5-hour",
+          "group": "session",
+          "percentUsed": 34,
+          "resetsAt": "2026-12-24T08:15:00Z"
+        },
+        {
+          "id": "Gemini Oxygen|2026-12-24T08:15:00Z",
+          "label": "Gemini Oxygen · 5-hour",
+          "group": "session",
+          "percentUsed": 34,
+          "resetsAt": "2026-12-24T08:15:00Z"
+        },
+        {
+          "id": "Gemini Silicon|2026-12-24T08:15:00Z",
+          "label": "Gemini Silicon · 5-hour",
+          "group": "session",
+          "percentUsed": 34,
+          "resetsAt": "2026-12-24T08:15:00Z"
+        },
+        {
+          "id": "Gemini Pro|2026-12-27T09:00:00Z",
+          "label": "Gemini Pro · Weekly",
+          "group": "weekly",
+          "percentUsed": 21,
+          "resetsAt": "2026-12-27T09:00:00Z"
+        }
+      ]
+    }
+  ]
+}

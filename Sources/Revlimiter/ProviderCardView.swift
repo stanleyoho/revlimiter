@@ -31,14 +31,27 @@ struct ProviderCardView: View {
                     }
                 }
                 Spacer()
-                if let top {
-                    Text(verbatim: "↻ \(resetText(top))").font(.caption).foregroundStyle(.secondary)
-                }
             }
             if let snapshot {
                 let split = DisplayModel.splitByModel(snapshot.limits)
-                ForEach(split.general, id: \.id) { limit in
-                    LimitRowView(limit: limit, now: now, warn: warn, critical: critical)
+                let isStale = state?.isStale(now: now) ?? true
+                ForEach(DisplayModel.mergeIdentical(split.general, now: now)) { row in
+                    let count = row.memberNames.count
+                    if count > 1 {
+                        let group = groupLabel(row.limit)
+                        let names = row.memberNames.joined(separator: ", ")
+                        VStack(alignment: .leading, spacing: 3) {
+                            LimitRowView(limit: row.limit, now: now, warn: warn, critical: critical,
+                                         title: String(localized: "\(group) · \(count) models"),
+                                         providerTint: provider.dotColor, isStale: isStale)
+                            Text(String(localized: "These \(count) models show the same values: \(names)"))
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        LimitRowView(limit: row.limit, now: now, warn: warn, critical: critical,
+                                     providerTint: provider.dotColor, isStale: isStale)
+                    }
                 }
                 if !split.modelScoped.isEmpty {
                     HStack {
@@ -55,12 +68,14 @@ struct ProviderCardView: View {
             }
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08)))
     }
 
-    private func resetText(_ limit: UsageLimit) -> String {
-        if let resetsAt = limit.resetsAt, resetsAt <= now { return String(localized: "Reset") }
-        return ResetFormatter.short(from: now, to: limit.resetsAt)
+    private func groupLabel(_ limit: UsageLimit) -> String {
+        switch limit.group {
+        case .session: String(localized: "5-hour")
+        case .weekly: String(localized: "Weekly")
+        case .other: limit.label
+        }
     }
 
     private var statusLines: [String] {

@@ -6,15 +6,21 @@ struct RingView: View {
     let tint: Color
 
     var body: some View {
+        let roundedPercent = percent.map { Int($0.rounded()) }
         ZStack {
-            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 5)
+            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 4)
             Circle()
                 .trim(from: 0, to: min(max(percent ?? 0, 0), 100) / 100)
-                .stroke(tint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .stroke(tint, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text(percent.map { "\(Int($0.rounded()))%" } ?? "–")
-                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+            Text(roundedPercent.map { String($0) } ?? "–")
+                .font(.system(size: 19, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.primary)
         }
-        .frame(width: 46, height: 46)
+        .padding(2)
+        .frame(width: 52, height: 52)
+        .accessibilityElement()
+        .accessibilityLabel(Text(roundedPercent.map { String(localized: "\($0)%") }
+                                 ?? String(localized: "No limit data yet")))
     }
 }

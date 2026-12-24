@@ -1,4 +1,13 @@
 "%@ · %@ at %lld%%" = "%@ · %@ at %lld%%";
+"%@ · %lld models" = "%@ · %lld models";
+"These %lld models show the same values: %@" = "These %lld models show the same values: %@";
+"%lld%% of this window has passed" = "%lld%% of this window has passed";
+"%lld%%" = "%lld%%";
+"Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path." = "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path.";
+"Could not load snapshots from %@." = "Could not load snapshots from %@.";
+"Invalid ISO 8601 render time: %@." = "Invalid ISO 8601 render time: %@.";
+"Could not render %@." = "Could not render %@.";
+"Panel render failed: %@" = "Panel render failed: %@";
 "%lldh window" = "%lldh window";
 "resets in %@" = "resets in %@";
 "5-hour" = "5-hour";

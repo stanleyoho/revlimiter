@@ -33,11 +33,8 @@ struct PanelView: View {
                     Button("Hide") { model.hideUpdate() }
                 }
             }
-            ForEach(ProviderID.allCases, id: \.self) { id in
-                ProviderCardView(provider: id, state: states[id], now: now,
-                                 warn: model.settings.warnThreshold,
-                                 critical: model.settings.criticalThreshold)
-            }
+            PanelProvidersView(states: states, now: now, warn: model.settings.warnThreshold,
+                               critical: model.settings.criticalThreshold)
             HStack {
                 Text(latest.map { String(localized: "Updated \(Self.timeFormat.string(from: $0))") } ?? String(localized: "Not updated yet"))
                     .font(.caption).foregroundStyle(.secondary)
@@ -61,4 +58,22 @@ struct PanelView: View {
         f.dateFormat = "HH:mm"
         return f
     }()
+}
+
+struct PanelProvidersView: View {
+    let states: [ProviderID: ProviderState]
+    let now: Date
+    let warn: Double
+    let critical: Double
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(ProviderID.allCases, id: \.self) { id in
+                if id != ProviderID.allCases.first {
+                    Divider()
+                }
+                ProviderCardView(provider: id, state: states[id], now: now, warn: warn, critical: critical)
+            }
+        }
+    }
 }

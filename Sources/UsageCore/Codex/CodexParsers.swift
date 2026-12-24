@@ -26,7 +26,8 @@ enum CodexWindow {
 
     static func limit(id: String, usedPercent: Double, seconds: Int, resetsAt: Date?) -> UsageLimit {
         let (label, group) = describe(seconds: seconds)
-        return UsageLimit(id: id, label: label, group: group, percentUsed: usedPercent, resetsAt: resetsAt)
+        return UsageLimit(id: id, label: label, group: group, percentUsed: usedPercent,
+                          resetsAt: resetsAt, windowSeconds: seconds)
     }
 }
 

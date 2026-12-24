@@ -3,6 +3,24 @@ import Foundation
 @testable import UsageCore
 
 @Suite struct ModelTests {
+    @Test func usageLimitDecodesOldJSONWithoutWindowSeconds() throws {
+        let data = Data(#"{"id":"weekly","label":"Weekly","group":"weekly","percentUsed":28,"resetsAt":"2026-12-26T22:00:00Z"}"#.utf8)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let limit = try decoder.decode(UsageLimit.self, from: data)
+        #expect(limit.windowSeconds == nil)
+        #expect(limit.percentUsed == 28)
+        #expect(limit.resetsAt == DateParsing.iso8601("2026-12-26T22:00:00Z"))
+    }
+
+    @Test func usageLimitWindowSecondsSurvivesJSONRoundTrip() throws {
+        let limit = UsageLimit(id: "session", label: "5-hour", group: .session, percentUsed: 85,
+                               resetsAt: Date(timeIntervalSince1970: 1_800_000_000), windowSeconds: 18000)
+        let data = try JSONEncoder().encode(limit)
+        let decoded = try JSONDecoder().decode(UsageLimit.self, from: data)
+        #expect(decoded == limit)
+    }
+
     @Test func onlySupportedLimitsProvidersAreRecognized() {
         #expect(ProviderID(rawValue: "claude") == nil)
         #expect(ProviderID.allCases == [.codex, .antigravity])

@@ -7,17 +7,21 @@ struct LimitRowView: View {
     let warn: Double
     let critical: Double
     var title: String? = nil
+    var providerTint: Color? = nil
+    var isStale = false
 
     var body: some View {
         let percent = DisplayModel.effectivePercent(limit, now: now)
-        let tint = Severity.of(percent, warn: warn, critical: critical).tint ?? Color.accentColor
+        let tint = Severity.of(percent, warn: warn, critical: critical).tint ?? providerTint ?? .accentColor
+        let barHeight: CGFloat = providerTint == nil ? 5 : 7
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(title ?? limit.label).font(.caption)
+                Text(title ?? limit.label).font(providerTint == nil ? .caption : .callout)
                 Spacer()
                 Text(countdown).font(.caption2).foregroundStyle(.secondary)
                 Text(verbatim: "\(Int(percent.rounded()))%")
-                    .font(.caption.monospacedDigit())
+                    .font((providerTint == nil ? Font.caption : .caption.bold()).monospacedDigit())
+                    .foregroundStyle(.primary)
                     .frame(width: 38, alignment: .trailing)
             }
             // Not ProgressView: the system bar repaints in a different control/window state across the
@@ -26,9 +30,19 @@ struct LimitRowView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(0.15))
                     Capsule().fill(tint).frame(width: geo.size.width * min(max(percent, 0), 100) / 100)
+                    if providerTint != nil, let elapsed = DisplayModel.elapsedFraction(limit, now: now),
+                       (0.02...0.98).contains(elapsed) {
+                        let description = String(localized: "\(Int((elapsed * 100).rounded()))% of this window has passed")
+                        Rectangle().fill(Color.primary.opacity(isStale ? 0.35 : 1))
+                            .frame(width: 2, height: barHeight + 4)
+                            .position(x: geo.size.width * elapsed, y: barHeight / 2)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(description))
+                            .help(Text(description))
+                    }
                 }
             }
-            .frame(height: 5)
+            .frame(height: barHeight)
         }
     }
 
