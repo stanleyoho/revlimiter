@@ -454,6 +454,23 @@ extension ClaudeTests {
         #expect(fm.fileExists(atPath: box.usage.path))
     }
 
+    @Test func persistentRemovalFailure() throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let file = box.usage.appendingPathComponent("locked")
+        try Data("keep".utf8).write(to: file)
+        let descriptor = open(file.path, O_RDONLY)
+        try #require(descriptor >= 0)
+        defer { close(descriptor) }
+        try #require(fchflags(descriptor, UInt32(UF_IMMUTABLE)) == 0)
+        defer { #expect(fchflags(descriptor, 0) == 0) }
+        let start = ContinuousClock.now
+        #expect(throws: (any Error).self) { try box.provider.removeUsageDirectory() }
+        let elapsed = start.duration(to: .now)
+        #expect(elapsed >= .milliseconds(950))
+        #expect(elapsed < .seconds(2))
+    }
+
     @Test func concurrentRemoval() async throws {
         let box = try Sandbox()
         defer { box.clean() }
