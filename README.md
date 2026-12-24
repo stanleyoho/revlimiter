@@ -36,9 +36,9 @@
 | Provider | What it shows | What it needs |
 |----------|---------------|---------------|
 | Codex | Codex rate limits, plan badge | Codex CLI signed in with a ChatGPT account (`~/.codex/auth.json`). If the sign-in has expired, it falls back to the last numbers in the Codex session logs (`~/.codex/sessions/`). |
-| Gemini (via Antigravity) | Gemini limits reported by Antigravity, plan badge | Antigravity running on this Mac. Revlimiter finds its local language server and asks it on `127.0.0.1`. |
+| Gemini (via Antigravity) | Five-hour and weekly usage and reset times | Antigravity CLI (agy) 1.5.22 or later, signed in |
 
-A tool that is not set up shows “Not set up on this Mac” when no usage data is available. If Antigravity is not running, its card shows “Open Antigravity to read usage”.
+Codex shows “Not set up on this Mac” when setup is missing. The Gemini card tells you when to install, sign in to or update agy.
 
 ## Install
 
@@ -115,16 +115,15 @@ In the panel, the gear opens **Settings**:
 
 The panel's chart button opens **Insights**, a separate window with a switcher for Claude Code, Codex and Gemini (Antigravity) and four tabs: **Usage**, **Calendar**, **Insights** and **Fun stats**. It is off until you press **Enable** in the window or turn on **Turn on Insights** in Settings. It scans the logs when it opens and every 5 minutes while it stays open. Gemini only records when and where you used it, so token and tool numbers show "Not provided". Turning the switch off in Settings returns the window to the opt-in screen.
 
-Sign in to Codex CLI and start Antigravity to see their usage limits.
+Sign in to Codex CLI. For Gemini, install the official CLI with `curl -fsSL https://antigravity.google/cli/install.sh | bash` or `brew install --cask antigravity-cli`, then run `agy` to sign in. Revlimiter runs `agy usage --json` every five minutes. The Antigravity app can stay closed.
 
 ## Privacy & security
 
 Revlimiter has no server, no account and no telemetry. The source is open to audit.
 
-**Network.** It contacts only these hosts:
+**Network.** Revlimiter contacts these hosts directly:
 
 - `chatgpt.com` (`/backend-api/wham/usage`) for Codex usage.
-- `127.0.0.1`, Antigravity's local language server, for Gemini usage.
 - `api.github.com` (`/repos/stanleyoho/revlimiter/releases/latest`) once a day for update checks. You can turn this off in Settings.
 
 **What it reads:**
@@ -132,13 +131,14 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
 - Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
-- The current user's process list, to find the Antigravity server.
-- The environment of the Antigravity language server process (only that one process), to get its local CSRF token when Antigravity runs in hub mode.
+- Gemini usage comes from the official `agy` command’s standard output. Revlimiter does not read its sign-in files.
 
 **What it writes:**
 
 - `~/Library/Application Support/Revlimiter/snapshots.json`: usage numbers, labels, reset times and timestamps.
 - Its own UserDefaults: thresholds, pill position, menu bar visibility, alert state and update check state (`checkForUpdates`, `updateLastCheck`, `updateLatestVersion`, `updateLatestURL`, `updateDismissedVersion`, `updateNotifiedVersion`).
+
+The official `agy` CLI connects to Google and writes its own files under `~/.gemini`.
 
 It also posts local notifications.
 
@@ -169,7 +169,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## FAQ
 
 **Which AI tools are supported?**
-Revlimiter shows usage limits for Codex CLI (signed in with a ChatGPT account) and Gemini (through Antigravity running on this Mac). Gemini CLI and other tools are not supported.
+Supported tools are Codex CLI with a ChatGPT account and Antigravity CLI 1.5.22 or later for Gemini. Gemini CLI is unsupported.
 
 **Which language does the interface use?**
 Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.
@@ -181,7 +181,7 @@ That is the quarantine flag on an unnotarized app, not a corrupted download. See
 Yes. The app is universal (Apple silicon and Intel) and needs macOS 14 or later.
 
 **A provider shows no data.**
-Check that you are signed in to Codex CLI or that Antigravity is running. If Codex shows an expired sign-in, open Codex CLI to refresh it.
+Check your Codex CLI sign-in. For Gemini, run `agy` in Terminal, sign in and allow up to five minutes for usage to appear.
 
 **Where can I check Claude Code usage limits?**
 Run `/usage` in Claude Code to see its limits. Revlimiter does not show Claude Code usage limits. If you enable Insights, it can still show your Claude Code history from local logs.

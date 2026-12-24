@@ -40,7 +40,6 @@ final class AppModel {
             tracker = ThresholdTracker()
         }
 
-        let runner = ProcessCommandRunner()
         let http = URLSessionHTTPClient()
         let updateChecker = UpdateChecker(
             runningVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
@@ -49,13 +48,12 @@ final class AppModel {
         self.updateChecker = updateChecker
         runningVersion = updateChecker.runningVersion
         availableUpdate = updateChecker.visibleRelease
-        let localHTTP = LocalhostTrustingHTTPClient()
         let codexDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
         let providers: [any UsageProvider] = [
             CodexProvider(http: http,
                           authFile: codexDir.appendingPathComponent("auth.json"),
                           sessionsDir: codexDir.appendingPathComponent("sessions")),
-            AntigravityProvider(runner: runner, http: localHTTP),
+            AntigravityProvider(),
         ]
 
         store.onSnapshot = { [weak self] snapshot in

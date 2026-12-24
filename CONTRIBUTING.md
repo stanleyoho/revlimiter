@@ -80,6 +80,15 @@ scripts/publish-cask.sh --version X.Y.Z \
   4. `scripts/test-verify-release.sh` ends with a `PASS <n>` line and exits 0.
 - There are no truncation exceptions.
 
+### Gemini usage
+
+Quit other running builds and back up `~/Library/Application Support/Revlimiter/snapshots.json` first. All builds share this file. Restore the backup after quitting the test build. Use a separate test account for sign-in checks. Restart the test build between cases.
+
+1. With Antigravity closed and agy signed in, compare both percentages and reset times with `agy usage --json`.
+2. Move agy out of all three search locations (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`) and start with no snapshot. Check for a dash and the installation prompt.
+3. Restore agy in a fresh macOS account before signing in. Check for the Terminal sign-in prompt.
+4. With agy unavailable, copy a legacy snapshot containing five Gemini rows and a PRO badge into the shared location. Check that Gemini shows the installation prompt without the old rows, percentage or badge.
+
 ### Panel screenshots
 
 Build the debug executable and render the provider section from

@@ -40,7 +40,9 @@ public struct UsageLimit: Equatable, Sendable, Codable {
 }
 
 public struct ProviderSnapshot: Equatable, Sendable, Codable {
-    static let staleAfter: TimeInterval = 120
+    static func staleAfter(for provider: ProviderID) -> TimeInterval {
+        provider == .antigravity ? 660 : 120
+    }
 
     public var provider: ProviderID
     public var planBadge: String?
@@ -61,7 +63,7 @@ public struct ProviderSnapshot: Equatable, Sendable, Codable {
 public enum ProviderError: Error, Equatable, Sendable {
     case authExpired
     case formatChanged(String)
-    case notRunning
+    case outdatedTool
     case notSetUp
     case rateLimited(retryAfter: TimeInterval?)
     case http(Int)
@@ -119,7 +121,7 @@ public struct ProviderState: Equatable, Sendable {
     public func isStale(now: Date) -> Bool {
         if isRestored { return true }
         guard let lastSuccess else { return true }
-        return now.timeIntervalSince(lastSuccess) > ProviderSnapshot.staleAfter
+        return now.timeIntervalSince(lastSuccess) > ProviderSnapshot.staleAfter(for: snapshot?.provider ?? .codex)
     }
 }
 

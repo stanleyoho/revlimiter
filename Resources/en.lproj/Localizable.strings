@@ -1,9 +1,6 @@
 "%@ · %@ at %lld%%" = "%@ · %@ at %lld%%";
-"%@ · %lld models" = "%@ · %lld models";
-"These %lld models show the same values: %@" = "These %lld models show the same values: %@";
 "%lld%% of this window has passed" = "%lld%% of this window has passed";
 "%lld%%" = "%lld%%";
-", " = ", ";
 "Unsupported panel render locale: %@. Use en or zh-Hant." = "Unsupported panel render locale: %@. Use en or zh-Hant.";
 "Could not find panel translations for %@." = "Could not find panel translations for %@.";
 "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path." = "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path.";
@@ -37,7 +34,6 @@
 "Warning at %lld%%" = "Warning at %lld%%";
 "Data from %lld min ago" = "Data from %lld min ago";
 "Data format changed; update Revlimiter" = "Data format changed; update Revlimiter";
-"Open Antigravity to read usage" = "Open Antigravity to read usage";
 "Launch at login" = "Launch at login";
 "If you turn it off, it comes back the next time you open the app" = "If you turn it off, it comes back the next time you open the app";
 "Rate limited; retrying in about %lld min" = "Rate limited; retrying in about %lld min";
@@ -113,3 +109,6 @@
 "Download" = "Download";
 "Hide" = "Hide";
 "Click to open the download page" = "Click to open the download page";
+"Install the Antigravity CLI (agy) to read usage" = "Install the Antigravity CLI (agy) to read usage";
+"Run agy in Terminal and sign in" = "Run agy in Terminal and sign in";
+"Update the Antigravity CLI (1.5.22 or later)" = "Update the Antigravity CLI (1.5.22 or later)";

@@ -19,7 +19,7 @@ https://github.com/stanleyoho/revlimiter/blob/main/README.zh-TW.md#第一次開�
 
 回覆實測 256／500 字元。
 ```
-補充一下資料來源：Revlimiter 讀取 Codex CLI 的登入檔，向 chatgpt.com 查詢 Codex 用量，並向本機 Antigravity 伺服器查詢 Gemini 用量。App 沒有自己的伺服器、帳號或遙測。
+補充一下資料來源：Revlimiter 讀取 Codex CLI 的登入檔，向 chatgpt.com 查詢 Codex 用量，並執行官方 agy 查詢 Gemini 用量。App 沒有自己的伺服器、帳號或遙測。
 
 這個版本未經 Apple 公證，請照 README 的「第一次開啟」操作。Revlimiter 與 Anthropic、OpenAI、Google 無關。
 

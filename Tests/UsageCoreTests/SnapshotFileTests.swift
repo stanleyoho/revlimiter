@@ -9,9 +9,9 @@ private func tmpDir() -> URL {
 private func sample() -> [ProviderID: ProviderSnapshot] {
     let t = Date(timeIntervalSince1970: 1_700_000_000)
     return [
-        .antigravity: ProviderSnapshot(provider: .antigravity, planBadge: "Pro", limits: [
-            UsageLimit(id: "s", label: "5-hour", group: .session, percentUsed: 42, resetsAt: t.addingTimeInterval(3600)),
-            UsageLimit(id: "m", label: "Gemini", group: .weekly, percentUsed: 10, resetsAt: nil, model: "Gemini"),
+        .antigravity: ProviderSnapshot(provider: .antigravity, planBadge: nil, limits: [
+            UsageLimit(id: "s", label: "5-hour", group: .session, percentUsed: 42, resetsAt: t.addingTimeInterval(3600), windowSeconds: 18000),
+            UsageLimit(id: "m", label: "Gemini", group: .weekly, percentUsed: 10, resetsAt: nil, windowSeconds: 604800),
         ], fetchedAt: t, note: nil),
         .codex: ProviderSnapshot(provider: .codex, planBadge: nil, limits: [], fetchedAt: t, note: "hi"),
     ]
@@ -65,6 +65,26 @@ private let releaseCandidateJSON = """
         #expect(file.load() == sample())
         let obj = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         #expect(obj?["version"] as? Int == 1)
+    }
+
+    @Test func legacyGemini() throws {
+        let dir = tmpDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = SnapshotFile(url: dir.appendingPathComponent("snapshots.json"))
+        var data = sample()
+        let carbon = (1...5).map { UsageLimit(id: "Gemini Carbon|\($0)", label: "Carbon", group: .session,
+                                             percentUsed: 0, resetsAt: nil) }
+        data[.antigravity]?.limits = carbon
+        data[.antigravity]?.planBadge = "PRO"
+        try file.save(data)
+        #expect(file.load() == [.codex: data[.codex]!])
+        data[.antigravity]?.planBadge = nil
+        try file.save(data)
+        #expect(file.load()[.antigravity] == nil)
+        data[.antigravity]?.limits = []
+        data[.antigravity]?.planBadge = "PRO"
+        try file.save(data)
+        #expect(file.load()[.antigravity] == nil)
     }
 
     @Test func nextAttemptsRoundTrip() throws {
@@ -131,11 +151,7 @@ private let releaseCandidateJSON = """
     @Test func loadsSupportedSnapshotsAndAttemptsFromReleaseCandidate() throws {
         try withSnapshotJSON(releaseCandidateJSON) { file, _ in
             let fetchedAt = Date(timeIntervalSince1970: 1_700_000_000)
-            let gemini = UsageLimit(id: "gemini_weekly", label: "Gemini Weekly", group: .weekly,
-                                    percentUsed: 24, resetsAt: fetchedAt.addingTimeInterval(3600))
             #expect(file.load() == [
-                .antigravity: ProviderSnapshot(provider: .antigravity, planBadge: nil, limits: [gemini],
-                                               fetchedAt: fetchedAt, note: nil),
                 .codex: ProviderSnapshot(provider: .codex, planBadge: nil, limits: [], fetchedAt: fetchedAt, note: "hi"),
             ])
             #expect(file.loadNextAttempts() == [
@@ -201,7 +217,7 @@ private let releaseCandidateJSON = """
             try file.save(file.load(), nextAttempts: file.loadNextAttempts())
             let written = String(decoding: try Data(contentsOf: url), as: UTF8.self)
             #expect(!written.contains(#""claude""#))
-            #expect(Set(file.load().keys) == [.codex, .antigravity])
+            #expect(Set(file.load().keys) == [.codex])
             #expect(Set(file.loadNextAttempts().keys) == [.codex, .antigravity])
         }
     }

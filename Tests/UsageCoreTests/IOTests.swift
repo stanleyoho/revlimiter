@@ -17,7 +17,7 @@ import Foundation
     }
 
     @Test func nonZeroExitThrows() {
-        #expect(throws: CommandError.exit(1)) {
+        #expect(throws: CommandError.exit(1, "")) {
             try ProcessCommandRunner().run("/usr/bin/false", [])
         }
     }
@@ -33,16 +33,6 @@ import Foundation
         #expect(server.paths == ["/start"])
     }
 
-    @Test func localhostClientRefusesRedirect() async throws {
-        let server = try RedirectServer()
-        defer { server.close() }
-        let client = LocalhostTrustingHTTPClient()
-        var request = URLRequest(url: server.url("/start"))
-        request.setValue("secret", forHTTPHeaderField: "X-Codeium-Csrf-Token")
-        let (_, response) = try await client.send(request)
-        #expect(response.statusCode == 302)
-        #expect(server.paths == ["/start"])
-    }
 }
 
 /// Loopback HTTP server that answers every request with a 302 to /next and records request paths.
