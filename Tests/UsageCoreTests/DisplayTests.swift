@@ -72,6 +72,18 @@ import Foundation
         }
     }
 
+    @Test func geminiStatusMessages() {
+        let messages: [(ProviderError, String)] = [
+            (.authExpired, "Run agy in Terminal and sign in"),
+            (.notSetUp, "Install the Antigravity CLI (agy) to read usage"),
+            (.outdatedTool, "Update the Antigravity CLI (1.5.22 or later)"),
+        ]
+        for (error, text) in messages {
+            #expect(DisplayModel.statusMessage(for: error, provider: .antigravity,
+                                               nextAttemptAt: nil, now: now) == text)
+        }
+    }
+
     @Test func rateLimitMessage() {
         #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(61), now: now) == "Rate limited; retrying in about 2 min")
         #expect(DisplayModel.rateLimitMessage(nextAttemptAt: now.addingTimeInterval(60), now: now) == "Rate limited; retrying in about 1 min")

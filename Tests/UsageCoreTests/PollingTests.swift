@@ -69,8 +69,15 @@ private final class PollIntervalSpy: @unchecked Sendable {
     @Test func baseIntervals() {
         #expect(BackoffPolicy.baseInterval(for: .codex) == 30)
         #expect(BackoffPolicy.baseInterval(for: .antigravity) == 300)
-        let retries = (1...5).map { BackoffPolicy.interval(afterFailures: $0, retryAfter: nil, base: 300) }
-        #expect(retries == [60, 120, 240, 480, 600])
+        for provider in [ProviderID.codex, .antigravity] {
+            let intervals = (0...5).map {
+                BackoffPolicy.interval(afterFailures: $0, retryAfter: nil,
+                                       base: BackoffPolicy.baseInterval(for: provider),
+                                       retryBase: BackoffPolicy.retryBase(for: provider))
+            }
+            #expect(intervals == [provider == .antigravity ? 300 : 30, 60, 120, 240, 480, 600])
+        }
+        #expect(BackoffPolicy.interval(afterFailures: 1, retryAfter: nil, base: 300) == 600)
     }
 
     @Test func initialDelayCases() {

@@ -5,6 +5,7 @@ import Testing
 private let sampleUsage = #"{"conversation_id":"","status":"SUCCESS","response":"…","command":{"name":"usage","data":{"description":"…","groups":[{"name":"Gemini Models","description":"…","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","description":"…","window":"weekly","remaining_fraction":0.2759783864021301,"reset_time":"2026-12-27T15:41:49Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","description":"…","window":"5h","remaining_fraction":0.6944429874420166,"reset_time":"2026-12-24T17:01:00Z"}]},{"name":"Claude and GPT models","description":"…","buckets":[{"id":"3p-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":1},{"id":"3p-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":1}]}]}}}"#
 
 private struct StubRunner: CommandRunner {
+    var versionError: CommandError?
     var version = "1.6.4"
     var error: CommandError?
     var path = "/bin/sh"
@@ -13,7 +14,11 @@ private struct StubRunner: CommandRunner {
         #expect(executable == path)
         #expect(environment["AGY_CLI_DISABLE_AUTO_UPDATE"] == "true")
         #expect(directory?.path == "/")
-        if arguments == ["--version"] { return Data(version.utf8) }
+        if arguments == ["--version"] {
+            if let versionError { throw versionError }
+            return Data(version.utf8)
+        }
+        #expect(versionError == nil)
         #expect(arguments == ["--log-file", "/dev/null", "usage", "--json"])
         if let error { throw error }
         return Data(sampleUsage.utf8)
@@ -96,6 +101,32 @@ private struct StubRunner: CommandRunner {
             #expect(throws: ProviderError.formatChanged("agy")) { try parse(value) }
         }
         #expect(throws: ProviderError.network("agy")) { try parse(#"{"status":"ERROR"}"#) }
+    }
+
+    @Test func errorStatusPrecedesCommand() {
+        for value in [#"{"status":"ERROR"}"#, #"{"status":"ERROR","command":{"name":"usage"}}"#,
+                      #"{"status":"ERROR","command":{"name":"usage","data":null}}"#, #"{"status":"ERROR","command":5}"#] {
+            #expect(throws: ProviderError.network("agy")) { try parse(value) }
+        }
+        #expect(throws: ProviderError.formatChanged("agy")) { try parse(#"{"status":5}"#) }
+    }
+
+    @Test func unrelatedBucketsAreIgnored() throws {
+        let valid = #"{"id":"gemini-5h","window":"5h","remaining_fraction":1}"#
+        for other in [#"{"id":"3p-5h","window":5}"#, #"{"window":"5h"}"#, #"{"id":7}"#,
+                      #"{"id":"3p-5h","remaining_fraction":"x","reset_time":1}"#] {
+            let result = try parse(wrap(valid + "," + other))
+            #expect(result.limits.map(\.id) == ["gemini-5h"])
+        }
+        #expect(throws: ProviderError.formatChanged("agy")) {
+            try parse(wrap(#"{"id":"gemini-5h","window":5}"#))
+        }
+    }
+
+    @Test func versionSignInIsNetwork() async {
+        let runner = StubRunner(versionError: .exit(1, "Please sign in"))
+        let provider = AntigravityProvider(runner: runner, candidates: ["/bin/sh"])
+        await #expect(throws: ProviderError.network("agy")) { try await provider.fetch(now: now) }
     }
 
     @Test func versions() async throws {

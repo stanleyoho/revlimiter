@@ -1,7 +1,6 @@
 "%@ · %@ at %lld%%" = "%@ · %@ at %lld%%";
 "%lld%% of this window has passed" = "%lld%% of this window has passed";
 "%lld%%" = "%lld%%";
-", " = ", ";
 "Unsupported panel render locale: %@. Use en or zh-Hant." = "Unsupported panel render locale: %@. Use en or zh-Hant.";
 "Could not find panel translations for %@." = "Could not find panel translations for %@.";
 "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path." = "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path.";

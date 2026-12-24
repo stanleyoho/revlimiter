@@ -1,7 +1,6 @@
 "%@ · %@ at %lld%%" = "%@・%@ 已用 %lld%%";
 "%lld%% of this window has passed" = "週期已過 %lld%%";
 "%lld%%" = "%lld%%";
-", " = "、";
 "Unsupported panel render locale: %@. Use en or zh-Hant." = "不支援面板截圖語系 %@。請使用 en 或 zh-Hant。";
 "Could not find panel translations for %@." = "找不到 %@ 的面板翻譯。";
 "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path." = "請將 REVLIMITER_RENDER_SNAPSHOTS 設為 snapshots.json 的路徑。";

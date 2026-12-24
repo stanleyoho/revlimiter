@@ -40,7 +40,7 @@ public struct AntigravityProvider: UsageProvider {
             return try runner.run(path, arguments, environment: ["AGY_CLI_DISABLE_AUTO_UPDATE": "true"],
                                   directory: URL(fileURLWithPath: "/"))
         } catch CommandError.exit(_, let message) {
-            if message.localizedCaseInsensitiveContains("sign in") {
+            if arguments.contains("usage"), message.localizedCaseInsensitiveContains("sign in") {
                 throw .authExpired
             }
             throw .network("agy")

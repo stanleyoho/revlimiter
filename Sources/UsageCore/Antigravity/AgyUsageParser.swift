@@ -1,8 +1,11 @@
 import Foundation
 
 enum AgyUsageParser {
-    private struct Response: Decodable {
+    private struct Status: Decodable {
         let status: String
+    }
+
+    private struct Response: Decodable {
         let command: Command?
         struct Command: Decodable {
             let data: Groups
@@ -28,9 +31,9 @@ enum AgyUsageParser {
 
         init(from decoder: Decoder) throws {
             let fields = try decoder.container(keyedBy: Keys.self)
-            id = try fields.decode(String.self, forKey: .id)
-            window = try fields.decodeIfPresent(String.self, forKey: .window)
-            guard id.hasPrefix("gemini-"), window == "5h" || window == "weekly" else {
+            id = (try? fields.decode(String.self, forKey: .id)) ?? ""
+            window = id.hasPrefix("gemini-") ? try fields.decodeIfPresent(String.self, forKey: .window) : nil
+            guard window == "5h" || window == "weekly" else {
                 fraction = nil
                 reset = nil
                 hasAmount = false
@@ -46,8 +49,9 @@ enum AgyUsageParser {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let invalid = ProviderError.formatChanged("agy")
+        guard let status = try? decoder.decode(Status.self, from: data) else { throw invalid }
+        guard status.status == "SUCCESS" else { throw .network("agy") }
         guard let response = try? decoder.decode(Response.self, from: data) else { throw invalid }
-        guard response.status == "SUCCESS" else { throw .network("agy") }
         guard let groups = response.command?.data.groups else { throw invalid }
         var limits: [UsageLimit] = []
         var unknown = false

@@ -11,7 +11,8 @@ public final class ProviderPoller {
 
     public convenience init(providers: [any UsageProvider], store: UsageStore,
                             intervalProvider: @escaping @Sendable (ProviderID, Int, TimeInterval?) -> TimeInterval = {
-                                BackoffPolicy.interval(afterFailures: $1, retryAfter: $2, base: BackoffPolicy.baseInterval(for: $0))
+                                BackoffPolicy.interval(afterFailures: $1, retryAfter: $2, base: BackoffPolicy.baseInterval(for: $0),
+                                                       retryBase: BackoffPolicy.retryBase(for: $0))
                             },
                             staleAfter: TimeInterval? = nil) {
         self.init(providers: providers, store: store, intervalProvider: intervalProvider, staleAfter: staleAfter, clock: .system)
