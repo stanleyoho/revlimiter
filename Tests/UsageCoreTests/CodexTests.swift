@@ -67,7 +67,7 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         let r = try CodexUsageParser.parse(weeklyOnly)
         #expect(r.planBadge == "PRO LITE")
         #expect(r.limits == [UsageLimit(id: "primary", label: "Weekly", group: .weekly, percentUsed: 30,
-                                        resetsAt: Date(timeIntervalSince1970: 1794985208))])
+                                        resetsAt: Date(timeIntervalSince1970: 1794985208), windowSeconds: 604800)])
     }
 
     @Test func fiveHourSecondary() throws {
@@ -77,6 +77,20 @@ private func makeProvider(status: Int = 200, sessions: URL, error: URLError? = n
         #expect(r.limits[1].label == "5-hour")
         #expect(r.limits[1].group == .session)
         #expect(r.limits[1].percentUsed == 12.5)
+    }
+
+    @Test func apiParserPreservesBothWindowLengths() throws {
+        let result = try CodexUsageParser.parse(fiveHourSecondaryJSON)
+        #expect(result.limits.map(\.windowSeconds) == [604800, 18000])
+    }
+
+    @Test func logParserConvertsBothWindowLengthsFromMinutes() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let line = #"{"payload":{"rate_limits":{"primary":{"used_percent":28,"window_minutes":10080},"secondary":{"used_percent":85,"window_minutes":300}}}}"#
+        try write(line + "\n", to: dir.appendingPathComponent("usage.jsonl"), modified: now)
+        let result = try #require(CodexLogParser.latest(sessionsDir: dir))
+        #expect(result.limits.map(\.windowSeconds) == [604800, 18000])
     }
 
     @Test func unknownWindowAndPlanFallbacks() throws {

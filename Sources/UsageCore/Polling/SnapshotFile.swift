@@ -33,6 +33,7 @@ public struct SnapshotFile: Sendable {
     }
 
     private static let currentVersion = 1
+    private enum LoadError: Error { case unsupportedVersion }
     private let url: URL
 
     public init(url: URL) { self.url = url }
@@ -43,24 +44,28 @@ public struct SnapshotFile: Sendable {
             .appendingPathComponent("snapshots.json")
     }
 
-    private func loadPayload() -> Payload? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
+    private func loadPayload() throws -> Payload {
+        let data = try Data(contentsOf: url)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        guard let payload = try? decoder.decode(Payload.self, from: data),
-              payload.version == Self.currentVersion else { return nil }
+        let payload = try decoder.decode(Payload.self, from: data)
+        guard payload.version == Self.currentVersion else { throw LoadError.unsupportedVersion }
         return payload
     }
 
     /// Returns [:] when the file is missing, unreadable or has another version.
     public func load() -> [ProviderID: ProviderSnapshot] {
-        guard let payload = loadPayload() else { return [:] }
+        (try? loadValidated()) ?? [:]
+    }
+
+    public func loadValidated() throws -> [ProviderID: ProviderSnapshot] {
+        let payload = try loadPayload()
         return Dictionary(payload.snapshots.map { ($0.provider, $0) }, uniquingKeysWith: { _, last in last })
     }
 
     /// Saved next-attempt times; [:] when absent, unreadable, wrong version, or with unknown provider keys.
     public func loadNextAttempts() -> [ProviderID: Date] {
-        guard let raw = loadPayload()?.nextAttempts else { return [:] }
+        guard let raw = try? loadPayload().nextAttempts else { return [:] }
         var result: [ProviderID: Date] = [:]
         for (key, date) in raw { if let id = ProviderID(rawValue: key) { result[id] = date } }
         return result

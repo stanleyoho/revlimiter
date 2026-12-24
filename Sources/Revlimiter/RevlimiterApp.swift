@@ -20,6 +20,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 enum RevlimiterLauncher {
     @MainActor
     static func main() {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        if let directory = environment["REVLIMITER_RENDER_PANEL"] {
+            do {
+                try PanelSnapshot.render(to: directory, environment: environment)
+                exit(0)
+            } catch {
+                writeStderr(String(localized: "Panel render failed: \(error.localizedDescription)"))
+                exit(1)
+            }
+        }
+        #endif
         let lockURL = SnapshotFile.defaultURL.deletingLastPathComponent().appendingPathComponent("instance.lock")
         switch SingleInstanceLock.acquire(at: lockURL) {
         case .acquired(let lock):

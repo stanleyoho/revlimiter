@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "REVLIMITER_RENDER_NOW": "2026-12-24T06:00:00Z",
+  "snapshots": [
+    {
+      "provider": "codex",
+      "planBadge": "PRO LITE",
+      "fetchedAt": "2026-12-24T06:00:00Z",
+      "limits": [
+        {
+          "id": "primary",
+          "label": "Weekly",
+          "group": "weekly",
+          "percentUsed": 100,
+          "resetsAt": "2026-12-26T22:00:00Z",
+          "windowSeconds": 604800
+        },
+        {
+          "id": "secondary",
+          "label": "5-hour",
+          "group": "session",
+          "percentUsed": 85,
+          "resetsAt": "2026-12-24T05:59:00Z",
+          "windowSeconds": 18000
+        }
+      ]
+    }
+  ]
+}

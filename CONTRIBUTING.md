@@ -80,6 +80,29 @@ scripts/publish-cask.sh --version X.Y.Z \
   4. `scripts/test-verify-release.sh` ends with a `PASS <n>` line and exits 0.
 - There are no truncation exceptions.
 
+### Panel screenshots
+
+Build the debug executable and render the provider section from
+`scripts/fixtures/panel-snapshots.json`. Use the fixture's fixed
+`REVLIMITER_RENDER_NOW` value to reproduce countdowns and elapsed-window markers.
+
+```sh
+swift build &&
+shots=$(mktemp -d) &&
+REVLIMITER_RENDER_PANEL="$shots" \
+REVLIMITER_RENDER_SNAPSHOTS=scripts/fixtures/panel-snapshots.json \
+REVLIMITER_RENDER_LOCALE=en \
+REVLIMITER_RENDER_NOW=2026-12-24T06:00:00Z .build/debug/Revlimiter &&
+ls "$shots"
+```
+
+The output directory contains `panel-light.png` and `panel-dark.png`, each 680 pixels wide.
+Set `REVLIMITER_RENDER_LOCALE=zh-Hant` for Traditional Chinese or omit the variable
+to use the first supported language in macOS language preferences. The renderer uses
+English if none match. Snapshot labels and notes keep their stored wording.
+Use `scripts/fixtures/panel-snapshots-edge.json` with the same render time to
+check a full limit, an expired limit, and a provider with no snapshot.
+
 ## Reporting security problems
 
 Do not use public issues. See [SECURITY.md](SECURITY.md).

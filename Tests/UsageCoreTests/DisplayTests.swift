@@ -15,6 +15,135 @@ import Foundation
             lastSuccess: now)
     }
 
+    @Test func elapsedFractionUsesRemainingTime() throws {
+        var weekly = limit("weekly", .weekly, 28, reset: now.addingTimeInterval(2 * 86400 + 16 * 3600))
+        weekly.windowSeconds = 604800
+        let elapsed = try #require(DisplayModel.elapsedFraction(weekly, now: now))
+        #expect(abs(elapsed - 0.619047619) < 0.000001)
+    }
+
+    @Test func elapsedFractionIgnoresPassedAndCurrentReset() {
+        var row = limit("weekly", .weekly, 28, reset: now)
+        row.windowSeconds = 604800
+        #expect(DisplayModel.elapsedFraction(row, now: now) == nil)
+        row.resetsAt = now.addingTimeInterval(-1)
+        #expect(DisplayModel.elapsedFraction(row, now: now) == nil)
+    }
+
+    @Test func elapsedFractionRequiresWindowSeconds() {
+        let row = limit("session", .session, 28, reset: now.addingTimeInterval(3600))
+        #expect(DisplayModel.elapsedFraction(row, now: now) == nil)
+    }
+
+    @Test func elapsedFractionRequiresResetTime() {
+        var row = limit("session", .session, 28)
+        row.windowSeconds = 18000
+        #expect(DisplayModel.elapsedFraction(row, now: now) == nil)
+    }
+
+    @Test func elapsedFractionClampsAfterClockMovesBackward() {
+        var row = limit("session", .session, 28, reset: now.addingTimeInterval(19000))
+        row.windowSeconds = 18000
+        #expect(DisplayModel.elapsedFraction(row, now: now) == 0)
+    }
+
+    @Test func elapsedFractionRejectsNonpositiveWindows() {
+        var row = limit("session", .session, 28, reset: now.addingTimeInterval(3600))
+        for seconds in [0, -1] {
+            row.windowSeconds = seconds
+            #expect(DisplayModel.elapsedFraction(row, now: now) == nil)
+        }
+    }
+
+    @Test func mergeIdenticalCollectsFiveModelNames() throws {
+        let names = ["Carbon", "Helium", "Nitrogen", "Oxygen", "Silicon"]
+        let rows = names.map { limit("Gemini \($0)|reset", .session, 34, reset: now.addingTimeInterval(3600)) }
+        let merged = DisplayModel.mergeIdentical(rows, now: now)
+        #expect(merged.count == 1)
+        let row = try #require(merged.first)
+        #expect(row.id == rows.first?.id)
+        #expect(row.memberNames == names)
+        #expect(row.limit.percentUsed == 34)
+    }
+
+    @Test func mergeIdenticalKeepsDifferentRoundedPercentagesSeparate() {
+        let first = limit("first", .session, 79.6)
+        let second = limit("second", .session, 80.6)
+        #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
+    }
+
+    @Test func mergeIdenticalUsesLargestRawPercentageWithinRoundingBucket() throws {
+        let first = limit("first", .session, 79.6)
+        let second = limit("second", .session, 80.4)
+        let merged = DisplayModel.mergeIdentical([first, second], now: now)
+        #expect(merged.count == 1)
+        let row = try #require(merged.first)
+        #expect(row.limit.percentUsed == 80.4)
+        #expect(row.memberNames == ["first", "second"])
+    }
+
+    @Test func mergeIdenticalKeepsDifferentResetTimesSeparate() {
+        let first = limit("first", .session, 34, reset: now.addingTimeInterval(3600))
+        let second = limit("second", .session, 34, reset: now.addingTimeInterval(3601))
+        #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
+    }
+
+    @Test func mergeIdenticalKeepsDifferentGroupsSeparate() {
+        let first = limit("first", .session, 34)
+        let second = limit("second", .weekly, 34)
+        #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
+    }
+
+    @Test func panelGeneralRowsPreserveLegacyCodexWindows() {
+        let reset = now.addingTimeInterval(3600)
+        let rows = [limit("12h window", .other, 28, reset: reset), limit("24h window", .other, 28, reset: reset)]
+        let codex = DisplayModel.panelGeneralRows(rows, provider: .codex, now: now)
+        #expect(codex.map(\.limit) == rows)
+        #expect(codex.allSatisfy { $0.memberNames.isEmpty })
+        let gemini = DisplayModel.panelGeneralRows(rows, provider: .antigravity, now: now)
+        #expect(gemini.map(\.memberNames) == [["12h window", "24h window"]])
+    }
+
+    @Test func mergeIdenticalKeepsDifferentWindowLengthsSeparate() {
+        let reset = now.addingTimeInterval(3600)
+        var first = limit("first", .other, 34, reset: reset)
+        var second = limit("second", .other, 34, reset: reset)
+        first.windowSeconds = 7200
+        second.windowSeconds = 14400
+        #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
+    }
+
+    @Test func mergeIdenticalComparesAlreadyResetRowsAsZero() throws {
+        let reset = now.addingTimeInterval(-1)
+        let first = limit("first", .session, 28, reset: reset)
+        let second = limit("second", .session, 85, reset: reset)
+        let merged = DisplayModel.mergeIdentical([first, second], now: now)
+        #expect(merged.count == 1)
+        let row = try #require(merged.first)
+        #expect(row.limit.percentUsed == 0)
+        #expect(row.memberNames == ["first", "second"])
+    }
+
+    @Test func mergeIdenticalLeavesSingletonUnchanged() throws {
+        let original = limit("Gemini Carbon|reset", .session, 34, reset: now.addingTimeInterval(-1))
+        let merged = DisplayModel.mergeIdentical([original], now: now)
+        #expect(merged.count == 1)
+        let row = try #require(merged.first)
+        #expect(row.limit == original)
+        #expect(row.memberNames.isEmpty)
+    }
+
+    @Test func mergeIdenticalPreservesFirstOccurrenceOrder() {
+        let rows = [
+            limit("first", .session, 21), limit("second", .weekly, 30),
+            limit("third", .session, 34), limit("fourth", .weekly, 30),
+            limit("fifth", .session, 21),
+        ]
+        let merged = DisplayModel.mergeIdentical(rows, now: now)
+        #expect(merged.map(\.id) == ["first", "second", "third"])
+        #expect(merged.map(\.memberNames) == [["first", "fifth"], ["second", "fourth"], []])
+    }
+
     @Test func statusMessageExplainsUnavailableEndpointsAndMissingSetup() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let cases: [(ProviderError, String)] = [
