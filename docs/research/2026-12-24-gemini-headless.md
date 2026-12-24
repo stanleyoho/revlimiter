@@ -6,11 +6,11 @@
 
 ## 結論與建議
 
-**可以不開 Antigravity IDE 視窗。首選是原版 Antigravity CLI 的 `agy usage --json`。** Google 自 CLI v1.5.22 起文件化這個非互動指令，會輸出模型群組、限額、剩餘百分比或數量與重置時間。官方在同一頁把 Desktop、Web、CLI 和 Mobile 列為查詢 Antigravity 額度的途徑。適用帳號可看到 Gemini 五小時及每週限額。實際登入後的 JSON 欄位、方案標籤、模型分組與 IDE 數值是否一致，仍待同帳號同時比對。[S3][S4]
+**可以不開 Antigravity IDE 視窗。首選是原版 Antigravity CLI 的 `agy usage --json`。** Google 自 CLI v1.5.22 起文件化這個非互動指令，會輸出模型群組、限額、剩餘百分比或數量與重置時間。官方 Plans 的 Check your usage and quota 章節把 Desktop、Web、CLI 和 Mobile 列為查詢 Antigravity 額度的途徑。[S4]適用帳號可看到 Gemini 五小時及每週限額。實際登入後的 JSON 欄位、方案標籤、模型分組與 IDE 數值是否一致，仍待同帳號同時比對。[S3][S4]
 
-若要接到 Revlimiter，先驗證同一帳號下兩個來源的 Gemini 群組、單位、剩餘量與重置時間，並確認無桌面視窗、查詢耗時、CPU 峰值及退出後無殘留。由使用者自行完成官方 CLI 登入，Revlimiter 只執行固定的查詢指令並擷取額度欄位。未安裝、未登入、無該類額度或查詢失敗時應顯示原因與上次更新時間。公開條款允許透過受支援介面執行未修改的 Antigravity harness，定期輪詢的頻率與第三方發佈情境如需明確依據，宜向 Google 確認。[S1][S3]
+若要接到 Revlimiter，先驗證同一帳號下兩個來源的 Gemini 群組、單位、剩餘量與重置時間，並確認無桌面視窗、查詢耗時、CPU 峰值、自動更新行程、15 分鐘檢查間隔、設定寫入及退出後無殘留。由使用者自行完成官方 CLI 登入，Revlimiter 只執行固定的查詢指令並擷取額度欄位。未安裝、未登入、無該類額度或查詢失敗時應顯示原因與上次更新時間。公開條款允許透過受支援介面執行未修改的 Antigravity harness，定期輪詢的頻率與第三方發佈情境如需明確依據，宜向 Google 確認。[S1][S3]
 
-現行 Revlimiter 只找到 `language_server`／`language_server_*` 行程，從候選 argv 或環境取得本機 CSRF 權杖，用 `lsof` 找出 loopback 監聽埠再呼叫 `https://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus`。主線快照顯示此來源停在 2026-12-21 02:59:45 UTC。該 RPC 在已查公開文件中沒有合約。新版 Antigravity 條款也已明列禁止在官方 runtime 外的第三方軟體直接使用 Antigravity 憑證，更新了 2026-12-02 研究所能確認的範圍。[S1][S10]
+現行 Revlimiter 只找到 `language_server`／`language_server_*` 行程，從候選 argv 或環境取得本機 CSRF 權杖，用 `lsof` 找出 loopback 監聽埠再呼叫 `https://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus`。主線快照顯示此來源停在 2026-12-21 02:59:45 UTC。該 RPC 在已查公開文件中沒有合約。本次查證的條款明列禁止在官方 runtime 外的第三方軟體直接使用 Antigravity 憑證，補足 12-02 研究未引用的部分。[S1][S10]
 
 ## 取得方式
 
@@ -18,15 +18,19 @@
 
 **可行性：** 原版 `agy usage --json` 是 Google 文件化供腳本使用的獨立命令。官方指出它與 `agy -p "/usage"` 的輸出相同，headless 文件也說明 `/usage` 由 CLI 內部處理。應選用專門的 `usage` 子指令，不提交模型 prompt。文件支援 `text`、`json`、`stream-json`，未在該頁承諾 JSON schema 版本及帳號方案標籤。以 Gemini API key 登入時，該指令不適用。部分 Google Cloud／Gemini Enterprise 帳號沒有逐模型配額條。[S3][S4][S5]
 
-**已實測：** 以隔離家目錄和 macOS 沙箱執行本機 `agy --help`、所列子指令的 `agy help <subcommand>`，另執行 `agy usage --help`、`agy server --help` 與 `agy agentapi --help`。根說明列出 `acp`、`agent`／`agents`、`agentview`、`changelog`、`conversations`、`help`、`install`、`login`、`logout`、`mcp`、`mic-serve`、`models`、`plugin`／`plugins`、`remote-control`、`server`、`update`、`usage`。其中 `agy help help` 回報指令無法辨識，`agy help update` 印出用途後回傳 2。根旗標 `--no-server` 指內嵌 language server，`--server` 指連到正在運行的共享 CLI server，`--hub` 指提供本機 Web UI。也檢查了 `agy server` 的五個子指令說明。第一次用全面禁止網路的沙箱執行 `agy usage --json`，會在綁定 `127.0.0.1` 時失敗。改用僅允許 localhost 並隔離真實家目錄的沙箱後，指令回傳 1，輸出如下。每次實測前後的 `pgrep -fl agy` 比對都未發現新增行程。登入成功後的 JSON 與 IDE 配額數值未驗證。
+官方自訂 status line 的 JSON 在 `quota` 提供 `remaining_fraction` 或 `remaining_amount`、`reset_time` 與 `reset_in_seconds`。此案不採用，因需開啟互動式工作階段並修改 CLI 設定。[Antigravity CLI status line](https://antigravity.google/docs/cli/statusline/#custom-status-line-scripting)
+
+**已實測：** 以隔離家目錄和 macOS 沙箱執行本機 `agy --help`、所列子指令的 `agy help <subcommand>`，另執行 `agy usage --help`、`agy server --help` 與 `agy agentapi --help`。根說明列出 `acp`、`agent`／`agents`、`agentview`、`changelog`、`conversations`、`help`、`install`、`login`、`logout`、`mcp`、`mic-serve`、`models`、`plugin`／`plugins`、`remote-control`、`server`、`update`、`usage`。其中 `agy help help` 回報指令無法辨識，`agy help update` 印出用途後回傳 2。根旗標 `--no-server` 指內嵌 language server，`--server` 指連到正在運行的共享 CLI server，`--hub` 指提供本機 Web UI。也檢查了 `agy server` 的五個子指令說明。第一次用全面禁止網路的沙箱執行 `agy usage --json`，會在綁定 `127.0.0.1` 時失敗。改用僅允許 localhost 並隔離真實家目錄的沙箱後，指令回傳 1，輸出如下。隔離家目錄的 `cli.log` 記錄 `Language server version: 1.6.3`。每次實測前後的 `pgrep -fl agy` 比對都未發現新增行程。登入成功後的 JSON 與 IDE 配額數值未驗證。
 
 ```text
 Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.
 ```
 
-**自行啟動 server：** `agy server` 自 v1.6.0 起有 `start`、`status`、`stop`、`restart`、`run`，主用途是讓 CLI 對話跨 session 存續。主線既有 CLI 日誌曾記錄 agy 在本機短暫開 HTTP 監聽、未登入、隨即關閉。從已查說明沒有找到可對外依賴的 `GetUserStatus` 契約、CLI server 的 CSRF 取得介面，或其回應與 IDE 一致的承諾。安裝在 CLI 目錄下的 `agentapi` 只是轉呼叫 `agy agentapi` 的 shell 包裝。該說明列出 `get-conversation-metadata`、`new-conversation`、`send-message`，未列額度命令。另外，文件化的 `agy acp` 是不同介面，連上後可在支援的編輯器手動查額度，見 d。[S3][S5][S6]
+**自行啟動 server：** `agy server` 自 v1.6.0 起有 `start`、`status`、`stop`、`restart`、`run`，主用途是讓 CLI 對話跨 session 存續。主線既有 CLI 日誌曾記錄 agy 在本機短暫開 HTTP 監聽、未登入、隨即關閉。從已查說明沒有找到可對外依賴的 `GetUserStatus` 契約、CLI server 的 CSRF 取得介面，或其回應與 IDE 一致的承諾。本機實測中，CLI server 寫入 hub discovery 檔 `~/.gemini/antigravity-cli/daemon/cli_<pid>.json`。`pid`、`httpsPort`、`httpPort` 為整數，`lsVersion`、`csrfToken`、`subclientType` 為字串。此檔未文件化，隨時可能變，且 `GetUserStatus` 在 CLI server 是否可用仍未驗證，因此不採用。`sharedServer` 在官方 CLI reference 列的預設值為 `"off"`，`"auto-start"` 的原文為 “attach to a running server, or start one in the background when inactive”。文件描述的是本機互動工作階段，`agy usage` 是否受此設定影響未驗證。[S5] 安裝在 CLI 目錄下的 `agentapi` 只是轉呼叫 `agy agentapi` 的 shell 包裝。該說明列出 `get-conversation-metadata`、`new-conversation`、`send-message`，未列額度命令。另外，文件化的 `agy acp` 是不同介面，連上後可在支援的編輯器手動查額度，見 d。[S3][S5][S6]
 
-**權限、邊界和影響：** 使用普通 macOS 帳號及已安裝、已正常登入的 CLI 即可走文件化流程。CLI 自己處理其登入資料和向 Google 查詢，Revlimiter 不需接觸 CLI 憑證檔或 IDE 的 CSRF。IDE 未安裝、沒開或未登入時，仍可使用已獨立安裝且登入的 CLI。CLI 未安裝無法執行，未登入無法取得帳號配額，IDE 的登入不可當成已驗證的 CLI 登入。這是非互動 shell 指令，無須顯示 IDE 或啟動 Dock App。登入狀態下的耗時、CPU、記憶體與後端流量未量測。若直接啟動共享 server，另有常駐資源與影響既有 CLI 工作階段的風險，不能為清理測試而停止使用者正在用的 server。[S3][S5]
+**權限、邊界和影響：** 使用普通 macOS 帳號及已安裝、已正常登入的 CLI 即可走文件化流程。CLI 自己處理其登入資料和向 Google 查詢，Revlimiter 不需接觸 CLI 憑證檔或 IDE 的 CSRF。IDE 未安裝、沒開或未登入時，仍可使用已獨立安裝且登入的 CLI。CLI 未安裝無法執行，未登入無法取得帳號配額，IDE 的登入不可當成已驗證的 CLI 登入。這是非互動 shell 指令，無須顯示 IDE 或啟動 Dock App。登入狀態下的耗時、CPU、記憶體與後端流量未量測。若直接啟動共享 server，另有常駐資源與影響既有 CLI 工作階段的風險，不能為清理測試而停止使用者正在用的 server。官方 CLI reference 記載 `sharedServer` 預設為 `"off"`，互動工作階段選 `"auto-start"` 時會連到現有 server，沒有運行時則在背景啟動。非互動 `agy usage` 是否受此設定影響未驗證。[S3][S5]
+
+**已實測的啟動副作用：** 在全新隔離家目錄執行 `agy usage --json` 時，CLI 寫入 installation UUID，在 `config.json` 初始化 plugin 設定，並觸發自動更新檢查。本次自動更新因 `~/.local/bin` 不可寫而記錄 `skipping update`。正常環境的 agy 執行日誌中，`Spawned background update process` 合計 143 筆，並記錄 15 分鐘的快速路徑。推論正常環境執行 `usage` 可能啟動更新行程，實際是否會啟動未驗證，既有家目錄是否再次寫入也未驗證。官方疑難排解的停用方式原文為 “Set the AGY_CLI_DISABLE_AUTO_UPDATE environment variable to true inside your shell profile”，本次未實測此設定。[Antigravity CLI troubleshooting](https://antigravity.google/docs/cli/troubleshooting/#resolve-self-updater-locks-and-failures)
 
 **同時開著 IDE 和 CLI：** 系統可能同時有 IDE language server 與 CLI 內嵌或共享 server。現行 scanner 先以執行檔名過濾，主線所見的 agy 內嵌 server 由 `agy` 行程承載，會被排除。若日後實際冒出兩個符合名稱的行程，依序取 Antigravity App 路徑且有 argv token、同 App 路徑的 hub、同 App 路徑的其他候選、非 App 路徑且有 argv token。同層取第一筆，選定 PID 後只試它的埠。若產品採用 CLI 路徑，來源應由設定明確選擇，對齊後才允許回退，避免把兩個帳號的數值合併。[S10]
 
@@ -53,24 +57,24 @@ Error: Please sign in to view account usage. Launch the CLI without arguments to
 | 途徑 | 做法、憑證與使用者影響 |
 | --- | --- |
 | Antigravity Web／Mobile | 到官方產品的 Settings → Usage 查看模型群組額度與重置時間。Web 需要瀏覽器及 Antigravity 登入，Mobile 需要 App 及其登入，兩者均需由官方客戶端連外。未安裝桌面 IDE 或 agy 仍可手動查。未登入需完成該客戶端的登入。會開瀏覽器視窗或手機 App。未找到第三方資料匯出的公開介面。 |
-| Antigravity ACP `/usage` | 在官方列出的 ACP 編輯器連上已登入的 Antigravity ACP 後手動輸入裸 `/usage`，可在不跑模型 turn 的情況查看帳號額度與 session token。需要支援的編輯器、Antigravity CLI／ACP 及適用登入，會有編輯器視窗與可能的 Dock 圖示。官方未承諾該 slash command 可當獨立的第三方 quota API。 |
+| Antigravity ACP `/usage` | 在官方列出的 ACP 編輯器連上已登入的 Antigravity ACP 後手動輸入裸 `/usage`，可在不跑模型 turn 的情況查看帳號額度與 session token。需要支援的編輯器，未安裝或未登入桌面 IDE 不影響，仍需安裝並登入 Antigravity CLI／ACP。會有編輯器視窗與可能的 Dock 圖示。官方未承諾該 slash command 可當獨立的第三方 quota API。 |
 | Gemini CLI `/stats model` | 由使用者在原版 Gemini CLI 的終端工作階段查看用量、請求數和其配額資訊，登入依 Gemini CLI 的認證方式，可能連 Google。Antigravity IDE 或 agy 的安裝與登入無法替代 Gemini CLI 所需的身分。所查 Gemini CLI 文件將數字歸於自己的用量與限額，未證實是 Antigravity 五小時或每週額度。 |
 | Google AI Studio | 可登入瀏覽器查看 Gemini API key 所在專案的用量、費用與速率配額。Antigravity 官方清楚區分 API key 與 Antigravity 方案配額，並把 API key 使用者導向 AI Studio。無須桌面 IDE 或 agy，需 Google 登入及適用專案權限，會開瀏覽器視窗及連 Google。 |
-| Google Cloud Quotas API | Google 公開原始碼提供依 project、folder 或 organization 以及 service 列出或讀取 `QuotaInfo` 的 RPC 與 REST 綁定。走 API 可無視窗，需 Cloud 授權身分及資源的讀取權限，會向 Cloud 服務連外。IDE 或 agy 關閉不影響其 Cloud 認證。未找到此 API 提供 Antigravity 個人五小時或每週消耗。 |
+| Google Cloud Quotas API | Google 公開原始碼提供依 project、folder 或 organization 以及 service 列出或讀取 `QuotaInfo` 的 RPC 與 REST 綁定。走 API 可無視窗，需 Cloud 授權身分及資源的讀取權限，會向 Cloud 服務連外。IDE 或 agy 未安裝、未登入或關閉均不影響其 Cloud 認證。未找到此 API 提供 Antigravity 個人五小時或每週消耗。 |
 
 ## 條款原文
 
 ### Antigravity 補充條款
 
-Google 在 “Do not abuse, harm, interfere with, or disrupt the Service” 段落將以下行為列作禁止事項的一部分。[S1]
+Google 在同一段列出禁止的行為及允許的整合方式。[S1]
 
-> using entitlements or credentials (such as OAuth tokens) provided by the Antigravity service directly within third-party software
+> Do not abuse, harm, interfere with, or disrupt the Service. This includes, but is not limited to: (a) using entitlements or credentials (such as OAuth tokens) provided by the Antigravity service directly within third-party software, tools, or services outside the official Antigravity runtime; (b) modifying or bypassing the Antigravity runtime, or repurposing the Antigravity harness to act as a raw model proxy for an external agent loop or inference backend; or (c) sharing, pooling, or reselling individual entitlements across multiple users.
+>
+> However, running the unmodified Antigravity harness through its supported interfaces—such as wrapping it with a third-party user interface (e.g., via agent client protocol), calling it as a tool or subagent from another harness, using the Antigravity CLI in headless mode, or configuring it through supported customization and extension mechanisms (such as custom agents, MCP servers, skills, rules, hooks, plugins, or supported prompt extensions)—is permitted.
 
-該句接著把範圍限定在官方 Antigravity runtime 之外的第三方軟體、工具或服務。因此 b 的「直接重用 OAuth 憑證查額度」有明文限制，未見只讀例外。條文對僅在本機檢視檔案格式的研究沒有單獨規定。條文也明文允許未修改的 harness 搭配受支援的介面，列舉的方式包括下列用語。[S1]
+依 (a)，b 的「直接重用 OAuth 憑證查額度」有明文限制，未見只讀例外。條文對僅在本機檢視檔案格式的研究沒有單獨規定。[S1]
 
-> using the Antigravity CLI in headless mode
-
-a 的 `agy usage --json` 有官方腳本文件，屬於應評估的受支援介面。條文未單獨明文說明 Revlimiter 的定時喚起頻率或具體發佈方式。a／c 若擷取程序 CSRF 之後自行呼叫未文件化的本機 RPC，條文未明文說該 CSRF 是否屬於「官方 runtime 外直接使用憑證」，也未列該 RPC 為受支援介面。c 的隱藏啟動及登入項目本身未明文，不能從其 macOS 行為推定額度介接獲允許。[S1][S3]
+a 的 `agy usage --json` 有官方腳本文件，屬於應評估的受支援介面。條文未單獨明文說明 Revlimiter 的定時喚起頻率或具體發佈方式。a／c 若擷取程序 CSRF 之後自行呼叫未文件化的本機 RPC，條文未明文說該 CSRF 是否屬於「官方 runtime 外直接使用憑證」，也未明文說明 (b) 是否適用於自行呼叫該內部 RPC。條文未列該 RPC 為受支援介面。c 的隱藏啟動及登入項目本身未明文，不能從其 macOS 行為推定額度介接獲允許。[S1][S3]
 
 ### Google 通用條款
 
@@ -90,8 +94,8 @@ Gemini API Additional Terms 原網址回傳 HTTP 301，轉往當次研究允許�
 
 | 方式 | Revlimiter 或研究會讀取 | 127.0.0.1 以外的傳輸 | 登入及設定 |
 | --- | --- | --- | --- |
-| a. 官方 `agy usage --json` | 建議只讀 CLI 的 stdout 額度欄位與 exit status。CLI 會使用自己的環境與登入狀態。 | 研究隔離執行只許 loopback；實際登入查詢由官方 CLI 與後端服務連線。 | 不呼叫 `login` 或 `logout`，首次登入由使用者自行完成。登入後是否發生官方憑證更新或本機快取寫入未驗證。 |
-| a. 自行控制 server／RPC | 可能需要行程埠、argv、環境或其他內部驗證資訊，CLI RPC 的要求未驗證。 | 即使 RPC 本身走 loopback，原生 server 仍可能連後端。 | 共享 server 的啟停可能打斷其他 CLI 工作。未使用真實登入試驗。 |
+| a. 官方 `agy usage --json` | 建議只讀 CLI 的 stdout 額度欄位與 exit status。CLI 會使用自己的環境與登入狀態。 | 研究隔離執行只許 loopback；實際登入查詢由官方 CLI 與後端服務連線。 | 首次登入由使用者自行完成，登入後的憑證刷新或快取寫入未驗證。全新隔離家目錄實測寫入 installation UUID、在 `config.json` 初始化 plugin 設定並觸發自動更新檢查，因 `~/.local/bin` 不可寫而記錄 `skipping update`。正常環境的日誌合計有 143 筆 `Spawned background update process`，另有 15 分鐘快速路徑。推論正常環境的 `usage` 可能啟動更新行程，實際是否啟動及既有家目錄是否再寫入均未驗證。 |
+| a. 自行控制 server／RPC | CLI server 實測寫入 `~/.gemini/antigravity-cli/daemon/cli_<pid>.json`。其中 `pid`、`httpsPort`、`httpPort` 為整數，`lsVersion`、`csrfToken`、`subclientType` 為字串。檔案未文件化，隨時可能變，不採用。CLI server 是否支援 `GetUserStatus` 未驗證。 | 即使 RPC 本身走 loopback，原生 server 仍可能連後端。 | 共享 server 的啟停可能打斷其他 CLI 工作。未使用真實登入試驗。 |
 | b. 直接 OAuth | 會觸及 access、refresh token 與帳號識別欄位；研究僅檢查 schema。 | 假設採用會把憑證送到外部 API，本次沒有送。 | 只讀檔不需改設定。刷新、註銷或服務端狀態變化未驗證。 |
 | c. 隱藏 IDE | Revlimiter 會讀行程參數、必要時讀選定 PID 的環境，並用 `lsof` 判斷 loopback 埠。 | Revlimiter 的 RPC 走 loopback。IDE 原生服務可自行對外同步或傳送服務資料。 | 手動隱藏啟動不等於調整登入項目。設定開機常駐需使用者修改 macOS 設定。既有登入、更新與提示的運行期行為未實測。 |
 | d. 官方替代方式 | 官方 Web、Mobile、ACP、Gemini CLI 與 AI Studio 由各自的客戶端處理登入。Cloud API 需相應 Cloud 憑證。 | 使用各自的 Google 服務。研究僅未登入讀取公開文件。 | 可能需獨立登入或 Cloud 授權。手動查看無 Revlimiter 設定變更，也不會建立跨產品帳號對應。 |
