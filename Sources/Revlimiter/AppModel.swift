@@ -26,6 +26,10 @@ final class AppModel {
     @ObservationIgnored private let notificationDelegate = NotificationDelegate()
     private static let trackerKey = "thresholdTracker"
 
+    private let installer = ClaudeStatusLineInstaller(home: FileManager.default.homeDirectoryForCurrentUser)
+    private let usageDirectory = SnapshotFile.defaultURL.deletingLastPathComponent().appendingPathComponent("claude-usage")
+    private var claudePoller: ProviderPoller?
+
     init() {
         let settings = AppSettings()
         self.settings = settings
@@ -80,9 +84,66 @@ final class AppModel {
         store.onScheduleNext = { [weak self] _ in
             MainActor.assumeIsolated { self?.persist() }
         }
+        settings.changeClaude = { [weak self] enabled in self?.setClaude(enabled) }
+        settings.checkClaude = { [weak self] in
+            guard let self, self.settings.claudeUsageEnabled else { return }
+            if self.installer.isInstalled {
+                if self.settings.claudeError == String(localized: "Another tool changed the status line. Turn Claude usage off and back on.") {
+                    self.settings.claudeError = nil
+                }
+                return
+            }
+            self.settings.claudeError =
+                String(localized: "Another tool changed the status line. Turn Claude usage off and back on.")
+        }
+        if settings.claudeUsageEnabled { setClaude(true, starting: true) }
         poller.start()
         pill = FloatingPillController(model: self)
         AppDelegate.onReopen = { [weak self] in self?.settings.showFloatingPill = true }
+    }
+
+    private func setClaude(_ enabled: Bool, starting: Bool = false) {
+        let fm = FileManager.default
+        settings.claudeError = nil
+        do {
+            if enabled {
+                let existed = fm.fileExists(atPath: usageDirectory.path)
+                defer {
+                    if !existed && !settings.claudeUsageEnabled { try? fm.removeItem(at: usageDirectory) }
+                }
+                try fm.createDirectory(at: usageDirectory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                guard try usageDirectory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false else {
+                    throw CocoaError(.fileWriteNoPermission)
+                }
+                try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: usageDirectory.path)
+                if starting { try installer.refreshScript() } else { try installer.install() }
+                settings.claudeUsageEnabled = true
+                store.record(.claude, .failure(.notSetUp), at: Date())
+                let poller = ProviderPoller(providers: [ClaudeProvider(directory: usageDirectory)], store: store)
+                claudePoller = poller
+                poller.start()
+            } else {
+                claudePoller?.stop()
+                claudePoller = nil
+                store.remove(.claude)
+                settings.claudeUsageEnabled = false
+                defer { try? fm.removeItem(at: usageDirectory) }
+                try installer.restore()
+            }
+        } catch {
+            if !enabled {
+                settings.claudeError = String(localized: "Another tool changed the status line. Check your settings manually.")
+            } else {
+                settings.claudeError = switch error {
+                case ClaudeStatusLineInstaller.Problem.missingFolder: String(localized: "Open Claude Code first to create ~/.claude.")
+                case ClaudeStatusLineInstaller.Problem.invalidJSON: String(localized: "Check the JSON in ~/.claude/settings.json.")
+                case ClaudeStatusLineInstaller.Problem.invalidStatus: String(localized: "Check the statusLine command in ~/.claude/settings.json.")
+                case ClaudeStatusLineInstaller.Problem.unsafeFile: String(localized: "Check the settings and script file types in ~/.claude.")
+                case ClaudeStatusLineInstaller.Problem.changed: String(localized: "Settings changed during setup. Try again.")
+                default: String(localized: "Could not set up Claude usage. Check file permissions.")
+                }
+            }
+        }
     }
 
     deinit { updateSchedule?.cancel() }

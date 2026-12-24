@@ -51,7 +51,16 @@ enum PanelSnapshot {
         let localization = try localization(for: environment["REVLIMITER_RENDER_LOCALE"])
         let output = URL(fileURLWithPath: directory, isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let states = snapshots.mapValues { ProviderState(snapshot: $0, lastSuccess: $0.fetchedAt) }
+        var states = snapshots.mapValues { snapshot in
+            var localized = snapshot
+            for index in localized.limits.indices {
+                let label = localized.limits[index].label
+                if label == "5-hour" { localized.limits[index].label = localization.string("5-hour") }
+                if label == "Weekly" { localized.limits[index].label = localization.string("Weekly") }
+            }
+            return ProviderState(snapshot: localized, lastSuccess: localized.fetchedAt)
+        }
+        if environment["REVLIMITER_WAITING"] == "1" { states[.claude] = ProviderState(lastError: .notSetUp) }
         for (name, scheme) in [("panel-light.png", ColorScheme.light), ("panel-dark.png", .dark)] {
             let view = PanelProvidersView(states: states, now: now, warn: 80, critical: 95)
                 .padding(12)
@@ -70,6 +79,7 @@ enum PanelSnapshot {
     }
 
     private static func renderSettings(to output: URL) throws {
+        let environment = ProcessInfo.processInfo.environment
         _ = NSApplication.shared
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let suite = UUID().uuidString
@@ -78,10 +88,14 @@ enum PanelSnapshot {
         let settings = AppSettings(defaults: defaults)
         settings.showFloatingPill = true
         for language in ["en", "zh-Hant"] {
+            if let requested = environment["REVLIMITER_RENDER_LOCALE"], requested != language { continue }
             let localization = try localization(for: language)
             for theme in ["light", "dark"] {
                 let dark = theme == "dark"
                 for visible in [true, false] {
+                    settings.claudeUsageEnabled = environment["REVLIMITER_CLAUDE"] != nil
+                    settings.claudeError = environment["REVLIMITER_CLAUDE"] == "error" ?
+                        localization.string("Another tool changed the status line. Turn Claude usage off and back on.") : nil
                     settings.showMenuBarIcon = visible
                     let name = "settings-\(language)-\(theme)-\(visible ? "visible" : "hidden").png"
                     let view = SettingsView(settings: settings, runningVersion: "1.0.1") {}
@@ -91,10 +105,14 @@ enum PanelSnapshot {
                         .environment(\.colorScheme, dark ? .dark : .light)
                     let host = NSHostingView(rootView: view)
                     host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: [.borderless], backing: .buffered, defer: false)
+                    window.contentView = host
+                    window.appearance = host.appearance
                     host.setFrameSize(host.fittingSize)
                     host.layoutSubtreeIfNeeded()
                     guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)
                     else { throw RenderError.missingImage(name) }
+                    window.displayIfNeeded()
                     host.cacheDisplay(in: host.bounds, to: bitmap)
                     guard let data = bitmap.representation(using: .png, properties: [:])
                     else { throw RenderError.missingImage(name) }

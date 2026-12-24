@@ -112,3 +112,15 @@
 "Install the Antigravity CLI (agy) to read usage" = "安裝 Antigravity CLI（agy）後就能讀取";
 "Run agy in Terminal and sign in" = "在終端機執行一次 agy 並登入";
 "Update the Antigravity CLI (1.5.22 or later)" = "請更新 Antigravity CLI（需 1.5.22 以上）";
+"Another tool changed the status line. Turn Claude usage off and back on." = "狀態列設定已被其他工具改過，請關掉再打開";
+"Another tool changed the status line. Check your settings manually." = "狀態列設定已被其他工具改過，請自行檢查";
+"Open Claude Code first to create ~/.claude." = "請先開啟 Claude Code 建立 ~/.claude。";
+"Check the JSON in ~/.claude/settings.json." = "請檢查 ~/.claude/settings.json 的 JSON 格式。";
+"Check the statusLine command in ~/.claude/settings.json." = "請檢查 ~/.claude/settings.json 的 statusLine 指令。";
+"Check the settings and script file types in ~/.claude." = "請檢查 ~/.claude 裡的設定檔與腳本檔案類型。";
+"Settings changed during setup. Try again." = "設定檔在安裝期間被修改，請再試一次。";
+"Could not set up Claude usage. Check file permissions." = "無法設定 Claude 用量，請檢查檔案權限。";
+"Show Claude usage" = "顯示 Claude 用量";
+"Backs up and updates ~/.claude/settings.json. Usage refreshes when you use Claude Code." = "會備份並更新 ~/.claude/settings.json。使用 Claude Code 時才會更新用量。";
+"Still missing?" = "一直沒出現？";
+"Use Claude Code once to see usage" = "用一次 Claude Code 後就會出現";

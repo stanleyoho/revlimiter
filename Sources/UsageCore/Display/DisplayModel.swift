@@ -32,7 +32,8 @@ public struct PillItem: Equatable, Sendable {
 public enum DisplayModel {
     public static func statusMessage(for error: ProviderError, provider: ProviderID,
                                      nextAttemptAt: Date?, now: Date) -> String {
-        switch error {
+        if provider == .claude, error == .notSetUp { return String(localized: "Use Claude Code once to see usage") }
+        return switch error {
         case .authExpired:
             provider == .antigravity ? String(localized: "Run agy in Terminal and sign in") : String(localized: "Signed out: open codex once to fix")
         case .notSetUp:
@@ -93,6 +94,10 @@ public enum DisplayModel {
             return PillItem(provider: provider, text: "\(Int(s.highest.rounded()))%",
                             severity: s.severity, isStale: s.isStale)
         }
+    }
+
+    public static func hiddenProviders(_ hidden: Set<ProviderID>, claudeEnabled: Bool) -> Set<ProviderID> {
+        claudeEnabled ? hidden : hidden.union([.claude])
     }
 
     /// The menu bar shows the RL glyph instead of usage when usage is off or every provider is hidden.

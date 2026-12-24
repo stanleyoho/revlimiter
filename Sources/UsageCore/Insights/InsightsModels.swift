@@ -14,7 +14,7 @@ public enum InsightsSource: String, CaseIterable, Sendable, Hashable {
 
     public var limitsProvider: ProviderID? {
         switch self {
-        case .claude: nil
+        case .claude: .claude
         case .codex: .codex
         case .gemini: .antigravity
         }
@@ -22,6 +22,7 @@ public enum InsightsSource: String, CaseIterable, Sendable, Hashable {
 
     public init(_ provider: ProviderID) {
         switch provider {
+        case .claude: self = .claude
         case .codex: self = .codex
         case .antigravity: self = .gemini
         }

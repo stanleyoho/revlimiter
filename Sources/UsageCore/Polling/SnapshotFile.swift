@@ -59,7 +59,7 @@ public struct SnapshotFile: Sendable {
 
     /// Returns [:] when the file is missing, unreadable or has another version.
     public func load() -> [ProviderID: ProviderSnapshot] {
-        (try? loadValidated()) ?? [:]
+        (try? loadValidated().filter { $0.key != .claude }) ?? [:]
     }
 
     public func loadValidated() throws -> [ProviderID: ProviderSnapshot] {
@@ -71,15 +71,16 @@ public struct SnapshotFile: Sendable {
     public func loadNextAttempts() -> [ProviderID: Date] {
         guard let raw = try? loadPayload().nextAttempts else { return [:] }
         var result: [ProviderID: Date] = [:]
-        for (key, date) in raw { if let id = ProviderID(rawValue: key) { result[id] = date } }
+        for (key, date) in raw { if let id = ProviderID(rawValue: key), id != .claude { result[id] = date } }
         return result
     }
 
     public func save(_ snapshots: [ProviderID: ProviderSnapshot], nextAttempts: [ProviderID: Date] = [:]) throws {
+        let nextAttempts = nextAttempts.filter { $0.key != .claude }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
-        let ordered = snapshots.values.sorted { $0.provider.rawValue < $1.provider.rawValue }
+        let ordered = snapshots.values.filter { $0.provider != .claude }.sorted { $0.provider.rawValue < $1.provider.rawValue }
         let data = try encoder.encode(Payload(
             version: Self.currentVersion, snapshots: ordered,
             nextAttempts: nextAttempts.isEmpty ? nil : Dictionary(uniqueKeysWithValues: nextAttempts.map { ($0.key.rawValue, $0.value) })))

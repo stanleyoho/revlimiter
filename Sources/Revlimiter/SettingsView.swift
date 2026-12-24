@@ -7,7 +7,7 @@ struct SettingsView: View {
     let close: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Settings").font(.headline)
                 Spacer()
@@ -32,6 +32,16 @@ struct SettingsView: View {
             Text("Reads your Claude Code, Codex and Gemini logs on this Mac to show usage history. Nothing is uploaded or saved.")
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
+            Toggle("Show Claude usage", isOn: Binding(get: { settings.claudeUsageEnabled },
+                                                      set: { settings.changeClaude?($0) }))
+            Text("Backs up and updates ~/.claude/settings.json. Usage refreshes when you use Claude Code.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Link("Still missing?", destination: URL(string: "https://github.com/stanleyoho/revlimiter#claude-code")!)
+                .font(.caption)
+            if let error = settings.claudeError {
+                Text(error).font(.caption).foregroundStyle(Color(hex: 0xE5484D)).fixedSize(horizontal: false, vertical: true)
+            }
+            Divider()
             Toggle("Check for updates automatically", isOn: $settings.checkForUpdates)
             Text("Checks GitHub (\(UpdateChecker.requestHost)) once a day for updates.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -44,7 +54,7 @@ struct SettingsView: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
                 .disabled(!settings.menuBarIconPolicy.isInserted)
-            ForEach(ProviderID.allCases, id: \.self) { provider in
+            ForEach(ProviderID.allCases.filter { $0 != .claude || settings.claudeUsageEnabled }, id: \.self) { provider in
                 Toggle(isOn: Binding(get: { !settings.hiddenProviders.contains(provider) },
                                      set: { settings.setVisible(provider, $0) })) {
                     Text(verbatim: provider.displayName)
@@ -53,6 +63,6 @@ struct SettingsView: View {
             Text("Turned-off services are also hidden from the floating pill").font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
-        .onAppear { settings.refreshLaunchStatus() }
+        .onAppear { settings.refreshLaunchStatus(); settings.checkClaude?() }
     }
 }

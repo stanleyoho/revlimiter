@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ProviderID: String, CaseIterable, Sendable, Codable {
-    case codex, antigravity
+    case claude, codex, antigravity
 
     public var displayName: String {
         displayName(bundle: .main, locale: .current)
@@ -9,6 +9,7 @@ public enum ProviderID: String, CaseIterable, Sendable, Codable {
 
     public func displayName(bundle: Bundle, locale: Locale) -> String {
         switch self {
+        case .claude: "Claude"
         case .codex: "Codex"
         case .antigravity: String(localized: "Gemini (Antigravity)", bundle: bundle, locale: locale)
         }
@@ -41,7 +42,7 @@ public struct UsageLimit: Equatable, Sendable, Codable {
 
 public struct ProviderSnapshot: Equatable, Sendable, Codable {
     static func staleAfter(for provider: ProviderID) -> TimeInterval {
-        provider == .antigravity ? 660 : 120
+        provider == .claude ? 1800 : provider == .antigravity ? 660 : 120
     }
 
     public var provider: ProviderID
