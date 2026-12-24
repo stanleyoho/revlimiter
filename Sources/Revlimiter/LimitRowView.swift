@@ -71,7 +71,7 @@ struct LimitRowView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    title.minimumScaleFactor(0.85)
+                    title.minimumScaleFactor(0.85).layoutPriority(1)
                     Spacer(minLength: 0)
                     value
                 }
