@@ -321,61 +321,155 @@ private final class PollIntervalSpy: @unchecked Sendable {
 
     @MainActor @Test func staleBumpsDisplay() async throws {
         let store = UsageStore()
-        let t0 = Date()
+        let clock = PollTestClock()
+        let t0 = clock.now
         // lastSuccess so that lastSuccess + staleAfter + 1 lands ~0.5 s ahead.
         let last = t0.addingTimeInterval(-1.5)
         let fake = PollCountingProvider(.network("down"))
         store.record(.codex, .success(ProviderSnapshot(provider: .codex, planBadge: nil, limits: [],
                                                         fetchedAt: last, note: nil)), at: last)
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 }, staleAfter: 1)
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 },
+                                    staleAfter: 1, clock: clock.source)
         poller.start()
-        try await Task.sleep(for: .milliseconds(2500))
-        poller.stop()
+        defer { poller.stop() }
+        let firstWake = t0.addingTimeInterval(0.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
+        try #require(sleeping)
+        clock.advance(by: 0.25)
+        #expect(clock.nextWake == firstWake)
+        #expect(store.displayTick == 0)
+        clock.advance(by: 0.5)
+        let reached = try await waitUntil {
+            store.displayTick >= 1 && clock.nextWake == t0.addingTimeInterval(600.25)
+        }
+        #expect(reached)
         #expect(fake.callCount == 1)
-        #expect(store.displayTick >= 1)
     }
 
     @MainActor @Test func sleepCappedAtUpcomingReset() async throws {
+        let clock = PollTestClock()
+        let t0 = clock.now
         let counter = PollResetProvider()
         // 600 s interval must stay far above waitUntil's 5 s timeout: only the reset cap can wake it in time.
-        let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _, _ in 600 })
+        let poller = ProviderPoller(providers: [counter], store: UsageStore(), intervalProvider: { _, _, _ in 600 },
+                                    staleAfter: 120, clock: clock.source)
         poller.start()
+        defer { poller.stop() }
+        let firstWake = t0.addingTimeInterval(1.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
+        try #require(sleeping)
+        clock.advance(by: 1)
+        #expect(clock.nextWake == firstWake)
+        #expect(counter.callCount == 1)
+        clock.advance(by: 1)
         let reached = try await waitUntil { counter.callCount >= 2 }
-        poller.stop()
         #expect(reached)
         #expect(counter.callCount >= 2)
     }
 
     @MainActor @Test func capSkippedWhenRateLimited() async throws {
         let store = UsageStore()
+        let clock = PollTestClock()
+        let t0 = clock.now
         let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
-                               resetsAt: Date().addingTimeInterval(0.5))
+                               resetsAt: t0.addingTimeInterval(0.5))
         store.record(.codex, .success(ProviderSnapshot(provider: .codex, planBadge: nil, limits: [limit],
-                                                        fetchedAt: Date(), note: nil)), at: Date())
+                                                        fetchedAt: t0, note: nil)), at: t0)
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 })
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, retryAfter in retryAfter ?? 600 },
+                                    staleAfter: 600, clock: clock.source)
         poller.start()
-        try await Task.sleep(for: .milliseconds(2000))
+        defer { poller.stop() }
+        let firstWake = t0.addingTimeInterval(1.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
+        try #require(sleeping)
+        clock.advance(by: 1)
+        #expect(clock.nextWake == firstWake)
+        #expect(fake.callCount == 1)
+        clock.advance(by: 1)
+        let waitingToRetry = try await waitUntil { clock.nextWake == t0.addingTimeInterval(300.5) }
+        try #require(waitingToRetry)
+        #expect(fake.callCount == 1)
         poller.stop()
+        let cancelled = try await waitUntil { clock.nextWake == nil }
+        #expect(cancelled)
         #expect(fake.callCount == 1)
     }
 
     @MainActor @Test func rateLimitedResetBumpsDisplayWithoutFetch() async throws {
         let store = UsageStore()
+        let clock = PollTestClock()
+        let t0 = clock.now
         let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
-                               resetsAt: Date().addingTimeInterval(0.5))
+                               resetsAt: t0.addingTimeInterval(0.5))
         store.record(.codex, .success(ProviderSnapshot(provider: .codex, planBadge: nil, limits: [limit],
-                                                        fetchedAt: Date(), note: nil)), at: Date())
+                                                        fetchedAt: t0, note: nil)), at: t0)
         let fake = PollCountingProvider(.rateLimited(retryAfter: 300))
-        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, _ in 600 })
+        let poller = ProviderPoller(providers: [fake], store: store, intervalProvider: { _, _, retryAfter in retryAfter ?? 600 },
+                                    staleAfter: 600, clock: clock.source)
         poller.start()
+        defer { poller.stop() }
+        let firstWake = t0.addingTimeInterval(1.5)
+        let sleeping = try await waitUntil { clock.nextWake == firstWake }
+        try #require(sleeping)
         // Reset is ~0.5 s out; wait for the display bump, then give a stray fetch time to show up.
         // retryAfter 300 s means a second fetch can only be a bug.
-        let reached = try await waitUntil { store.displayTick >= 1 }
-        try await Task.sleep(for: .milliseconds(300))
-        poller.stop()
+        clock.advance(by: 0.25)
+        #expect(clock.nextWake == firstWake)
+        #expect(store.displayTick == 0)
+        clock.advance(by: 1.5)
+        let reached = try await waitUntil { store.displayTick >= 1 && clock.nextWake == t0.addingTimeInterval(300.25) }
         #expect(reached)
         #expect(fake.callCount == 1)
+    }
+
+    @MainActor @Test func coincidentStaleAndResetWakeRedrawsThenFetches() async throws {
+        let clock = PollTestClock()
+        let t0 = clock.now
+        let store = UsageStore()
+        let counter = PollResetProvider()
+        let poller = ProviderPoller(providers: [counter], store: store, intervalProvider: { _, _, _ in 600 },
+                                    staleAfter: 0.5, clock: clock.source)
+        poller.start()
+        defer { poller.stop() }
+        let sleeping = try await waitUntil { clock.nextWake == t0.addingTimeInterval(1.5) }
+        try #require(sleeping)
+        clock.advance(by: 2)
+        let reached = try await waitUntil { store.states[.codex]?.lastSuccess == clock.now }
+        try #require(reached)
+        #expect(store.displayTick == 1)
+        #expect(counter.callCount == 2)
+    }
+
+    @MainActor @Test func distinctStaleAndResetWakesRedrawInOrder() async throws {
+        let clock = PollTestClock()
+        let t0 = clock.now
+        let staleWake = t0.addingTimeInterval(1)
+        let resetWake = t0.addingTimeInterval(1.5)
+        let store = UsageStore()
+        let counter = PollResetProvider()
+        let poller = ProviderPoller(providers: [counter], store: store, intervalProvider: { _, _, _ in 600 },
+                                    staleAfter: 0, clock: clock.source)
+        poller.start()
+        defer { poller.stop() }
+        let sleeping = try await waitUntil { clock.nextWake == staleWake }
+        try #require(sleeping)
+
+        var displayTicks: [Int] = []
+        try await clock.advance(by: 2) { wake in
+            if wake == staleWake {
+                let waitingForReset = try await waitUntil { clock.nextWake == resetWake }
+                try #require(waitingForReset)
+                #expect(counter.callCount == 1)
+            } else {
+                try #require(wake == resetWake)
+                let fetched = try await waitUntil { store.states[.codex]?.lastSuccess == resetWake }
+                try #require(fetched)
+                #expect(counter.callCount == 2)
+            }
+            displayTicks.append(store.displayTick)
+        }
+        #expect(displayTicks == [1, 2])
     }
 }
 
@@ -402,5 +496,57 @@ private final class PollResetProvider: UsageProvider, @unchecked Sendable {
         let limit = UsageLimit(id: "s", label: "s", group: .session, percentUsed: 90,
                                resetsAt: now.addingTimeInterval(0.5))
         return ProviderSnapshot(provider: .codex, planBadge: nil, limits: [limit], fetchedAt: now, note: nil)
+    }
+}
+
+@MainActor
+private final class PollTestClock {
+    private struct Sleeper {
+        let deadline: Date
+        let continuation: CheckedContinuation<Void, any Error>
+    }
+
+    private(set) var now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var sleepers: [UUID: Sleeper] = [:]
+
+    var source: PollerClock {
+        PollerClock(now: { self.now }, sleep: { try await self.sleep($0) })
+    }
+
+    var nextWake: Date? { sleepers.values.map(\.deadline).min() }
+
+    func advance(by seconds: TimeInterval) {
+        now = now.addingTimeInterval(seconds)
+        let ready = sleepers.filter { $0.value.deadline <= now }
+        for (id, sleeper) in ready {
+            sleepers.removeValue(forKey: id)
+            sleeper.continuation.resume()
+        }
+    }
+
+    func advance(by seconds: TimeInterval, afterWake: (Date) async throws -> Void) async rethrows {
+        let target = now.addingTimeInterval(seconds)
+        while let wake = nextWake, wake <= target {
+            advance(by: wake.timeIntervalSince(now))
+            try await afterWake(wake)
+        }
+        advance(by: target.timeIntervalSince(now))
+    }
+
+    private func sleep(_ seconds: TimeInterval) async throws {
+        try Task.checkCancellation()
+        guard seconds > 0 else { return }
+        let id = UUID()
+        let deadline = now.addingTimeInterval(seconds)
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                sleepers[id] = Sleeper(deadline: deadline, continuation: continuation)
+            }
+        } onCancel: {
+            Task { @MainActor in
+                self.sleepers.removeValue(forKey: id)?.continuation.resume(throwing: CancellationError())
+            }
+        }
+        try Task.checkCancellation()
     }
 }
