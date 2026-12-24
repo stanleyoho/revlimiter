@@ -94,6 +94,15 @@ import Foundation
         #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
     }
 
+    @Test func mergeIdenticalKeepsDifferentWindowLengthsSeparate() {
+        let reset = now.addingTimeInterval(3600)
+        var first = limit("first", .other, 34, reset: reset)
+        var second = limit("second", .other, 34, reset: reset)
+        first.windowSeconds = 7200
+        second.windowSeconds = 14400
+        #expect(DisplayModel.mergeIdentical([first, second], now: now).map(\.limit) == [first, second])
+    }
+
     @Test func mergeIdenticalComparesAlreadyResetRowsAsZero() throws {
         let reset = now.addingTimeInterval(-1)
         let first = limit("first", .session, 28, reset: reset)

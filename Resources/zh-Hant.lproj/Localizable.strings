@@ -3,6 +3,9 @@
 "These %lld models show the same values: %@" = "這 %lld 個 model 數值相同：%@";
 "%lld%% of this window has passed" = "週期已過 %lld%%";
 "%lld%%" = "%lld%%";
+", " = "、";
+"Unsupported panel render locale: %@. Use en or zh-Hant." = "不支援面板截圖語系 %@。請使用 en 或 zh-Hant。";
+"Could not find panel translations for %@." = "找不到 %@ 的面板翻譯。";
 "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path." = "請將 REVLIMITER_RENDER_SNAPSHOTS 設為 snapshots.json 的路徑。";
 "Could not load snapshots from %@." = "無法從 %@ 讀取快照。";
 "Invalid ISO 8601 render time: %@." = "截圖時間的 ISO 8601 格式有誤：%@。";

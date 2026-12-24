@@ -40,6 +40,14 @@ public enum DisplayModel {
         let group: LimitGroup
         let roundedPercent: Double
         let resetsAt: Date?
+        let windowSeconds: Int?
+
+        init(_ limit: UsageLimit, percent: Double) {
+            group = limit.group
+            roundedPercent = percent.rounded()
+            resetsAt = limit.resetsAt
+            windowSeconds = limit.windowSeconds
+        }
     }
     public static func statusMessage(for error: ProviderError, provider _: ProviderID,
                                      nextAttemptAt: Date?, now: Date) -> String {
@@ -85,12 +93,11 @@ public enum DisplayModel {
 
     public static func mergeIdentical(_ limits: [UsageLimit], now: Date) -> [MergedLimit] {
         var remaining = Dictionary(grouping: limits) { limit in
-            LimitMergeKey(group: limit.group, roundedPercent: effectivePercent(limit, now: now).rounded(),
-                          resetsAt: limit.resetsAt)
+            LimitMergeKey(limit, percent: effectivePercent(limit, now: now))
         }
         return limits.compactMap { first in
             let percent = effectivePercent(first, now: now)
-            let key = LimitMergeKey(group: first.group, roundedPercent: percent.rounded(), resetsAt: first.resetsAt)
+            let key = LimitMergeKey(first, percent: percent)
             guard let members = remaining.removeValue(forKey: key) else { return nil }
             guard members.count > 1 else { return MergedLimit(limit: first, memberNames: []) }
 

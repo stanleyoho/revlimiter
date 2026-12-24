@@ -2,6 +2,19 @@ import AppKit
 import SwiftUI
 import UsageCore
 
+struct PanelLocalization {
+    let locale: Locale
+    let bundle: Bundle
+
+    func string(_ key: String.LocalizationValue) -> String {
+        String(localized: key, bundle: bundle, locale: locale)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var panelLocalization = PanelLocalization(locale: .current, bundle: .main)
+}
+
 struct PanelView: View {
     let model: AppModel
     @State private var showSettings = false

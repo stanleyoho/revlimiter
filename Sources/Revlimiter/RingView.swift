@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RingView: View {
+    @Environment(\.panelLocalization) private var localization
     /// nil = no data: empty ring with an en dash.
     let percent: Double?
     let tint: Color
@@ -20,7 +21,7 @@ struct RingView: View {
         .padding(2)
         .frame(width: 52, height: 52)
         .accessibilityElement()
-        .accessibilityLabel(Text(roundedPercent.map { String(localized: "\($0)%") }
-                                 ?? String(localized: "No limit data yet")))
+        .accessibilityLabel(Text(roundedPercent.map { localization.string("\($0)%") }
+                                 ?? localization.string("No limit data yet")))
     }
 }

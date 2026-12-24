@@ -2,6 +2,7 @@ import SwiftUI
 import UsageCore
 
 struct LimitRowView: View {
+    @Environment(\.panelLocalization) private var localization
     let limit: UsageLimit
     let now: Date
     let warn: Double
@@ -15,14 +16,19 @@ struct LimitRowView: View {
         let tint = Severity.of(percent, warn: warn, critical: critical).tint ?? providerTint ?? .accentColor
         let barHeight: CGFloat = providerTint == nil ? 5 : 7
         VStack(alignment: .leading, spacing: 3) {
-            HStack {
+            HStack(alignment: providerTint == nil ? .center : .firstTextBaseline,
+                   spacing: providerTint == nil ? nil : 6) {
                 Text(title ?? limit.label).font(providerTint == nil ? .caption : .callout)
-                Spacer()
+                    .fixedSize(horizontal: false, vertical: providerTint != nil)
+                Spacer(minLength: providerTint == nil ? nil : 0)
                 Text(countdown).font(.caption2).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: providerTint != nil)
                 Text(verbatim: "\(Int(percent.rounded()))%")
-                    .font((providerTint == nil ? Font.caption : .caption.bold()).monospacedDigit())
+                    .font((providerTint == nil ? Font.caption : .callout.bold()).monospacedDigit())
                     .foregroundStyle(.primary)
-                    .frame(width: 38, alignment: .trailing)
+                    .fixedSize()
+                    .frame(minWidth: 38, maxWidth: providerTint == nil ? 38 : nil, alignment: .trailing)
             }
             // Not ProgressView: the system bar repaints in a different control/window state across the
             // popover's open animation, which shows as a light -> dark -> light flicker. Fixed colours do not.
@@ -32,7 +38,7 @@ struct LimitRowView: View {
                     Capsule().fill(tint).frame(width: geo.size.width * min(max(percent, 0), 100) / 100)
                     if providerTint != nil, let elapsed = DisplayModel.elapsedFraction(limit, now: now),
                        (0.02...0.98).contains(elapsed) {
-                        let description = String(localized: "\(Int((elapsed * 100).rounded()))% of this window has passed")
+                        let description = localization.string("\(Int((elapsed * 100).rounded()))% of this window has passed")
                         Rectangle().fill(Color.primary.opacity(isStale ? 0.35 : 1))
                             .frame(width: 2, height: barHeight + 4)
                             .position(x: geo.size.width * elapsed, y: barHeight / 2)
@@ -47,7 +53,7 @@ struct LimitRowView: View {
     }
 
     private var countdown: String {
-        if let resetsAt = limit.resetsAt, resetsAt <= now { return String(localized: "Reset, waiting for update") }
-        return ResetFormatter.short(from: now, to: limit.resetsAt)
+        if let resetsAt = limit.resetsAt, resetsAt <= now { return localization.string("Reset, waiting for update") }
+        return ResetFormatter.short(from: now, to: limit.resetsAt, locale: localization.locale)
     }
 }

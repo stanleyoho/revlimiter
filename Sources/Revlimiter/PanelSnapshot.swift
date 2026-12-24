@@ -9,6 +9,8 @@ enum PanelSnapshot {
         case missingSnapshotPath
         case unreadableSnapshot(String)
         case invalidDate(String)
+        case unsupportedLocale(String)
+        case missingLocaleBundle(String)
         case missingImage(String)
 
         var errorDescription: String? {
@@ -16,6 +18,8 @@ enum PanelSnapshot {
             case .missingSnapshotPath: String(localized: "Set REVLIMITER_RENDER_SNAPSHOTS to a snapshots.json path.")
             case .unreadableSnapshot(let path): String(localized: "Could not load snapshots from \(path).")
             case .invalidDate(let value): String(localized: "Invalid ISO 8601 render time: \(value).")
+            case .unsupportedLocale(let value): String(localized: "Unsupported panel render locale: \(value). Use en or zh-Hant.")
+            case .missingLocaleBundle(let value): String(localized: "Could not find panel translations for \(value).")
             case .missingImage(let name): String(localized: "Could not render \(name).")
             }
         }
@@ -25,13 +29,11 @@ enum PanelSnapshot {
         guard let path = environment["REVLIMITER_RENDER_SNAPSHOTS"], !path.isEmpty else {
             throw RenderError.missingSnapshotPath
         }
-        let url = URL(fileURLWithPath: path)
-        let snapshots = SnapshotFile(url: url).load()
-        if snapshots.isEmpty {
-            let data = try? Data(contentsOf: url)
-            let payload = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-            guard payload?["version"] as? Int == 1, (payload?["snapshots"] as? [Any])?.isEmpty == true
-            else { throw RenderError.unreadableSnapshot(path) }
+        let snapshots: [ProviderID: ProviderSnapshot]
+        do {
+            snapshots = try SnapshotFile(url: URL(fileURLWithPath: path)).loadValidated()
+        } catch {
+            throw RenderError.unreadableSnapshot(path)
         }
 
         let now: Date
@@ -42,6 +44,7 @@ enum PanelSnapshot {
             now = Date()
         }
 
+        let localization = try localization(for: environment["REVLIMITER_RENDER_LOCALE"])
         let output = URL(fileURLWithPath: directory, isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let states = snapshots.mapValues { ProviderState(snapshot: $0, lastSuccess: $0.fetchedAt) }
@@ -51,6 +54,8 @@ enum PanelSnapshot {
                 .frame(width: 340)
                 .background(Color(nsColor: .windowBackgroundColor))
                 .environment(\.colorScheme, scheme)
+                .environment(\.locale, localization.locale)
+                .environment(\.panelLocalization, localization)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             guard let image = renderer.cgImage,
@@ -58,6 +63,24 @@ enum PanelSnapshot {
             else { throw RenderError.missingImage(name) }
             try data.write(to: output.appendingPathComponent(name), options: .atomic)
         }
+    }
+
+    private static func localization(for identifier: String?) throws -> PanelLocalization {
+        guard let identifier else { return PanelLocalization(locale: .current, bundle: .main) }
+        guard identifier == "en" || identifier == "zh-Hant" else { throw RenderError.unsupportedLocale(identifier) }
+        let directory = "\(identifier).lproj"
+        let sourceResources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources", isDirectory: true)
+        let roots = [Bundle.main.resourceURL, sourceResources].compactMap { $0 }
+        for root in roots {
+            let url = root.appendingPathComponent(directory, isDirectory: true)
+            if FileManager.default.fileExists(atPath: url.appendingPathComponent("Localizable.strings").path),
+               let bundle = Bundle(url: url) {
+                return PanelLocalization(locale: Locale(identifier: identifier), bundle: bundle)
+            }
+        }
+        throw RenderError.missingLocaleBundle(identifier)
     }
 }
 #endif
